@@ -1,0 +1,65 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# ==========================================================================
+# 1. КЭШИРОВАНИЕ СТАТИКИ (ускоряет повторные открытия до ~0.2s)
+# ==========================================================================
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Content-Type = "font/woff2"
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ==========================================================================
+# 2. MIME-ТИПЫ ДЛЯ ФАЙЛОВ
+# ==========================================================================
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Content-Type = "application/javascript; charset=utf-8"
+
+[[headers]]
+  for = "/*.mjs"
+  [headers.values]
+    Content-Type = "application/javascript; charset=utf-8"
+
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Content-Type = "text/css; charset=utf-8"
+
+[[headers]]
+  for = "/*.svg"
+  [headers.values]
+    Content-Type = "image/svg+xml"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/*.mp4"
+  [headers.values]
+    Content-Type = "video/mp4"
+
+# ==========================================================================
+# 3. БЕЗОПАСНОСТЬ И ЗАПРЕТ КЭШИРОВАНИЯ ДЛЯ INDEX.HTML
+# ==========================================================================
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# ==========================================================================
+# 4. SPA ROUTING (всегда в самом конце конфига)
+# ==========================================================================
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

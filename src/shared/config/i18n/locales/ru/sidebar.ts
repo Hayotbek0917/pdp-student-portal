@@ -1,0 +1,22 @@
+// ru/sidebar.ts
+export const sidebar = {
+  home: "Главная",
+  lessons: "Уроки",
+  practice: "Практика",
+  grades: "Оценки",
+  extraLessons: "Доп. занятия",
+  coins: "Монеты",
+  rating: "Рейтинг",
+  library: "Библиотека",
+  events: "События",
+  settings: "Настройки",
+  portalName: "Академия",
+  navAria: "Главная навигация",
+  expand: "Развернуть меню",
+  collapse: "Свернуть меню",
+  support: "Написать нам",
+  supportPrompt: "Возникла проблема?",
+  closeMenu: "Закрыть меню",
+  supportPrompt1: "Хотите предложить новую функцию?",
+  supportPrompt2: "Что-то непонятно?",
+} as const;

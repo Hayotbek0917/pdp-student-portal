@@ -1,0 +1,229 @@
+import { useEffect, useRef, type PointerEvent } from "react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "framer-motion";
+import { Sparkles } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ActiveHomework } from "../types/dashboard.types";
+import { Link } from "react-router-dom";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
+  const { t } = useTranslation("dashboard");
+  const reduce = useReducedMotion() ?? false;
+  const progress = Math.min(Math.max(homework.progress, 0), 100);
+  const percentRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!percentRef.current) return;
+    if (reduce) {
+      percentRef.current.textContent = `${progress}%`;
+      return;
+    }
+    const duration = 1200;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      if (percentRef.current) {
+        percentRef.current.textContent = `${Math.round(progress * eased)}%`;
+      }
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [progress, reduce]);
+
+  const mx = useMotionValue(-300);
+  const my = useMotionValue(-300);
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const rotateX = useSpring(tiltX, { stiffness: 220, damping: 20 });
+  const rotateY = useSpring(tiltY, { stiffness: 220, damping: 20 });
+  const spotlight = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, rgb(255 255 255 / 0.16), transparent 70%)`;
+
+  const handleMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (reduce || e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    mx.set(x);
+    my.set(y);
+    tiltY.set((x / r.width - 0.5) * 5);
+    tiltX.set(-(y / r.height - 0.5) * 5);
+  };
+  const handleLeave = () => {
+    mx.set(-300);
+    my.set(-300);
+    tiltX.set(0);
+    tiltY.set(0);
+  };
+
+  return (
+    <Link to="/lessons">
+      <motion.div
+        initial={reduce ? false : { opacity: 0, y: 24, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: EASE }}
+        onPointerMove={handleMove}
+        onPointerLeave={handleLeave}
+        className="relative group rounded-3xl overflow-hidden p-4 sm:p-5 lg:p-13 flex flex-col justify-between text-[var(--pdp-hw-fg)] shadow-[var(--pdp-hw-shadow)] border border-emerald-900 dark:border-white/5"
+        style={{
+          backgroundImage:
+            "linear-gradient(135deg, var(--pdp-hw-bg-from) 0%, var(--pdp-hw-bg-to) 100%)",
+          rotateX,
+          rotateY,
+          transformPerspective: 900,
+        }}
+      >
+        {!reduce && (
+          <>
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -right-10 size-44 rounded-full bg-[var(--pdp-hw-glow)] blur-3xl opacity-60"
+              animate={{ x: [0, -40, 0], y: [0, 30, 0] }}
+              transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
+            />
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-[var(--pdp-hw-glow)] blur-3xl opacity-50"
+              animate={{ x: [0, 50, 0], y: [0, -25, 0] }}
+              transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
+            />
+          </>
+        )}
+
+        {/* Spotlight (уже был) */}
+        <motion.span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"
+          style={{ background: spotlight }}
+        />
+
+        <div className="relative z-20 min-w-0">
+          <span
+            className="inline-flex items-center gap-1.5
+             text-[10px] font-bold uppercase tracking-widest
+             px-2 py-0.5 rounded-full backdrop-blur-sm
+             bg-[var(--pdp-hw-badge-bg)] text-[var(--pdp-hw-badge-fg)] border border-[var(--pdp-hw-badge-border)]
+             dark:bg-white/10 dark:text-[var(--pdp-hw-fg)] dark:border-white/10"
+          >
+            <motion.span
+              aria-hidden="true"
+              className="inline-grid"
+              animate={
+                reduce
+                  ? undefined
+                  : { rotate: [0, 18, -12, 0], scale: [1, 1.2, 1] }
+              }
+              transition={{
+                duration: 2.6,
+                repeat: Infinity,
+                repeatDelay: 1.4,
+                ease: "easeInOut",
+              }}
+            >
+              <Sparkles className="size-3 text-[var(--pdp-hw-badge-fg)] dark:text-[var(--pdp-hw-accent)]" />{" "}
+            </motion.span>
+            {t("homework.badge")}
+          </span>
+
+          <h3
+            className="font-heading font-extrabold mt-2.5 leading-tight line-clamp-2
+               text-[20px] sm:text-[22px] lg:text-2xl text-[var(--pdp-hw-fg)]"
+          >
+            {homework.title}
+          </h3>
+        </div>
+
+        <div className="relative z-20 mt-4 sm:mt-5 min-w-0">
+          <div className="flex items-end justify-between gap-3 mb-2">
+            <span
+              ref={percentRef}
+              className="tabular-nums font-extrabold leading-none text-[32px] sm:text-[36px] lg:text-[40px]
+                       text-[var(--pdp-hw-fg)]"
+            >
+              0%
+            </span>
+            <span className="text-[11px] sm:text-xs truncate text-right pb-1 text-[var(--pdp-hw-fg-muted)]">
+              {homework.deadlineText}
+            </span>
+          </div>
+
+          <div
+            className="relative w-full h-2 sm:h-2.5 mb-3 sm:mb-4 rounded-full overflow-hidden bg-[var(--pdp-hw-track)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            aria-label={t("homework.progressAria", { progress })}
+          >
+            <motion.div
+              className="relative h-full w-full rounded-full overflow-hidden bg-[var(--pdp-hw-accent)]"
+              style={{ transformOrigin: "left center" }}
+              initial={reduce ? false : { scaleX: 0 }}
+              animate={{ scaleX: progress / 100 }}
+              transition={{ duration: 0.9, ease: EASE, delay: 0.2 }}
+            >
+              {!reduce && (
+                <motion.span
+                  aria-hidden="true"
+                  className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                  initial={{ x: "-120%" }}
+                  animate={{ x: "380%" }}
+                  transition={{
+                    duration: 1.8,
+                    repeat: Infinity,
+                    repeatDelay: 1.2,
+                    ease: "easeInOut",
+                    delay: 1.2,
+                  }}
+                />
+              )}
+            </motion.div>
+          </div>
+
+          <div className="relative inline-block">
+            {!reduce && (
+              <motion.span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-lg bg-[var(--pdp-hw-coin)]"
+                animate={{ scale: [1, 1.18], opacity: [0.4, 0] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
+              />
+            )}
+            <motion.button
+              type="button"
+              whileHover={reduce ? undefined : { scale: 1.05 }}
+              whileTap={reduce ? undefined : { scale: 0.95 }}
+              className="relative overflow-hidden inline-flex items-center justify-center group/btn
+                       px-4 py-1.5 sm:px-5 sm:py-2 rounded-lg
+                       bg-[var(--pdp-hw-coin)] text-[var(--pdp-hw-coin-fg)] font-bold
+                       text-[13px] sm:text-sm
+                       transition-[filter] duration-150
+                       hover:brightness-105 active:brightness-95
+                       cursor-pointer
+                       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-hw-accent)]"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                         bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                         -translate-x-full group-hover/btn:translate-x-[320%]
+                         transition-transform duration-700 ease-out
+                         z-10"
+              />
+              <span className="relative z-20">{t("homework.continue")}</span>
+            </motion.button>
+          </div>
+        </div>
+      </motion.div>
+    </Link>
+  );
+}

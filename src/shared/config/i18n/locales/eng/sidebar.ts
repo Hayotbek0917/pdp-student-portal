@@ -1,0 +1,22 @@
+// eng/sidebar.ts
+export const sidebar = {
+  home: "Home",
+  lessons: "Lessons",
+  practice: "Practice",
+  grades: "Grades",
+  extraLessons: "Extra lessons",
+  coins: "Coins",
+  rating: "Rating",
+  library: "Library",
+  events: "Events",
+  settings: "Settings",
+  portalName: "Academy",
+  navAria: "Main navigation",
+  expand: "Expand menu",
+  collapse: "Collapse menu",
+  support: "Contact us",
+  supportPrompt: "Any issues?",
+  closeMenu: "Close menu",
+  supportPrompt1: "Want to suggest a new feature?",
+  supportPrompt2: "Something unclear?",
+} as const;

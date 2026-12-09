@@ -1,0 +1,22 @@
+// uz/sidebar.ts
+export const sidebar = {
+  home: "Bosh sahifa",
+  lessons: "Darslar",
+  practice: "Amaliyot",
+  grades: "Baholar",
+  extraLessons: "Qo'shimcha darslar",
+  coins: "Tangalar",
+  rating: "Reyting",
+  library: "Kutubxona",
+  events: "Tadbirlar",
+  settings: "Sozlamalar",
+  portalName: "Akademiya",
+  navAria: "Asosiy navigatsiya",
+  expand: "Menyuni ochish",
+  collapse: "Menyuni yopish",
+  support: "Bizga yozing",
+  supportPrompt: "Muammo chiqdimi?",
+  closeMenu: "Menyuni yopish",
+  supportPrompt1: "Yangi funksiya taklif qilmoqchimisiz?",
+  supportPrompt2: "Nimadir tushunarsizmi?",
+} as const;

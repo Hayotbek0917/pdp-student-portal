@@ -27,6 +27,10 @@ import { supportModal as uzSupportModal } from "./locales/uz/supportModal";
 import { legal as enLegal } from "./locales/eng/legal";
 import { legal as ruLegal } from "./locales/ru/legal";
 import { legal as uzLegal } from "./locales/uz/legal";
+// ✅ NEW: notfound
+import { notfound as enNotfound } from "./locales/eng/notfound";
+import { notfound as ruNotfound } from "./locales/ru/notfound";
+import { notfound as uzNotfound } from "./locales/uz/notfound";
 
 i18n.use(initReactI18next).init({
   resources: {
@@ -39,7 +43,9 @@ i18n.use(initReactI18next).init({
       extraLesson: enExtraLesson,
       dashboard: enDashboard,
       supportModal: enSupportModal,
+      support: enSupportModal, // ✅ alias, чтобы совпадало с ns
       legal: enLegal,
+      notfound: enNotfound, // ✅
     },
     ru: {
       auth: ruAuth,
@@ -50,7 +56,9 @@ i18n.use(initReactI18next).init({
       extraLesson: ruExtraLesson,
       dashboard: ruDashboard,
       supportModal: ruSupportModal,
+      support: ruSupportModal,
       legal: ruLegal,
+      notfound: ruNotfound,
     },
     uz: {
       auth: uzAuth,
@@ -61,7 +69,9 @@ i18n.use(initReactI18next).init({
       extraLesson: uzExtraLesson,
       dashboard: uzDashboard,
       supportModal: uzSupportModal,
+      support: uzSupportModal,
       legal: uzLegal,
+      notfound: uzNotfound,
     },
   },
   lng: localStorage.getItem("pdp_lang") || "en",
@@ -75,8 +85,10 @@ i18n.use(initReactI18next).init({
     "lessonBron",
     "extraLesson",
     "dashboard",
+    "supportModal", // ✅ исправлено
     "support",
     "legal",
+    "notfound", // ✅ добавлено
   ],
   interpolation: { escapeValue: false },
 });

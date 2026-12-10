@@ -21,7 +21,6 @@ export const settings = {
   rows: {
     password: "Пароль",
     cache: "Кэш",
-    offer: "Публичная оферта · FAQ",
     branches: "Карта филиалов",
     branchesValue: "Чиланзар · Ташкент",
   },

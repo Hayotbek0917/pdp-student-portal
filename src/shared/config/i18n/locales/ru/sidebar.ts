@@ -2,7 +2,6 @@
 export const sidebar = {
   home: "Главная",
   lessons: "Уроки",
-  practice: "Практика",
   grades: "Оценки",
   extraLessons: "Доп. занятия",
   coins: "Монеты",
@@ -13,6 +12,8 @@ export const sidebar = {
   portalName: "Академия",
   navAria: "Главная навигация",
   expand: "Развернуть меню",
+  mock: "Мок тест",
+  certificate: "Сертификат",
   collapse: "Свернуть меню",
   support: "Написать нам",
   supportPrompt: "Возникла проблема?",

@@ -308,17 +308,9 @@ export default function SettingsPage() {
                 </button>
               </div>
 
-              {/* Qolgan qatorlar */}
               {[
                 { icon: Lock, label: t("rows.password"), value: "••••••••" },
                 { icon: RefreshCw, label: t("rows.cache"), value: "24 MB" },
-                {
-                  icon: FileText,
-                  label: t("rows.offer"),
-                  value: (
-                    <ChevronRight className="size-4 text-[var(--settings-text-muted)]" />
-                  ),
-                },
                 {
                   icon: MapPin,
                   label: t("rows.branches"),

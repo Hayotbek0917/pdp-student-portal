@@ -2,7 +2,6 @@
 export const sidebar = {
   home: "Bosh sahifa",
   lessons: "Darslar",
-  practice: "Amaliyot",
   grades: "Baholar",
   extraLessons: "Qo'shimcha darslar",
   coins: "Tangalar",
@@ -13,6 +12,8 @@ export const sidebar = {
   portalName: "Akademiya",
   navAria: "Asosiy navigatsiya",
   expand: "Menyuni ochish",
+  mock: "Mock",
+  certificate: "Sertifikat",
   collapse: "Menyuni yopish",
   support: "Bizga yozing",
   supportPrompt: "Muammo chiqdimi?",

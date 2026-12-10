@@ -16,6 +16,7 @@ export const sidebar = {
   certificate: "Sertifikat",
   collapse: "Menyuni yopish",
   support: "Bizga yozing",
+  vacany: "Vakansiyalar",
   supportPrompt: "Muammo chiqdimi?",
   closeMenu: "Menyuni yopish",
   supportPrompt1: "Yangi funksiya taklif qilmoqchimisiz?",

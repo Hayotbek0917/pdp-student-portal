@@ -15,6 +15,7 @@ export const sidebar = {
   mock: "Mock",
   certificate: "Certificate",
   collapse: "Collapse menu",
+  vacany: "Vacany",
   support: "Contact us",
   supportPrompt: "Any issues?",
   closeMenu: "Close menu",

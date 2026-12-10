@@ -16,6 +16,7 @@ export const sidebar = {
   certificate: "Сертификат",
   collapse: "Свернуть меню",
   support: "Написать нам",
+  vacany: "Ваканции",
   supportPrompt: "Возникла проблема?",
   closeMenu: "Закрыть меню",
   supportPrompt1: "Хотите предложить новую функцию?",

@@ -44,7 +44,6 @@ export function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/lessons" element={<LessonsPage />} />
-          <Route path="/practice" element={<NotFound />} />
           <Route path="/grades" element={<NotFound />} />
           <Route path="/extra-lessons" element={<ExtraLesson />} />
           <Route path="/coins" element={<NotFound />} />
@@ -53,6 +52,8 @@ export function AppRouter() {
           <Route path="/lesson-bron" element={<LessonBron />} />
           <Route path="/events" element={<NotFound />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/mock" element={<NotFound />} />
+          <Route path="/certificate" element={<NotFound />} />
           <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/auth" replace />} />

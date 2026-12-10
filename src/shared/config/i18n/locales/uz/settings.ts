@@ -21,7 +21,6 @@ export const settings = {
   rows: {
     password: "Parol",
     cache: "Kesh",
-    offer: "Ommaviy oferta · FAQ",
     branches: "Filiallar xaritasi",
     branchesValue: "Chilonzor · Toshkent",
   },

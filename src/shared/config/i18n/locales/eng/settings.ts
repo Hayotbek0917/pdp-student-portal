@@ -21,7 +21,6 @@ export const settings = {
   rows: {
     password: "Password",
     cache: "Cache",
-    offer: "Public offer · FAQ",
     branches: "Branches map",
     branchesValue: "Chilonzor · Tashkent",
   },

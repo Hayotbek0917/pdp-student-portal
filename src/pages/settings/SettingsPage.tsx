@@ -1,339 +1,534 @@
-import { useState, useEffect } from "react";
 import {
-  Bell,
-  Volume2,
-  Lock,
-  RefreshCw,
-  FileText,
+  useState,
+  useEffect,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  useReducedMotion,
+  type Variants,
+} from "motion/react";
+import {
+  User,
+  Shield,
+  CreditCard,
+  Smartphone,
+  Mail,
   MapPin,
+  Calendar,
+  Key,
+  Monitor,
+  CheckCircle2,
+  Download,
   ChevronRight,
-  Settings,
-  Palette,
-  Globe,
+  type LucideIcon,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
-import Skeleton from "react-loading-skeleton";
+import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import NumberFlow from "@number-flow/react";
 import { Button } from "../../shared/ui/Button/Button";
 
-// ─── Skeleton komponenti ───
+// ─── Ma'lumotlar (O'zgartirilmagan) ───
+const USER_DATA = {
+  fullName: "Azizbek Karimov",
+  birthDate: "2000-yil 15-Mart",
+  city: "Toshkent",
+  phone: "+998 90 123 45 67",
+  backupEmail: "azizbek.backup@gmail.com",
+  telegram: "@azizbek_k",
+  balance: 1500000,
+};
+
+const PAYMENT_HISTORY = [
+  {
+    id: "INV-2026-001",
+    date: "01-Oktabr, 2026",
+    amount: "1 500 000 so'm",
+    status: "To'langan",
+  },
+  {
+    id: "INV-2026-002",
+    date: "01-Sentabr, 2026",
+    amount: "1 500 000 so'm",
+    status: "To'langan",
+  },
+  {
+    id: "INV-2026-003",
+    date: "01-Avgust, 2026",
+    amount: "1 500 000 so'm",
+    status: "To'langan",
+  },
+];
+
+const ACTIVE_SESSIONS = [
+  {
+    id: 1,
+    device: "Chrome · Windows",
+    location: "Toshkent, UZ",
+    lastActive: "Hozir",
+    isCurrent: true,
+  },
+  {
+    id: 2,
+    device: "Safari · iPhone",
+    location: "Toshkent, UZ",
+    lastActive: "2 soat oldin",
+    isCurrent: false,
+  },
+];
+
+type TabId = "profile" | "security" | "billing";
+
+const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
+  { id: "profile", label: "Shaxsiy ma'lumotlar", icon: User },
+  { id: "security", label: "Xavfsizlik", icon: Shield },
+  { id: "billing", label: "To'lov va hujjatlar", icon: CreditCard },
+];
+
+// ─── Animatsiyalar ───
+const container: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.1 } },
+};
+
+const item: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: "spring", stiffness: 300, damping: 24 },
+  },
+};
+
+// ─── Bloklar: bitta asosiy, qolganlari sokin ───
+function Panel({
+  primary = false,
+  children,
+}: {
+  primary?: boolean;
+  children: ReactNode;
+}) {
+  const reduce = useReducedMotion() ?? false;
+  return (
+    <motion.section
+      variants={item}
+      className={`group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] p-6 sm:p-8 ${
+        primary ? "bg-[var(--settings-card)] shadow-lg" : ""
+      }`}
+    >
+      {/* ✨ Hover shine-эффект */}
+      {!reduce && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                     -translate-x-full group-hover:translate-x-[320%]
+                     transition-transform duration-[900ms]
+                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                     z-10"
+        />
+      )}
+
+      {primary && (
+        <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-3xl" />
+      )}
+      <div className="relative z-20">{children}</div>
+    </motion.section>
+  );
+}
+
+function Title({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <h2 className="flex items-center gap-2 text-xl font-bold">
+      <Icon className="size-5 shrink-0 text-[#00b533]" />
+      {children}
+    </h2>
+  );
+}
+
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  icon?: LucideIcon;
+  prefix?: string;
+};
+
+function Field({
+  label,
+  icon: Icon,
+  prefix,
+  className = "",
+  ...props
+}: FieldProps) {
+  const id = useId();
+  return (
+    <div className={`group min-w-0 ${className}`}>
+      <label
+        htmlFor={id}
+        className="mb-1.5 block text-xs font-semibold text-[var(--settings-text-muted)] transition-colors group-focus-within:text-[#00b533]"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--settings-text-muted)]">
+          {Icon ? <Icon className="size-4" /> : prefix}
+        </span>
+        <input
+          id={id}
+          {...props}
+          className={`w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-bg)] py-3.5 pr-4 text-base transition-colors focus:border-[#00b533] focus:outline-none sm:text-sm ${
+            Icon || prefix ? "pl-10" : "pl-4"
+          }`}
+        />
+      </div>
+    </div>
+  );
+}
+
 const SettingsSkeleton = () => (
-  <div className="max-w-5xl mx-auto">
-    <Skeleton
-      height={40}
-      width={200}
-      borderRadius={12}
-      className="mb-8"
-      baseColor="var(--settings-card)"
-      highlightColor="var(--settings-border)"
-    />
-
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      {[1, 2].map((i) => (
-        <div
-          key={i}
-          className="bg-[var(--settings-card)] rounded-2xl p-6 border border-[var(--settings-border)]"
-        >
-          <Skeleton
-            height={24}
-            width={140}
-            borderRadius={8}
-            className="mb-2"
-            baseColor="var(--settings-card)"
-            highlightColor="var(--settings-border)"
-          />
-          <Skeleton
-            height={16}
-            width={220}
-            borderRadius={6}
-            className="mb-6"
-            baseColor="var(--settings-card)"
-            highlightColor="var(--settings-border)"
-          />
-          <div className="flex gap-2 mb-5">
-            <Skeleton
-              height={44}
-              containerClassName="flex-1"
-              borderRadius={12}
-              baseColor="var(--settings-card)"
-              highlightColor="var(--settings-border)"
-            />
-            <Skeleton
-              height={44}
-              containerClassName="flex-1"
-              borderRadius={12}
-              baseColor="var(--settings-card)"
-              highlightColor="var(--settings-border)"
-            />
-            <Skeleton
-              height={44}
-              containerClassName="flex-1"
-              borderRadius={12}
-              baseColor="var(--settings-card)"
-              highlightColor="var(--settings-border)"
-            />
-          </div>
-          <Skeleton
-            height={68}
-            borderRadius={12}
-            baseColor="var(--settings-card)"
-            highlightColor="var(--settings-border)"
-          />
-        </div>
-      ))}
+  <SkeletonTheme
+    baseColor="var(--settings-border)"
+    highlightColor="var(--settings-card)"
+  >
+    <div className="rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6 sm:p-8">
+      <Skeleton height={32} width="40%" className="mb-6" />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} height={56} borderRadius={12} />
+        ))}
+      </div>
     </div>
-
-    <div className="bg-[var(--settings-card)] rounded-2xl border border-[var(--settings-border)] p-4 space-y-4">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <div
-          key={i}
-          className="flex justify-between items-center border-b border-[var(--settings-border)] pb-4 last:border-0"
-        >
-          <div className="flex items-center gap-3">
-            <Skeleton
-              circle
-              height={24}
-              width={24}
-              baseColor="var(--settings-card)"
-              highlightColor="var(--settings-border)"
-            />
-            <Skeleton
-              height={18}
-              width={160}
-              borderRadius={6}
-              baseColor="var(--settings-card)"
-              highlightColor="var(--settings-border)"
-            />
-          </div>
-          <Skeleton
-            height={18}
-            width={80}
-            borderRadius={6}
-            baseColor="var(--settings-card)"
-            highlightColor="var(--settings-border)"
-          />
-        </div>
-      ))}
-    </div>
-  </div>
+  </SkeletonTheme>
 );
 
-export default function SettingsPage() {
-  const { t, i18n } = useTranslation("settings");
-  const [theme, setTheme] = useState<"light" | "dark" | "auto">("dark");
-  const [notifications, setNotifications] = useState(true);
-  const [sounds, setSounds] = useState(true);
-  const [language, setLanguage] = useState(i18n.language || "uz");
-  const [isLoading, setIsLoading] = useState(true);
+// ─── Shaxsiy ma'lumotlar ───
+function ProfileTab() {
+  return (
+    <>
+      <Panel primary>
+        <div className="mb-8 flex flex-col items-start gap-6 md:flex-row md:items-center">
+          <div className="size-20 shrink-0 rounded-full bg-gradient-to-br from-gray-200 to-gray-400 p-1 shadow-md dark:from-gray-700 dark:to-gray-900 sm:size-24">
+            <div className="flex h-full w-full items-center justify-center rounded-full bg-[var(--settings-bg)]">
+              <User className="size-10 text-[var(--settings-text-muted)]" />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <h2 className="break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {USER_DATA.fullName}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
+              Shaxsiy hisob ma'lumotlari
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <Field
+            label="F.I.SH"
+            icon={User}
+            defaultValue={USER_DATA.fullName}
+            className="sm:col-span-2"
+          />
+          <Field
+            label="Tug'ilgan sana"
+            icon={Calendar}
+            defaultValue={USER_DATA.birthDate}
+          />
+          <Field label="Shahar" icon={MapPin} defaultValue={USER_DATA.city} />
+        </div>
+      </Panel>
+
+      <Panel>
+        <h3 className="mb-6 text-lg font-bold">Kontakt ma'lumotlari</h3>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <Field
+            label="Telefon raqam"
+            icon={Smartphone}
+            type="tel"
+            defaultValue={USER_DATA.phone}
+          />
+          <Field
+            label="Zaxira Email"
+            icon={Mail}
+            type="email"
+            defaultValue={USER_DATA.backupEmail}
+          />
+          <Field
+            label="Telegram"
+            prefix="@"
+            defaultValue={USER_DATA.telegram.replace("@", "")}
+            className="sm:col-span-2"
+          />
+        </div>
+        <motion.div
+          whileTap={{ scale: 0.97 }}
+          className="mt-6 flex justify-end"
+        >
+          <Button
+            variant="primary"
+            className="w-full rounded-xl px-6 py-3 sm:w-auto"
+          >
+            Saqlash
+          </Button>
+        </motion.div>
+      </Panel>
+    </>
+  );
+}
+
+// ─── Xavfsizlik ───
+function SecurityTab() {
+  const [password, setPassword] = useState("");
+  const reduce = useReducedMotion() ?? false;
+
+  return (
+    <>
+      <Panel primary>
+        <Title icon={Key}>Parolni o'zgartirish</Title>
+        <div className="mt-6 max-w-md space-y-5">
+          <Field label="Joriy parol" type="password" placeholder="••••••••" />
+          <div>
+            <Field
+              label="Yangi parol"
+              type="password"
+              placeholder="Kamida 8 ta belgi"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {/* 8 ta belgigacha to'ladi */}
+            <div
+              aria-hidden
+              className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--settings-border)]"
+            >
+              <motion.div
+                initial={false}
+                animate={{ scaleX: Math.min(password.length / 8, 1) }}
+                className="h-full origin-left bg-[#00b533]"
+              />
+            </div>
+          </div>
+          <Field
+            label="Yangi parolni tasdiqlash"
+            type="password"
+            placeholder="••••••••"
+          />
+          <motion.div whileTap={{ scale: 0.97 }}>
+            <Button variant="primary" className="mt-2 w-full rounded-xl py-3.5">
+              Parolni yangilash
+            </Button>
+          </motion.div>
+        </div>
+      </Panel>
+
+      <Panel>
+        <Title icon={Monitor}>Faol seanslar</Title>
+        <ul className="mt-4 divide-y divide-[var(--settings-border)]">
+          {ACTIVE_SESSIONS.map((session) => (
+            <motion.li
+              key={session.id}
+              whileHover={{ x: 4 }}
+              className="group relative overflow-hidden flex items-center gap-4 py-4"
+            >
+              {/* ✨ Hover shine-эффект для строки */}
+              {!reduce && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                             -translate-x-full group-hover:translate-x-[320%]
+                             transition-transform duration-[900ms]
+                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                             z-10"
+                />
+              )}
+              <Monitor className="relative z-20 size-5 shrink-0 text-[var(--settings-text-muted)]" />
+              <div className="relative z-20 min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                  {session.device}
+                  {session.isCurrent && (
+                    <span className="rounded-full border border-[#00b533]/20 bg-[#00b533]/10 px-2 py-0.5 text-[10px] text-[#00b533]">
+                      Joriy
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-[var(--settings-text-muted)]">
+                  {session.location} · {session.lastActive}
+                </p>
+              </div>
+              {!session.isCurrent && (
+                <button
+                  type="button"
+                  className="relative z-20 shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-500 transition-colors hover:bg-red-500/10 hover:text-red-600"
+                >
+                  Chiqish
+                </button>
+              )}
+            </motion.li>
+          ))}
+        </ul>
+      </Panel>
+    </>
+  );
+}
+
+// ─── To'lov va hujjatlar ───
+function BillingTab() {
+  const [balance, setBalance] = useState(0);
+  const reduce = useReducedMotion() ?? false;
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 1000);
+    const timer = setTimeout(() => setBalance(USER_DATA.balance), 200);
     return () => clearTimeout(timer);
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 transition-colors duration-300">
-      <AnimatePresence mode="wait">
-        {isLoading ? (
-          <motion.div
-            key="skeleton"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <SettingsSkeleton />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="content"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="max-w-5xl mx-auto"
-          >
-            {/* Sarlavha */}
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2.5 rounded-xl bg-[#00b533]/10 text-[#00b533]">
-                <Settings className="size-6" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                {t("title")}
-              </h1>
-            </div>
+    <>
+      <Panel primary>
+        <p className="text-sm text-[var(--settings-text-muted)]">
+          Joriy balans
+        </p>
+        <p className="mt-1 text-[clamp(1.5rem,7vw,3.5rem)] font-extrabold tabular-nums tracking-tight text-[#00b533]">
+          <NumberFlow
+            value={balance}
+            format={{ style: "currency", currency: "UZS" }}
+          />
+        </p>
+      </Panel>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-              {/* Tashqi ko'rinish */}
-              <div className="bg-[var(--settings-card)] rounded-2xl p-6 border border-[var(--settings-border)] transition-colors">
-                <div className="flex items-center gap-2 mb-2">
-                  <Palette className="size-5 text-[#00b533]" />
-                  <h2 className="font-bold text-lg">{t("appearance.title")}</h2>
-                </div>
-                <p className="text-sm text-[var(--settings-text-muted)] mb-5">
-                  {t("appearance.subtitle")}
+      <Panel>
+        <Title icon={CreditCard}>To'lov tarixi</Title>
+        <ul className="mt-4 divide-y divide-[var(--settings-border)]">
+          {PAYMENT_HISTORY.map((payment) => (
+            <motion.li
+              key={payment.id}
+              whileHover={{ x: 4 }}
+              className="group relative overflow-hidden grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 py-4 sm:grid-cols-[1fr_auto_auto_auto]"
+            >
+              {/* ✨ Hover shine-эффект для строки */}
+              {!reduce && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                             -translate-x-full group-hover:translate-x-[320%]
+                             transition-transform duration-[900ms]
+                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                             z-10"
+                />
+              )}
+              <div className="relative z-20 min-w-0">
+                <p className="text-sm font-bold">{payment.id}</p>
+                <p className="text-xs text-[var(--settings-text-muted)]">
+                  {payment.date}
                 </p>
-
-                <div className="flex bg-black/5 dark:bg-white/5 rounded-xl p-1 mb-5 relative">
-                  {[
-                    { id: "light", label: t("appearance.light") },
-                    { id: "dark", label: t("appearance.dark") },
-                    { id: "auto", label: t("appearance.auto") },
-                  ].map((item) => (
-                    <Button
-                      key={item.id}
-                      variant="ghost"
-                      onClick={() => setTheme(item.id as any)}
-                      className={`relative flex-1 py-2.5 text-sm rounded-lg z-10 transition-colors
-                        ${theme === item.id ? "text-[#356F4C] dark:text-white font-bold" : "text-[var(--settings-text-muted)] hover:text-[var(--settings-text)]"}
-                      `}
-                    >
-                      {theme === item.id && (
-                        <motion.div
-                          layoutId="theme-pill"
-                          className="absolute inset-0 bg-[#DCFCE7] dark:bg-[#1C3A2D] rounded-lg -z-10 shadow-sm"
-                          transition={{
-                            type: "spring",
-                            stiffness: 300,
-                            damping: 25,
-                          }}
-                        />
-                      )}
-                      <span className="relative z-10">{item.label}</span>
-                    </Button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between bg-black/5 dark:bg-white/5 rounded-xl p-4">
-                  <div>
-                    <p className="text-xs text-[var(--settings-text-muted)]">
-                      {t("appearance.previewLabel")}
-                    </p>
-                    <p className="font-bold text-sm mt-0.5">
-                      {t("appearance.previewValue")}
-                    </p>
-                  </div>
-                  <Button variant="primary" size="sm">
-                    {t("appearance.continue")}
-                  </Button>
-                </div>
               </div>
+              <span className="relative z-20 text-right text-sm font-bold tabular-nums">
+                {payment.amount}
+              </span>
+              <span className="relative z-20 inline-flex items-center gap-1 justify-self-start rounded-md border border-[#00b533]/20 bg-[#00b533]/10 px-2.5 py-1 text-xs font-semibold text-[#00b533]">
+                <CheckCircle2 className="size-3.5" />
+                {payment.status}
+              </span>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.85 }}
+                title="Yuklab olish"
+                aria-label="Yuklab olish"
+                className="relative z-20 justify-self-end rounded-lg p-2 text-[var(--settings-text-muted)] transition-colors hover:bg-[var(--settings-card)] hover:text-[#00b533]"
+              >
+                <Download className="size-4" />
+              </motion.button>
+            </motion.li>
+          ))}
+        </ul>
+      </Panel>
+    </>
+  );
+}
 
-              {/* Til */}
-              <div className="bg-[var(--settings-card)] rounded-2xl p-6 border border-[var(--settings-border)] transition-colors">
-                <div className="flex items-center gap-2 mb-5">
-                  <Globe className="size-5 text-[#00b533]" />
-                  <h2 className="font-bold text-lg">{t("language.title")}</h2>
-                </div>
-                <div className="flex flex-col gap-2">
-                  {[
-                    { id: "uz", label: t("language.uz"), short: "UZ" },
-                    { id: "ru", label: t("language.ru"), short: "RU" },
-                    { id: "en", label: t("language.en"), short: "EN" },
-                  ].map((l) => (
-                    <button
-                      key={l.id}
-                      onClick={() => {
-                        setLanguage(l.id);
-                        i18n.changeLanguage(l.id);
-                      }}
-                      className={`relative flex justify-between items-center px-4 py-3.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer overflow-hidden
-                        ${language === l.id ? "border-[#00b533] text-[#00b533] font-bold" : "border-transparent text-[var(--settings-text)] hover:bg-black/5 dark:hover:bg-white/5"}
-                      `}
-                    >
-                      {language === l.id && (
-                        <motion.div
-                          layoutId="lang-bg"
-                          className="absolute inset-0 bg-[#00b533]/5 -z-10"
-                          transition={{
-                            type: "spring",
-                            stiffness: 300,
-                            damping: 25,
-                          }}
-                        />
-                      )}
-                      <span className="relative z-10">{l.label}</span>
-                      <span
-                        className={`relative z-10 text-xs ${language === l.id ? "text-[#00b533]" : "text-[var(--settings-text-muted)]"}`}
-                      >
-                        {l.short}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+const CONTENT: Record<TabId, () => ReactNode> = {
+  profile: ProfileTab,
+  security: SecurityTab,
+  billing: BillingTab,
+};
 
-            {/* Pastki qism: Sozlamalar ro'yxati */}
-            <div className="bg-[var(--settings-card)] rounded-2xl border border-[var(--settings-border)] overflow-hidden transition-colors">
-              {/* Bildirishnomalar */}
-              <div className="flex items-center justify-between p-4 sm:px-6 border-b border-[var(--settings-border)]">
-                <div className="flex items-center gap-3">
-                  <Bell className="size-5 text-[#00b533]" />
-                  <span className="text-sm font-medium">
-                    {t("notifications")}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setNotifications(!notifications)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer
-                    ${notifications ? "bg-[#00b533]" : "bg-gray-300 dark:bg-gray-600"}`}
-                >
-                  <motion.span
-                    layout
-                    className="inline-block h-4 w-4 rounded-full bg-white mx-1"
-                    animate={{ x: notifications ? 20 : 0 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                  />
-                </button>
-              </div>
+export default function SettingsPage() {
+  const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<TabId>("profile");
+  const ActiveContent = CONTENT[activeTab];
 
-              {/* Ovozlar va tebranish */}
-              <div className="flex items-center justify-between p-4 sm:px-6 border-b border-[var(--settings-border)]">
-                <div className="flex items-center gap-3">
-                  <Volume2 className="size-5 text-[#00b533]" />
-                  <span className="text-sm font-medium">{t("sounds")}</span>
-                </div>
-                <button
-                  onClick={() => setSounds(!sounds)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer
-                    ${sounds ? "bg-[#00b533]" : "bg-gray-300 dark:bg-gray-600"}`}
-                >
-                  <motion.span
-                    layout
-                    className="inline-block h-4 w-4 rounded-full bg-white mx-1"
-                    animate={{ x: sounds ? 20 : 0 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                  />
-                </button>
-              </div>
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, []);
 
-              {[
-                { icon: Lock, label: t("rows.password"), value: "••••••••" },
-                { icon: RefreshCw, label: t("rows.cache"), value: "24 MB" },
-                {
-                  icon: MapPin,
-                  label: t("rows.branches"),
-                  value: t("rows.branchesValue"),
-                },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between p-4 sm:px-6 border-b last:border-0 border-[var(--settings-border)] cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <item.icon className="size-5 text-[#00b533]" />
-                    <span className="text-sm font-medium">{item.label}</span>
-                  </div>
-                  <span className="text-sm text-[var(--settings-text-muted)]">
-                    {item.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen w-full bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
+        <div className="mx-auto flex w-full flex-col gap-8 lg:flex-row">
+          <aside className="w-full shrink-0 lg:sticky lg:top-8 lg:w-64 lg:self-start">
+            <h1 className="mb-6 px-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Sozlamalar
+            </h1>
+            <nav className="grid grid-cols-3 gap-2 lg:grid-cols-1">
+              {TABS.map(({ id, label, icon: Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <motion.button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    aria-current={isActive ? "page" : undefined}
+                    whileTap={{ scale: 0.96 }}
+                    className={`relative isolate flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-semibold transition-colors sm:text-sm lg:flex-row lg:gap-3 lg:px-4 lg:text-left ${
+                      isActive
+                        ? "text-white"
+                        : "text-[var(--settings-text-muted)] hover:bg-[var(--settings-card)]"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="active-tab-bg"
+                        transition={{
+                          type: "spring",
+                          stiffness: 300,
+                          damping: 30,
+                        }}
+                        className="absolute inset-0 -z-10 rounded-2xl bg-[#00b533] shadow-md"
+                      />
+                    )}
+                    <Icon className="size-5 shrink-0" />
+                    <span className="min-w-0">{label}</span>
+                    {isActive && (
+                      <ChevronRight className="ml-auto hidden size-4 shrink-0 lg:block" />
+                    )}
+                  </motion.button>
+                );
+              })}
+            </nav>
+          </aside>
+
+          <main className="min-w-0 flex-1">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={isLoading ? "skeleton" : activeTab}
+                variants={container}
+                initial="hidden"
+                animate="show"
+                exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                className="space-y-6"
+              >
+                {isLoading ? <SettingsSkeleton /> : <ActiveContent />}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
+      </div>
+    </MotionConfig>
   );
 }

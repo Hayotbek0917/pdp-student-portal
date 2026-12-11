@@ -9,6 +9,9 @@ import ExtraLesson from "../../pages/extra-lesson/ExtraLesson";
 import NotificationsPage from "../../pages/notification/NotificationsPage";
 import LessonsPage from "../../pages/lessons/LessonsPage";
 import RatingPage from "../../pages/rating/RatingPage";
+import LibraryPage from "../../pages/library/LibraryPage";
+import ProfilePage from "../../pages/profile/ProfilePage";
+import EventsPage from "../../pages/events/EventsPage";
 
 function lazyPage(factory: () => Promise<Record<string, any>>, named: string) {
   return lazy(() =>
@@ -48,12 +51,13 @@ export function AppRouter() {
           <Route path="/extra-lessons" element={<ExtraLesson />} />
           <Route path="/coins" element={<NotFound />} />
           <Route path="/rating" element={<RatingPage />} />
-          <Route path="/library" element={<NotFound />} />
+          <Route path="/library" element={<LibraryPage />} />
           <Route path="/lesson-bron" element={<LessonBron />} />
-          <Route path="/events" element={<NotFound />} />
+          <Route path="/events" element={<EventsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/mock" element={<NotFound />} />
           <Route path="/certificate" element={<NotFound />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/auth" replace />} />

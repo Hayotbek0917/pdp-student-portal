@@ -51,13 +51,16 @@ export function Header({ onOpenMobileMenu, isMobileOpen }: HeaderProps) {
         >
           <Bell className="h-4 w-4" />
         </Link>
-        <button
-          type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
-          aria-label={t("common.profile", "Профиль")}
-        >
-          <User className="h-4 w-4" />
-        </button>
+
+        <Link to="/profile">
+          <button
+            type="button"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+            aria-label={t("common.profile", "Профиль")}
+          >
+            <User className="h-4 w-4" />
+          </button>
+        </Link>
       </div>
     </header>
   );

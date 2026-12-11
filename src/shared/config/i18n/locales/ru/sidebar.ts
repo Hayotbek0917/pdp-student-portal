@@ -13,7 +13,6 @@ export const sidebar = {
   navAria: "Главная навигация",
   expand: "Развернуть меню",
   mock: "Мок тест",
-  certificate: "Сертификат",
   collapse: "Свернуть меню",
   support: "Написать нам",
   vacany: "Ваканции",

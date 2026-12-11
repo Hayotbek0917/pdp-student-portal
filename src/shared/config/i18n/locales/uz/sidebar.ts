@@ -13,7 +13,6 @@ export const sidebar = {
   navAria: "Asosiy navigatsiya",
   expand: "Menyuni ochish",
   mock: "Mock",
-  certificate: "Sertifikat",
   collapse: "Menyuni yopish",
   support: "Bizga yozing",
   vacany: "Vakansiyalar",

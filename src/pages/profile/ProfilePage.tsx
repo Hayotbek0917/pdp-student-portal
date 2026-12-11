@@ -1,11 +1,8 @@
-import { useState, useEffect, type PointerEvent } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   motion,
   AnimatePresence,
   MotionConfig,
-  useMotionValue,
-  useSpring,
-  useReducedMotion,
   type Variants,
 } from "framer-motion";
 import NumberFlow from "@number-flow/react";
@@ -22,6 +19,9 @@ import {
   Camera,
   Briefcase,
   CheckCircle2,
+  Lock,
+  Eye,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
@@ -37,12 +37,7 @@ const STUDENT_DATA = {
   location: "Toshkent, Chilonzor",
   joinedDate: "2024-yil, Sentabr",
   bio: "Bio",
-  stats: {
-    rank: 12,
-    points: 12840,
-    courses: 8,
-    certificates: 3,
-  },
+  stats: { rank: 12, points: 12840, courses: 8, certificates: 1 },
   skills: ["React", "TypeScript", "Tailwind CSS", "Next.js", "Git"],
   recentActivity: [
     {
@@ -53,7 +48,7 @@ const STUDENT_DATA = {
     },
     {
       id: 2,
-      text: "Yangi sertifikat oldi: JavaScript Asoslari",
+      text: "Yangi sertifikat oldi: Foundation C++",
       date: "Kecha",
       icon: Award,
     },
@@ -66,15 +61,25 @@ const STUDENT_DATA = {
   ],
 };
 
-interface Stat {
+// Namuna sertifikatlar: backenddan kelgan ma'lumot bilan almashtiring
+interface Certificate {
+  id: number;
+  title: string;
+  progress: number; // 100 = ochiq
+}
+
+const CERTIFICATES: Certificate[] = [
+  { id: 1, title: "Foundation C++", progress: 100 },
+  { id: 2, title: "Python Backend Course", progress: 0 },
+];
+
+const STATS: {
   label: string;
   value: number;
   suffix?: string;
   icon: LucideIcon;
   color: string;
-}
-
-const SECONDARY_STATS: Stat[] = [
+}[] = [
   {
     label: "Reyting",
     value: STUDENT_DATA.stats.rank,
@@ -103,12 +108,10 @@ const CONTACTS: { label: string; value: string; icon: LucideIcon }[] = [
   { label: "Qo'shilgan sana", value: STUDENT_DATA.joinedDate, icon: Calendar },
 ];
 
-// ─── Animatsiyalar ───
 const stagger: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.09 } },
 };
-
 const rise: Variants = {
   hidden: { opacity: 0, y: 20 },
   show: {
@@ -117,6 +120,31 @@ const rise: Variants = {
     transition: { type: "spring", stiffness: 260, damping: 24 },
   },
 };
+
+// ─── Umumiy karta (hover shine bilan) ───
+function Card({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.section
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.15 }}
+      variants={rise}
+      className={`group relative min-w-0 overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5 sm:p-6 ${className}`}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] group-hover:translate-x-[320%] motion-reduce:hidden"
+      />
+      <div className="relative">{children}</div>
+    </motion.section>
+  );
+}
 
 function Counter({ value, suffix }: { value: number; suffix?: string }) {
   const [shown, setShown] = useState(0);
@@ -127,313 +155,252 @@ function Counter({ value, suffix }: { value: number; suffix?: string }) {
   return <NumberFlow value={shown} suffix={suffix} />;
 }
 
-// ─── Skeleton ───
+function HeroCard() {
+  return (
+    <Card className="shadow-lg">
+      <div className="-mx-5 -mt-5 h-28 bg-gradient-to-br from-[#00b533]/30 via-[#00b533]/10 to-transparent sm:-mx-6 sm:-mt-6 sm:h-36" />
+
+      <div className="-mt-14 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:text-left">
+        <div className="relative shrink-0">
+          <div className="flex size-28 items-center justify-center rounded-full border-4 border-[#00b533] bg-[var(--settings-card)] shadow-lg sm:size-32">
+            <User className="size-14 text-gray-400" />
+          </div>
+          <motion.button
+            type="button"
+            aria-label="Rasmni o'zgartirish"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2.5 text-white shadow-lg hover:bg-[#00992b]"
+          >
+            <Camera className="size-4" />
+          </motion.button>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {STUDENT_DATA.name}
+          </h2>
+          <p className="font-semibold text-[#00b533]">{STUDENT_DATA.role}</p>
+        </div>
+        <Button
+          variant="secondary"
+          className="shrink-0 gap-2 rounded-xl px-4 py-2.5"
+        >
+          <Edit3 className="size-4" /> Tahrirlash
+        </Button>
+      </div>
+
+      <p className="mt-4 break-words text-center text-sm leading-relaxed text-[var(--settings-text-muted)] sm:text-left">
+        {STUDENT_DATA.bio}
+      </p>
+
+      <div className="mt-6 grid grid-cols-3 gap-y-5 border-t border-[var(--settings-border)] pt-6 text-center tabular-nums md:grid-cols-[2fr_1fr_1fr_1fr] md:items-end">
+        <div className="col-span-3 md:col-span-1 md:text-left">
+          <p className="text-5xl font-extrabold tracking-tight text-[#00b533]">
+            <Counter value={STUDENT_DATA.stats.points} />
+          </p>
+          <p className="text-sm text-[var(--settings-text-muted)]">Ballar</p>
+        </div>
+        {STATS.map(({ label, value, suffix, icon: Icon, color }) => (
+          <motion.div key={label} whileHover={{ y: -4 }} className="min-w-0">
+            <Icon className={`mx-auto mb-1 size-5 ${color}`} />
+            <p className="whitespace-nowrap text-xl font-bold sm:text-2xl">
+              <Counter value={value} suffix={suffix} />
+            </p>
+            <p className="text-xs text-[var(--settings-text-muted)]">{label}</p>
+          </motion.div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+// ─── Sertifikatlar ───
+function CertificatesSection() {
+  const [selected, setSelected] = useState<Certificate | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const open = (certificate: Certificate) => {
+    setSelected(certificate);
+    dialog.current?.showModal();
+  };
+
+  return (
+    <Card>
+      <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+        <Award className="size-5 text-[#00b533]" /> Sertifikatlar
+      </h3>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {CERTIFICATES.map((c) => {
+          const unlocked = c.progress === 100;
+          return (
+            <motion.button
+              key={c.id}
+              type="button"
+              onClick={unlocked ? () => open(c) : undefined}
+              aria-disabled={!unlocked}
+              aria-label={
+                unlocked ? `${c.title}: ko'rish` : `${c.title}: yopiq`
+              }
+              whileHover={unlocked ? { y: -4 } : undefined}
+              whileTap={
+                unlocked ? { scale: 0.97 } : { x: [0, -6, 6, -4, 4, 0] }
+              }
+              className={`relative min-w-0 overflow-hidden rounded-2xl border-2 bg-[var(--settings-bg)] p-2 ${unlocked ? "border-[#00b533]" : "cursor-not-allowed border-[var(--settings-border)]"}`}
+            >
+              {/* Sertifikat ko'rinishi */}
+              <div
+                className={`flex h-full min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--settings-border)] p-4 text-center ${unlocked ? "" : "select-none opacity-60 blur-[5px]"}`}
+              >
+                <Award
+                  className={`size-10 ${unlocked ? "text-yellow-500" : "text-gray-400"}`}
+                />
+                <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--settings-text-muted)]">
+                  Sertifikat
+                </p>
+                <p className="mt-1 break-words text-lg font-extrabold">
+                  {c.title}
+                </p>
+                <p className="text-sm text-[var(--settings-text-muted)]">
+                  {STUDENT_DATA.name}
+                </p>
+                {unlocked && (
+                  <span className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#00b533]">
+                    <Eye className="size-4" /> Ko'rish
+                  </span>
+                )}
+              </div>
+              {!unlocked && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4">
+                  <span className="rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] p-4 shadow-lg">
+                    <Lock className="size-6" />
+                  </span>
+                  <p className="font-bold">{c.title}</p>
+                  <p className="text-xs text-[var(--settings-text-muted)]">
+                    Kursni tugatgach ochiladi
+                  </p>
+                </div>
+              )}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      <dialog
+        ref={dialog}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-4 border-[#00b533] bg-[var(--settings-card)] p-6 text-center text-[var(--settings-text)] backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      >
+        <button
+          type="button"
+          aria-label="Yopish"
+          onClick={() => dialog.current?.close()}
+          className="ml-auto block p-1"
+        >
+          <X className="size-5" />
+        </button>
+        <Award className="mx-auto size-16 text-yellow-500" />
+        <p className="mt-4 text-2xl font-extrabold">{selected?.title}</p>
+        <p className="mt-2 text-[var(--settings-text-muted)]">
+          {STUDENT_DATA.name}
+        </p>
+      </dialog>
+    </Card>
+  );
+}
+
+function ActivitySection() {
+  return (
+    <Card>
+      <h3 className="mb-4 text-lg font-bold">So'nggi faoliyat</h3>
+      <ul className="ml-4 space-y-6 border-l border-[var(--settings-border)]">
+        {STUDENT_DATA.recentActivity.map(
+          ({ id, text, date, icon: Icon }, i) => (
+            <motion.li
+              key={id}
+              initial={{ opacity: 0, x: -10 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className="relative pl-7"
+            >
+              <span className="absolute -left-4 top-0 flex size-8 items-center justify-center rounded-full border border-[#00b533] bg-[var(--settings-card)] text-[#00b533]">
+                <Icon className="size-4" />
+              </span>
+              <p className="break-words text-sm font-medium">{text}</p>
+              <p className="text-xs text-[var(--settings-text-muted)]">
+                {date}
+              </p>
+            </motion.li>
+          ),
+        )}
+      </ul>
+    </Card>
+  );
+}
+
+function SkillsSection() {
+  return (
+    <Card>
+      <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+        <Briefcase className="size-5 text-[#00b533]" /> Ko'nikmalar
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        {STUDENT_DATA.skills.map((skill) => (
+          <motion.span
+            key={skill}
+            whileHover={{ y: -3 }}
+            className="rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-1.5 text-sm font-medium"
+          >
+            {skill}
+          </motion.span>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function ContactSection() {
+  return (
+    <Card>
+      <h3 className="mb-4 text-lg font-bold">Aloqa ma'lumotlari</h3>
+      <ul className="space-y-2">
+        {CONTACTS.map(({ label, value, icon: Icon }) => (
+          <li
+            key={label}
+            className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[var(--settings-bg)]"
+          >
+            <span className="shrink-0 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] p-2.5 text-[var(--settings-text-muted)]">
+              <Icon className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--settings-text-muted)]">
+                {label}
+              </p>
+              <p className="text-sm font-semibold [overflow-wrap:anywhere]">
+                {value}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 const ProfileSkeleton = () => (
   <SkeletonTheme
     baseColor="var(--settings-border)"
     highlightColor="var(--settings-card)"
   >
-    <div className="space-y-6">
-      <div className="bg-[var(--settings-card)] rounded-3xl p-6 sm:p-8 border border-[var(--settings-border)]">
-        <div className="flex flex-col sm:flex-row items-center gap-6">
-          <Skeleton circle height={120} width={120} />
-          <div className="w-full flex-1">
-            <Skeleton height={32} width="60%" />
-            <Skeleton height={20} width="35%" />
-            <Skeleton count={2} />
-          </div>
-        </div>
-        <Skeleton height={96} borderRadius={16} className="mt-8" />
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="space-y-6 lg:col-span-2">
+        <Skeleton height={360} borderRadius={24} />
+        <Skeleton height={240} borderRadius={24} />
       </div>
+      <Skeleton height={320} borderRadius={24} />
     </div>
   </SkeletonTheme>
 );
-
-// ─── Hero Karta ───
-function HeroCard() {
-  const reduceMotion = useReducedMotion();
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const smoothX = useSpring(x, { stiffness: 150, damping: 20 });
-  const smoothY = useSpring(y, { stiffness: 150, damping: 20 });
-
-  const handlePointerMove = (e: PointerEvent<HTMLElement>) => {
-    if (reduceMotion || e.pointerType !== "mouse") return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    x.set(e.clientX - rect.left);
-    y.set(e.clientY - rect.top);
-  };
-
-  return (
-    <motion.section
-      variants={rise}
-      onPointerMove={handlePointerMove}
-      className="group/hero relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6 sm:p-8 shadow-lg"
-    >
-      {/* ✨ Hover shine-эффект */}
-      {!reduceMotion && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover/hero:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
-      )}
-
-      <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-3xl" />
-      {!reduceMotion && (
-        <motion.div
-          aria-hidden
-          style={{ x: smoothX, y: smoothY }}
-          className="pointer-events-none absolute -left-40 -top-40 size-80 rounded-full bg-[#00b533]/10 opacity-0 blur-3xl transition-opacity duration-300 group-hover/hero:opacity-100"
-        />
-      )}
-
-      <motion.div
-        variants={stagger}
-        className="relative z-20 flex flex-col items-center gap-6 sm:flex-row sm:items-start sm:gap-8"
-      >
-        <motion.div variants={rise} className="relative shrink-0">
-          <div className="size-28 sm:size-32 rounded-full bg-gradient-to-br from-gray-200 to-gray-400 dark:from-gray-600 dark:to-gray-800 p-1 shadow-lg">
-            <div className="flex h-full w-full items-center justify-center rounded-full bg-[var(--settings-card)]">
-              <User className="size-14 text-gray-400" />
-            </div>
-          </div>
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2.5 text-white shadow-lg transition-colors hover:bg-[#00992b] cursor-pointer"
-          >
-            <Camera className="size-4" />
-          </motion.button>
-        </motion.div>
-
-        <motion.div
-          variants={rise}
-          className="min-w-0 flex-1 text-center sm:text-left"
-        >
-          <h2 className="break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-            {STUDENT_DATA.name}
-          </h2>
-          <p className="mt-1 font-semibold text-[#00b533]">
-            {STUDENT_DATA.role}
-          </p>
-          <p className="mx-auto mt-4 max-w-lg break-words text-sm leading-relaxed text-[var(--settings-text-muted)] sm:mx-0">
-            {STUDENT_DATA.bio}
-          </p>
-        </motion.div>
-
-        <motion.div
-          variants={rise}
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.96 }}
-          className="shrink-0"
-        >
-          <Button variant="secondary" className="gap-2 rounded-xl px-4 py-2.5">
-            <Edit3 className="size-4" /> Tahrirlash
-          </Button>
-        </motion.div>
-      </motion.div>
-
-      {/* Statistika */}
-      <motion.dl
-        variants={rise}
-        className="relative z-20 mt-8 grid grid-cols-3 gap-x-2 gap-y-5 border-t border-[var(--settings-border)] pt-6 tabular-nums md:grid-cols-[2fr_1fr_1fr_1fr] md:items-end md:gap-x-4"
-      >
-        <div className="col-span-3 flex flex-col-reverse items-center md:col-span-1 md:items-start">
-          <dt className="flex items-center gap-2 text-sm text-[var(--settings-text-muted)]">
-            <Award className="size-4 text-[#00b533]" /> Ballar
-          </dt>
-          <dd className="text-5xl font-extrabold tracking-tight text-[#00b533] sm:text-6xl">
-            <Counter value={STUDENT_DATA.stats.points} />
-          </dd>
-        </div>
-
-        {SECONDARY_STATS.map(({ label, value, suffix, icon: Icon, color }) => (
-          <motion.div
-            key={label}
-            whileHover={{ y: -4 }}
-            whileTap={{ scale: 0.97 }}
-            className="flex min-w-0 flex-col items-center border-l border-[var(--settings-border)] [&:nth-of-type(2)]:border-l-0 md:[&:nth-of-type(2)]:border-l"
-          >
-            <Icon className={`mb-1 size-5 ${color}`} />
-            <dd className="order-2 whitespace-nowrap text-xl font-bold sm:text-2xl">
-              <Counter value={value} suffix={suffix} />
-            </dd>
-            <dt className="order-3 text-xs text-[var(--settings-text-muted)]">
-              {label}
-            </dt>
-          </motion.div>
-        ))}
-      </motion.dl>
-    </motion.section>
-  );
-}
-
-// ─── Ko'nikmalar ───
-function SkillsSection() {
-  const reduce = useReducedMotion() ?? false;
-
-  return (
-    <motion.section
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.2 }}
-      variants={rise}
-      className="group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6"
-    >
-      {/* ✨ Hover shine-эффект */}
-      {!reduce && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
-      )}
-
-      <div className="relative z-20">
-        <h3 className="mb-4 text-lg font-bold flex items-center gap-2">
-          <Briefcase className="size-5 text-[#00b533]" /> Ko'nikmalar
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {STUDENT_DATA.skills.map((skill, i) => (
-            <motion.span
-              key={skill}
-              initial={{ opacity: 0, scale: 0.8 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.05 }}
-              className="px-3 py-1.5 rounded-lg bg-[var(--settings-bg)] border border-[var(--settings-border)] text-sm font-medium"
-            >
-              {skill}
-            </motion.span>
-          ))}
-        </div>
-      </div>
-    </motion.section>
-  );
-}
-
-// ─── So'nggi faoliyat ───
-function ActivitySection() {
-  const reduce = useReducedMotion() ?? false;
-
-  return (
-    <motion.section
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.2 }}
-      variants={rise}
-      className="group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6 sm:p-8"
-    >
-      {/* ✨ Hover shine-эффект */}
-      {!reduce && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
-      )}
-
-      <div className="relative z-20">
-        <h3 className="mb-4 text-lg font-bold">So'nggi faoliyat</h3>
-        <div className="relative border-l border-[var(--settings-border)] ml-3 space-y-6 pb-2">
-          {STUDENT_DATA.recentActivity.map((activity, i) => (
-            <motion.div
-              key={activity.id}
-              initial={{ opacity: 0, x: -10 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="relative pl-6"
-            >
-              <span className="absolute -left-[9px] top-1 size-4 rounded-full bg-[var(--settings-card)] border-2 border-[#00b533]" />
-              <p className="text-sm font-medium">{activity.text}</p>
-              <span className="text-xs text-[var(--settings-text-muted)]">
-                {activity.date}
-              </span>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </motion.section>
-  );
-}
-
-// ─── Aloqa ma'lumotlari ───
-function ContactSection() {
-  const [active, setActive] = useState<string | null>(null);
-  const reduce = useReducedMotion() ?? false;
-
-  return (
-    <motion.section
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.2 }}
-      variants={rise}
-      className="group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6"
-    >
-      {/* ✨ Hover shine-эффект на карточке */}
-      {!reduce && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
-      )}
-
-      <div className="relative z-20">
-        <h3 className="mb-4 text-lg font-bold">Aloqa ma'lumotlari</h3>
-        <ul
-          onPointerLeave={() => setActive(null)}
-          className="grid grid-cols-1 gap-3"
-        >
-          {CONTACTS.map(({ label, value, icon: Icon }) => (
-            <motion.li
-              key={label}
-              onPointerEnter={() => setActive(label)}
-              whileTap={{ scale: 0.98 }}
-              className="group/item relative overflow-hidden flex items-start gap-3 p-3 rounded-xl cursor-pointer hover:bg-[var(--settings-bg)] transition-colors"
-            >
-              {/* ✨ Hover shine-эффект на строке */}
-              {!reduce && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                             -translate-x-full group-hover/item:translate-x-[320%]
-                             transition-transform duration-[900ms]
-                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                             z-10"
-                />
-              )}
-
-              <span className="relative z-20 shrink-0 rounded-lg bg-[var(--settings-bg)] border border-[var(--settings-border)] p-2.5 text-[var(--settings-text-muted)]">
-                <Icon className="size-4" />
-              </span>
-              <div className="relative z-20 min-w-0 flex-1">
-                <p className="text-[11px] font-semibold text-[var(--settings-text-muted)] uppercase tracking-wider">
-                  {label}
-                </p>
-                <p className="text-sm font-semibold break-all mt-0.5">
-                  {value}
-                </p>
-              </div>
-            </motion.li>
-          ))}
-        </ul>
-      </div>
-    </motion.section>
-  );
-}
 
 export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
@@ -450,16 +417,9 @@ export default function ProfilePage() {
           <h1 className="mb-6 text-2xl font-extrabold tracking-tight sm:text-3xl">
             Profil
           </h1>
-
           <AnimatePresence mode="wait">
             {isLoading ? (
-              <motion.div
-                key="skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
+              <motion.div key="skeleton" exit={{ opacity: 0 }}>
                 <ProfileSkeleton />
               </motion.div>
             ) : (
@@ -468,16 +428,14 @@ export default function ProfilePage() {
                 variants={stagger}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+                className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3"
               >
-                {/* Chap ustun */}
-                <div className="lg:col-span-2 space-y-6">
+                <div className="min-w-0 space-y-6 lg:col-span-2">
                   <HeroCard />
+                  <CertificatesSection />
                   <ActivitySection />
                 </div>
-
-                {/* O'ng ustun */}
-                <div className="space-y-6">
+                <div className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
                   <SkillsSection />
                   <ContactSection />
                 </div>

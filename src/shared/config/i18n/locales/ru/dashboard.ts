@@ -64,10 +64,7 @@ export const dashboard = {
         description: "Обменяйте монеты на подарки",
       },
       cv: { title: "CV и портфолио", description: "Профиль, готовый к работе" },
-      cert: {
-        title: "Сертификационный экзамен",
-        description: "Подтвердите свои знания",
-      },
+
       friend: { title: "Пригласите друга", description: "Учитесь вместе" },
     },
   },

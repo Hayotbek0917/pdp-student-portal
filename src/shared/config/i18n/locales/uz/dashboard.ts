@@ -63,9 +63,13 @@ export const dashboard = {
         title: "PDP do'koni",
         description: "Tangalami sovg'aga almashtiring",
       },
+      eventsasd: {
+        title: "Tadbirlar",
+        description: "Tangalami sovg'aga almashtiring",
+      },
       cv: { title: "CV va portfolio", description: "Ishga tayyor profilingiz" },
       cert: {
-        title: "Sertifikat imtihoni",
+        title: "Imthon (Modul)",
         description: "Bilimingizni tasdiqlang",
       },
       friend: { title: "Do'stingizni qiling", description: "Birga o'qing" },

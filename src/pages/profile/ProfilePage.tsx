@@ -28,10 +28,13 @@ import {
   GraduationCap,
   CalendarDays,
   ChevronRight,
+  CreditCard,
+  Download,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../shared/ui/Button/Button";
+import { Link } from "react-router-dom";
 
 // ─── Ma'lumotlar ───
 const STUDENT_DATA = {
@@ -65,6 +68,9 @@ const STUDENT_DATA = {
     },
   ],
 };
+
+const USER_BALANCE = 400000;
+
 const MENU_ITEMS = [
   {
     id: 1,
@@ -184,6 +190,33 @@ function Counter({ value, suffix }: { value: number; suffix?: string }) {
   return <NumberFlow value={shown} suffix={suffix} />;
 }
 
+// ─── Billing bloki (HeroCard ichida ishlatiladi) ───
+function BillingBlock() {
+  const [balance, setBalance] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBalance(USER_BALANCE), 200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="mt-6 border-t border-[var(--settings-border)] pt-6">
+      <Link to="/payment">
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+          <CreditCard className="size-5 text-[#00b533]" /> Balans
+        </h3>
+
+        <p className="mt-1 text-[clamp(1.5rem,7vw,3rem)] font-extrabold tabular-nums tracking-tight text-[#00b533]">
+          <NumberFlow
+            value={balance}
+            format={{ style: "currency", currency: "UZS" }}
+          />
+        </p>
+      </Link>
+    </div>
+  );
+}
+
 function HeroCard() {
   return (
     <Card className="shadow-lg">
@@ -222,23 +255,8 @@ function HeroCard() {
         {STUDENT_DATA.bio}
       </p>
 
-      <div className="mt-6 grid grid-cols-3 gap-y-5 border-t border-[var(--settings-border)] pt-6 text-center tabular-nums md:grid-cols-[2fr_1fr_1fr_1fr] md:items-end">
-        <div className="col-span-3 md:col-span-1 md:text-left">
-          <p className="text-5xl font-extrabold tracking-tight text-[#00b533]">
-            <Counter value={STUDENT_DATA.stats.points} />
-          </p>
-          <p className="text-sm text-[var(--settings-text-muted)]">Ballar</p>
-        </div>
-        {STATS.map(({ label, value, suffix, icon: Icon, color }) => (
-          <motion.div key={label} whileHover={{ y: -4 }} className="min-w-0">
-            <Icon className={`mx-auto mb-1 size-5 ${color}`} />
-            <p className="whitespace-nowrap text-xl font-bold sm:text-2xl">
-              <Counter value={value} suffix={suffix} />
-            </p>
-            <p className="text-xs text-[var(--settings-text-muted)]">{label}</p>
-          </motion.div>
-        ))}
-      </div>
+      {/* ⬇️ Billing bloki — HeroCard ICHIDA, statistika ostida */}
+      <BillingBlock />
     </Card>
   );
 }

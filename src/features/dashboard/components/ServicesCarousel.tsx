@@ -16,6 +16,7 @@ import {
   type Variants,
 } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { safeArray } from "../../../shared/utils/safe-array";
 import { ServiceItem } from "../types/dashboard.types";
 
@@ -70,22 +71,22 @@ function ServiceCard({
 }) {
   const Icon = iconMap[service.icon] ?? FileText;
   const hasImage = Boolean(service.image);
+  const isLink = Boolean(service.link);
 
-  return (
-    <motion.div
-      variants={cardVariants}
-      tabIndex={0}
-      className="snap-start shrink-0 relative flex flex-col justify-between overflow-hidden
-                 w-[168px] h-[164px] sm:w-[210px] sm:h-[180px] lg:w-[250px] lg:h-[200px]
-                 rounded-2xl p-3 sm:p-4 cursor-pointer group
-                 bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
-                 border border-[var(--pdp-card-border)]
-                 hover:border-[var(--pdp-card-hover-br)]
-                 hover:shadow-[var(--pdp-card-hover-sh)]
-                 transition-[border-color,box-shadow] duration-300
-                 focus-visible:outline-2 focus-visible:outline-offset-2
-                 focus-visible:outline-[var(--pdp-lib-accent-fg)]"
-    >
+  const cardClassName = `relative flex flex-col justify-between overflow-hidden
+    w-[168px] h-[164px] sm:w-[210px] sm:h-[180px] lg:w-[250px] lg:h-[200px]
+    rounded-2xl p-3 sm:p-4 group
+    bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
+    border border-[var(--pdp-card-border)]
+    hover:border-[var(--pdp-card-hover-br)]
+    hover:shadow-[var(--pdp-card-hover-sh)]
+    transition-[border-color,box-shadow] duration-300
+    focus-visible:outline-2 focus-visible:outline-offset-2
+    focus-visible:outline-[var(--pdp-lib-accent-fg)]
+    ${isLink ? "cursor-pointer" : "cursor-default"}`;
+
+  const content = (
+    <>
       {/* ✨ Hover shine-эффект */}
       {!reduce && (
         <span
@@ -179,6 +180,20 @@ function ServiceCard({
           aria-hidden="true"
         >
           <ArrowUpRight className="size-4" />
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <motion.div variants={cardVariants} className="snap-start shrink-0">
+      {isLink ? (
+        <Link to={service.link!} className={cardClassName}>
+          {content}
+        </Link>
+      ) : (
+        <div className={cardClassName} tabIndex={0}>
+          {content}
         </div>
       )}
     </motion.div>

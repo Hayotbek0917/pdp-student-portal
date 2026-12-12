@@ -20,7 +20,6 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import choco from "../../shared/assets/images/asd123.png";
 
-// ─── Namuna ma'lumotlar (o'zgartirilmagan) ───
 interface Message {
   id: number;
   sender: "me" | "them";

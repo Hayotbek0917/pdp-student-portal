@@ -16,6 +16,10 @@ import CoinPage from "../../pages/coins/CoinPage";
 import GradesPage from "../../pages/grades/GradesPage";
 import VacancyPage from "../../pages/vacany/VacancyPage";
 import ChatPage from "../../pages/chat/ChatPage";
+import ShopPage from "../../pages/shop/ShopPage";
+import PaymentPage from "../../pages/payment/PaymentPage";
+import InviteFriendPage from "../../pages/invite/InviteFriendPage";
+import TasksPage from "../../pages/tasks/TasksPage";
 
 function lazyPage(factory: () => Promise<Record<string, any>>, named: string) {
   return lazy(() =>
@@ -51,6 +55,7 @@ export function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/lessons" element={<LessonsPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
           <Route path="/grades" element={<GradesPage />} />
           <Route path="/extra-lessons" element={<ExtraLesson />} />
           <Route path="/coins" element={<CoinPage />} />
@@ -61,9 +66,12 @@ export function AppRouter() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/mock" element={<NotFound />} />
+          <Route path="/invite-friend" element={<InviteFriendPage />} />
           <Route path="/certificate" element={<NotFound />} />
+          <Route path="/shop" element={<ShopPage />} />
           <Route path="/vacany" element={<VacancyPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/payment" element={<PaymentPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/auth" replace />} />

@@ -61,10 +61,6 @@ export const dashboard = {
       },
       shop: { title: "PDP store", description: "Exchange coins for gifts" },
       cv: { title: "CV & portfolio", description: "A job-ready profile" },
-      cert: {
-        title: "Certificate exam",
-        description: "Confirm your knowledge",
-      },
       friend: { title: "Invite a friend", description: "Study together" },
     },
   },

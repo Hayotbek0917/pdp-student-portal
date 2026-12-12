@@ -80,25 +80,35 @@ export const dashboardApi = {
           title: t("mock.services.interview.title"),
           description: t("mock.services.interview.description"),
           icon: "MessageSquare",
+          link: "/interview",
         },
         {
           id: "2",
           title: t("mock.services.shop.title"),
           description: t("mock.services.shop.description"),
           icon: "ShoppingBag",
+          link: "/shop",
         },
-
         {
           id: "4",
           title: t("mock.services.cert.title"),
           description: t("mock.services.cert.description"),
           icon: "Award",
+          link: "/certificates",
         },
         {
           id: "5",
+          title: t("mock.services.eventsasd.title"),
+          description: t("mock.services.eventsasd.description"),
+          icon: "Award",
+          link: "/events",
+        },
+        {
+          id: "6",
           title: t("mock.services.friend.title"),
           description: t("mock.services.friend.description"),
           icon: "Users",
+          link: "/invite-friend",
         },
       ],
     };

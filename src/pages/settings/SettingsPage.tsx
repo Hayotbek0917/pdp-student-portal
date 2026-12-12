@@ -86,7 +86,6 @@ type TabId = "profile" | "security" | "billing";
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "profile", label: "Shaxsiy ma'lumotlar", icon: User },
   { id: "security", label: "Xavfsizlik", icon: Shield },
-  { id: "billing", label: "To'lov va hujjatlar", icon: CreditCard },
 ];
 
 // ─── Animatsiyalar ───
@@ -402,7 +401,6 @@ function BillingTab() {
       </Panel>
 
       <Panel>
-        <Title icon={CreditCard}>To'lov tarixi</Title>
         <ul className="mt-4 divide-y divide-[var(--settings-border)]">
           {PAYMENT_HISTORY.map((payment) => (
             <motion.li

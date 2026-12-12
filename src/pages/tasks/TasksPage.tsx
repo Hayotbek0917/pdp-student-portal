@@ -254,7 +254,7 @@ export default function TasksPage() {
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
+            className="mb-8 border-b border-white/20 pb-4"
           >
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               Vazifalar

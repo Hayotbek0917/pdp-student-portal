@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { CheckCheck, Bell, ArrowBigLeft, Inbox } from "lucide-react";
+import { CheckCheck, Bell, ArrowBigLeft, Inbox, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
@@ -158,6 +158,12 @@ export default function NotificationsPage() {
     );
   };
 
+  // ✅ Новая функция для удаления одного уведомления
+  const deleteNotification = (e: React.MouseEvent, id: number) => {
+    e.stopPropagation(); // Останавливаем всплытие, чтобы не сработал markAsRead
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
   return (
     <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 transition-colors duration-300">
       <div className="max-w-4xl mx-auto">
@@ -268,9 +274,23 @@ export default function NotificationsPage() {
                         </span>
                       </div>
 
-                      {notif.isRead && (
-                        <CheckCheck className="size-5 text-[#00AE32] opacity-0 group-hover:opacity-100 transition-opacity" />
-                      )}
+                      {/* ✅ Блок с иконками справа */}
+                      <div className="flex items-center gap-2">
+                        {notif.isRead && (
+                          <CheckCheck className="size-5 text-[#00AE32]" />
+                        )}
+
+                        {/* Кнопка удаления (корзина) — теперь всегда видна */}
+                        <button
+                          type="button"
+                          onClick={(e) => deleteNotification(e, notif.id)}
+                          className="p-1.5 rounded-lg text-red-500 transition-all hover:bg-red-500/10 cursor-pointer"
+                          aria-label="O'chirish"
+                          title="O'chirish"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
                     </div>
                   </motion.div>
                 ))

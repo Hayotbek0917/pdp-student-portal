@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, User, ArrowBigLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
@@ -193,20 +193,19 @@ export default function LessonBron() {
                 </h1>
               </div>
 
-              {/* O'ng tomon: Tabs (Upcoming / History) */}
+              {/* O'ng tomon: faqat History tab */}
               <div className="flex w-full sm:w-auto shrink-0">
                 <div className="flex w-full sm:w-auto bg-[var(--lesson-bron-card)] border border-[var(--border)] rounded-xl p-1.5 shadow-sm">
-                  <button className="flex-1 sm:flex-none rounded-lg bg-[#00b533] px-4 py-2 text-sm font-bold text-white shadow-[0_4px_14px_-4px_rgba(0,181,51,0.6)] transition-all">
-                    {t("tabs.upcoming")}
-                  </button>
-                  <button className="flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-bold text-[var(--lesson-bron-text-muted)] transition-all hover:text-[var(--lesson-bron-text)] hover:bg-black/[0.03] dark:hover:bg-white/[0.05]">
-                    {t("tabs.history")}
-                  </button>
+                  <Link to="/lessonhistory">
+                    <button className="flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-bold text-[var(--lesson-bron-text-muted)] transition-all hover:text-[var(--lesson-bron-text)] hover:bg-black/[0.03] dark:hover:bg-white/[0.05]">
+                      {t("History")}
+                    </button>
+                  </Link>
                 </div>
               </div>
             </div>
 
-            {/* Mentor - Добавлен hover effect */}
+            {/* Mentor */}
             <div className="group relative overflow-hidden bg-[var(--lesson-bron-card)] rounded-2xl p-4 flex items-center gap-4 mb-8 border border-[var(--border)] transition-colors duration-300">
               {!reduce && (
                 <span
@@ -276,7 +275,6 @@ export default function LessonBron() {
                           ${day === 24 ? "border-2 border-[#3b82f6]" : ""}
                         `}
                       >
-                        {/* Hover shine только для не-disabled кнопок */}
                         {!isPast && !reduce && (
                           <span
                             aria-hidden="true"
@@ -305,7 +303,6 @@ export default function LessonBron() {
                       {t("mentorShort")}
                     </p>
 
-                    {/* VAQTLAR RO'YXATI - 3 ustunli grid */}
                     <div className="flex-1 flex flex-col justify-between min-h-0">
                       <div className="grid grid-cols-3 gap-3 h-full">
                         {(() => {
@@ -334,7 +331,6 @@ export default function LessonBron() {
                                   ${isSelected ? "border-[#00b533] bg-[#00b533]/10 text-[#00b533]" : ""}
                                 `}
                               >
-                                {/* Hover shine только для не-disabled кнопок */}
                                 {!isBusy && !reduce && (
                                   <span
                                     aria-hidden="true"
@@ -370,6 +366,38 @@ export default function LessonBron() {
                     </Button>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Upcoming уроклар рўйхати */}
+            <div className="mt-8">
+              <h2 className="text-lg font-bold mb-4">{t("title")}</h2>
+              <div className="bg-[var(--lesson-bron-card)] rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
+                {[
+                  { date: "28", time: "16:00" },
+                  { date: "30", time: "10:00" },
+                  { date: "31", time: "14:30" },
+                ].map((lesson, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between p-4 first:rounded-t-2xl last:rounded-b-2xl hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="size-10 rounded-full bg-[#00b533]/10 text-[#00b533] flex items-center justify-center font-bold text-sm">
+                        {lesson.date}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">{t("lesson")}</p>
+                        <p className="text-xs text-[var(--lesson-bron-text-muted)]">
+                          {t("mentor.name")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-[var(--lesson-bron-text-muted)]">
+                      {lesson.time}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </motion.div>

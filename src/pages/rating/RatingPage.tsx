@@ -66,9 +66,9 @@ const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
 
 // FIX: опечатка "filiall" -> "filial"
 const TABS = [
-  { key: "my", label: "Mening darajam" },
-  { key: "all", label: "Group Bo'yicha" },
-  { key: "filial", label: "Fillial Bo'yicha" },
+  { key: "my", label: "Guruh Bo'yicha" },
+  { key: "all", label: "Fillial Bo'yicha" },
+  { key: "filial", label: "Barcha Filliallar" },
 ] as const;
 
 // FIX: тип таба выводится из TABS — стейт и список табов не могут разойтись

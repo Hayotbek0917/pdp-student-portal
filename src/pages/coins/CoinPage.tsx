@@ -401,11 +401,6 @@ export default function CoinPage() {
   const [activeStat, setActiveStat] = useState<"coins" | "points">("coins");
   const loading = useFakeLoading(900);
 
-  const tabs = [
-    { key: "coins" as const, label: "Tangalar", icon: Zap },
-    { key: "points" as const, label: "Ballar", icon: Sparkles },
-  ];
-
   return (
     <SkeletonTheme
       baseColor="var(--settings-border)"
@@ -449,50 +444,6 @@ export default function CoinPage() {
                 <div className="pointer-events-none absolute -bottom-32 right-0 size-72 rounded-full bg-[#00b533]/5 blur-3xl" />
 
                 <div className="relative z-20 p-6 sm:p-10">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-widest text-[var(--settings-text-muted)]">
-                        Sizning hisobingiz
-                      </p>
-                      <h1 className="text-lg sm:text-xl font-bold text-[var(--settings-text)] mt-1">
-                        Balans va statistika
-                      </h1>
-                    </div>
-
-                    <div className="relative inline-flex items-center gap-1 rounded-2xl bg-[var(--settings-bg)] border border-[var(--settings-border)] p-1">
-                      {tabs.map((tab) => {
-                        const active = activeStat === tab.key;
-                        const Icon = tab.icon;
-                        return (
-                          <button
-                            key={tab.key}
-                            onClick={() => setActiveStat(tab.key)}
-                            className="relative z-10 flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors"
-                            style={{
-                              color: active
-                                ? "var(--settings-bg)"
-                                : "var(--settings-text-muted)",
-                            }}
-                          >
-                            {active && (
-                              <motion.span
-                                layoutId="tab-pill"
-                                className="absolute inset-0 -z-10 rounded-xl bg-[var(--settings-text)]"
-                                transition={{
-                                  type: "spring",
-                                  stiffness: 400,
-                                  damping: 32,
-                                }}
-                              />
-                            )}
-                            <Icon className="size-4" />
-                            {tab.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
                   <div className="flex flex-col md:flex-row items-center justify-between gap-8 w-full max-w-4xl mx-auto">
                     <motion.div
                       variants={heroBlock(0.15)}
@@ -574,20 +525,6 @@ export default function CoinPage() {
                       <Sparkles className="size-3.5 text-[#00b533]" />
                       <span>Bugun +180 tanga ishladingiz</span>
                     </div>
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.span
-                        key={activeStat}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -6 }}
-                        transition={{ duration: 0.2 }}
-                        className="font-bold text-[var(--settings-text)] tabular-nums"
-                      >
-                        {activeStat === "coins"
-                          ? "2450 tanga mavjud"
-                          : "12840 ball to'plangan"}
-                      </motion.span>
-                    </AnimatePresence>
                   </motion.div>
                 </div>
               </motion.section>

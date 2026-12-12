@@ -301,7 +301,7 @@ export default function TasksPage() {
                 {/* ─── O'NG: LEETCODE VA KEP.UZ (sokinroq) ─── */}
                 <motion.section
                   variants={rise}
-                  className="min-w-0 rounded-3xl border border-[var(--settings-border)]"
+                  className="min-w-0 rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-lg"
                 >
                   <div className="border-b border-[var(--settings-border)] p-5 sm:p-6">
                     <Heading icon={Code2} color="text-blue-500">
@@ -317,7 +317,7 @@ export default function TasksPage() {
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true, amount: 0.3 }}
                         transition={{ delay: index * 0.08 }}
-                        className="group p-5 transition-colors hover:bg-[var(--settings-card)] sm:p-6"
+                        className="group p-5 transition-colors hover:bg-[var(--settings-bg)]/50 sm:p-6"
                       >
                         <h3 className="mb-2 break-words text-sm font-bold sm:text-base">
                           {task.title}

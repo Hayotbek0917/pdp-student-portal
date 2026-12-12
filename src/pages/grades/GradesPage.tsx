@@ -456,7 +456,6 @@ function StudentsCards() {
           whileTap={{ scale: 0.98 }}
           className="group relative overflow-hidden rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)]/50 p-4"
         >
-          {/* ✨ Hover shine-эффект для карточки */}
           {!reduce && (
             <span
               aria-hidden="true"

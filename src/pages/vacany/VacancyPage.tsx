@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   AnimatePresence,
@@ -18,9 +18,7 @@ import {
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
-const TOKEN =
-  "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzk3MDYyMTQ5LCJpYXQiOjE3OTcwNjEyNDksImp0aSI6ImFhMTMyNTA0NmM2NjQ2NjA5OTlhMDJjNGUwNDRiZTJkIiwidXNlcl9pZCI6IjFhNDdjZmM3LTcyOGEtNGI0Yy04OTE3LWI5MzNlZWI3YTcyOCIsImhhc2hfcGFzc3dvcmQiOiI5Nzg2MzJGOTU2NjAyMjYzQTFBQjkzRjg3MjhERTBGQiIsInNpZCI6IjIwN2U2ODBjLWU0MDMtNDBlZi1iYzc2LWFiYThiMDIxYjllMCIsInJlbWVtYmVyX21lIjpmYWxzZX0.uft-Z_8B3suPU9LK43tAeh_2mHuWQdXD2B9yXEAD97o";
-
+// ─── Mock data (real API'ga almashtirish uchun pastdagi izohga qarang) ───
 const PAGE_SIZE = 5;
 
 interface Vacancy {
@@ -31,11 +29,94 @@ interface Vacancy {
   link?: string;
 }
 
-interface ApiResponse {
-  results?: Vacancy[];
-  pages?: number;
-}
+const MOCK_VACANCIES: Vacancy[] = [
+  {
+    id: 1,
+    title: "Frontend Developer (React)",
+    company: "FintechHub",
+    salary: "8 000 000 – 14 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 2,
+    title: "Junior TypeScript Developer",
+    company: "PDP Academy",
+    salary: "5 000 000 – 8 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 3,
+    title: "React Native Developer",
+    company: "Uzum Market",
+    salary: "12 000 000 – 20 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 4,
+    title: "Frontend Engineer",
+    company: "Click",
+    salary: "10 000 000 – 16 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 5,
+    title: "UI Engineer",
+    company: "Payme",
+    salary: "9 000 000 – 15 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 6,
+    title: "Fullstack Developer (Node + React)",
+    company: "EPAM Uzbekistan",
+    salary: "15 000 000 – 25 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 7,
+    title: "Frontend Developer (Vue.js)",
+    company: "Beeline Uzbekistan",
+    salary: "7 000 000 – 11 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 8,
+    title: "Web Developer",
+    company: "TBC Bank",
+    salary: "8 000 000 – 13 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 9,
+    title: "Junior Frontend Developer",
+    company: "IT Park",
+    salary: "4 000 000 – 6 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 10,
+    title: "React Developer",
+    company: "Anorbank",
+    salary: "9 000 000 – 14 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 11,
+    title: "Software Engineer (Frontend)",
+    company: "UNICON",
+    salary: "10 000 000 – 18 000 000 so'm",
+    link: "https://hh.ru",
+  },
+  {
+    id: 12,
+    title: "Middle Frontend Developer",
+    company: "DataSite",
+    salary: "12 000 000 – 19 000 000 so'm",
+    link: "https://hh.ru",
+  },
+];
 
+// ─── Variants ───
 const listVariants: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
@@ -52,7 +133,7 @@ const itemVariants: Variants = {
 // ─── Skeleton ───
 const ListSkeleton = () => (
   <div className="space-y-3">
-    {[1, 2, 3, 4, 5].map((i) => (
+    {Array.from({ length: PAGE_SIZE }).map((_, i) => (
       <div
         key={i}
         className="rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5"
@@ -146,8 +227,7 @@ export default function VacancyPage() {
   const reduce = useReducedMotion() ?? false;
 
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(0); // 0 = hali yuklanmagan
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -155,48 +235,52 @@ export default function VacancyPage() {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const isFetchingRef = useRef(false);
 
-  const fetchPage = useCallback(async (pageToLoad: number) => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
-    setLoading(true);
-    setError(null);
+  const totalPages = Math.ceil(MOCK_VACANCIES.length / PAGE_SIZE);
 
-    try {
-      const url = `https://backend-platform-api.fintechhub.uz/api/post/vacancies/?page=${pageToLoad}&search=&is_active=true`;
+  // ─── Mock "fetch" (keyin real API bilan almashtiring) ───
+  const fetchPage = useCallback(
+    (pageToLoad: number) => {
+      if (isFetchingRef.current) return;
+      isFetchingRef.current = true;
+      setLoading(true);
+      setError(null);
 
-      const response = await fetch(url, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: TOKEN,
-        },
-      });
+      // Imitation: real fetch() o'rniga setTimeout
+      const timer = setTimeout(() => {
+        try {
+          const start = (pageToLoad - 1) * PAGE_SIZE;
+          const end = start + PAGE_SIZE;
+          const results = MOCK_VACANCIES.slice(start, end);
 
-      if (!response.ok) {
-        throw new Error(`So'rov xatosi: ${response.status}`);
-      }
+          setVacancies((prev) => {
+            // himoya: dublikatlarni olib tashlash (strict mode double-invoke)
+            const seen = new Set(prev.map((v) => v.id));
+            const fresh = results.filter((v) => !seen.has(v.id));
+            return [...prev, ...fresh];
+          });
 
-      const data: ApiResponse = await response.json();
-      const results = data.results ?? [];
+          setPage(pageToLoad);
+          setHasMore(pageToLoad < totalPages && results.length > 0);
+        } catch {
+          setError("Vakansiyalarni yuklab bo'lmadi");
+        } finally {
+          setLoading(false);
+          isFetchingRef.current = false;
+        }
+      }, 600);
 
-      setVacancies((prev) => [...prev, ...results.slice(0, PAGE_SIZE)]);
+      return () => clearTimeout(timer);
+    },
+    [totalPages],
+  );
 
-      const pages = data.pages ?? 1;
-      setTotalPages(pages);
-      setHasMore(pageToLoad < pages && results.length > 0);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Vakansiyalarni yuklab bo'lmadi",
-      );
-    } finally {
-      setLoading(false);
-      isFetchingRef.current = false;
-    }
+  // Birinchi sahifa
+  useEffect(() => {
+    if (page === 0) fetchPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    fetchPage(1);
-  }, [fetchPage]);
-
+  // IntersectionObserver — pastdagi sentinel ko'ringanda keyingi sahifani yuklash
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
@@ -205,9 +289,7 @@ export default function VacancyPage() {
       (entries) => {
         const [entry] = entries;
         if (entry.isIntersecting && hasMore && !isFetchingRef.current) {
-          const next = page + 1;
-          setPage(next);
-          fetchPage(next);
+          fetchPage(page + 1);
         }
       },
       { rootMargin: "200px" },
@@ -218,6 +300,8 @@ export default function VacancyPage() {
   }, [page, hasMore, fetchPage]);
 
   const showFirstLoader = vacancies.length === 0 && loading && !error;
+
+  const shownCount = useMemo(() => vacancies.length, [vacancies.length]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -239,16 +323,16 @@ export default function VacancyPage() {
               </h1>
               {totalPages > 1 && (
                 <span className="shrink-0 rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1 text-xs font-bold text-[var(--settings-text-muted)] tabular-nums">
-                  {Math.min(page, totalPages)} / {totalPages}
+                  {Math.max(1, page)} / {totalPages}
                 </span>
               )}
             </div>
           </motion.header>
 
-          {/* ── First-time loading ── */}
+          {/* ── Birinchi yuklash ── */}
           {showFirstLoader && <ListSkeleton />}
 
-          {/* ── Error ── */}
+          {/* ── Xatolik ── */}
           <AnimatePresence>
             {error && (
               <motion.div
@@ -270,8 +354,8 @@ export default function VacancyPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => fetchPage(page)}
-                  className="shrink-0 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1.5 text-xs font-bold hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+                  onClick={() => fetchPage(Math.max(1, page))}
+                  className="shrink-0 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1.5 text-xs font-bold transition-colors hover:border-[#00b533] hover:text-[#00b533]"
                 >
                   <RefreshCw className="mr-1 inline size-3.5" />
                   Qayta
@@ -280,7 +364,7 @@ export default function VacancyPage() {
             )}
           </AnimatePresence>
 
-          {/* ── List ── */}
+          {/* ── Ro'yxat ── */}
           {vacancies.length > 0 && (
             <motion.ul
               variants={listVariants}
@@ -294,10 +378,10 @@ export default function VacancyPage() {
             </motion.ul>
           )}
 
-          {/* ── Sentinel ── */}
+          {/* ── Sentinel (infinite scroll) ── */}
           <div ref={sentinelRef} style={{ height: 1 }} aria-hidden />
 
-          {/* ── Bottom states ── */}
+          {/* ── Pastki holatlar ── */}
           <div className="mt-6 text-center">
             {loading && vacancies.length > 0 && (
               <motion.p
@@ -311,8 +395,8 @@ export default function VacancyPage() {
 
             {!hasMore && !loading && vacancies.length > 0 && (
               <p className="text-sm text-[var(--settings-text-muted)]">
-                Hammasi tugadi — {vacancies.length} ta vakansiya ({page} /{" "}
-                {totalPages} sahifa)
+                Hammasi tugadi — {shownCount} ta vakansiya ({Math.max(1, page)}{" "}
+                / {totalPages} sahifa)
               </p>
             )}
 

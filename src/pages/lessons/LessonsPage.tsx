@@ -485,20 +485,8 @@ export default function LessonsPage() {
                 {/* ─── Module title ─── */}
                 <motion.div
                   variants={rowVariants}
-                  className="flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-bold sm:text-2xl">
-                      08 · Asboblar va API
-                    </h2>
-                    <span className="rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1 text-xs font-bold text-[var(--settings-text-muted)]">
-                      {total} ta dars
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-[var(--settings-text-muted)] tabular-nums">
-                    {done} / {total} tugallandi
-                  </span>
-                </motion.div>
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-3"
+                ></motion.div>
 
                 {/* ─── Lessons list ─── */}
                 <motion.ul

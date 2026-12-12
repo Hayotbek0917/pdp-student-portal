@@ -56,34 +56,23 @@ const EXTERNAL_TASKS = [
   {
     id: 1,
     title: "Two Sum & Hash Map optimizatsiyasi",
-    platform: "LeetCode",
-    difficulty: "Medium",
     link: "leetcode.com/problems/two-sum/",
-    action: "LeetCode-da ochish",
   },
   {
     id: 2,
     title: "Massivlar va ikkilik qidiruv (Binary Search)",
-    platform: "KEP.uz",
-    difficulty: "Algoritmlar",
     link: "kep.uz/practice/problems/142",
-    action: "KEP.uz-da ochish",
   },
   {
     id: 3,
     title: "Reverse Linked List",
-    platform: "LeetCode",
-    difficulty: "Easy",
     link: "leetcode.com/problems/reverse-linked-list/",
-    action: "LeetCode-da ochish",
   },
   {
     id: 4,
     title: "Eng katta umumiy bo'luvchi (GCD)",
-    platform: "KEP.uz",
     difficulty: "Matematika",
     link: "kep.uz/practice/problems/54",
-    action: "KEP.uz-da ochish",
   },
 ];
 
@@ -153,8 +142,8 @@ function Heading({
 type Homework = (typeof HOMEWORKS)[number];
 
 function HomeworkCard({ task, index }: { task: Homework; index: number }) {
-  const [manuallyChecked, setManuallyChecked] = useState(false);
-  const checked = task.status === "checked" || manuallyChecked;
+  // ✅ Начальное состояние берется из данных, но теперь его можно менять
+  const [checked, setChecked] = useState(task.status === "checked");
 
   return (
     <motion.article
@@ -185,18 +174,15 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
       )}
 
       <div className="mb-3 flex items-start gap-3">
-        {/* Чекбокс: можно включить, но нельзя выключить обратно */}
+        {/* ✅ Чекбокс: теперь кликабельный всегда (вкл/выкл) */}
         <motion.button
           type="button"
-          onClick={() => {
-            if (!checked) setManuallyChecked(true); // только включение
-          }}
-          disabled={checked}
-          whileTap={checked ? undefined : { scale: 0.85 }}
-          className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${
+          onClick={() => setChecked((prev) => !prev)}
+          whileTap={{ scale: 0.85 }}
+          className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors cursor-pointer ${
             checked
               ? "border-[#00b533] bg-[#00b533] text-white"
-              : "cursor-pointer border-[var(--settings-text-muted)]"
+              : "border-[var(--settings-text-muted)]"
           }`}
         >
           {checked && (
@@ -216,7 +202,7 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
         </motion.button>
 
         <div className="min-w-0 flex-1">
-          {/* Заголовок с анимацией "прочтения" */}
+          {/* ✅ Анимация "прочтения" оставлена ТОЛЬКО у заголовка */}
           <div className="relative mb-1 inline-block max-w-full">
             <h3 className="break-words text-sm font-bold leading-snug sm:text-base">
               {task.title}
@@ -229,19 +215,10 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
               className="pointer-events-none absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current opacity-70"
             />
           </div>
-          {/* Описание с анимацией "прочтения" */}
-          <div className="relative inline-block max-w-full">
-            <p className="break-words text-xs leading-relaxed text-[var(--settings-text-muted)] sm:text-sm">
-              {task.description}
-            </p>
-            <motion.span
-              initial={false}
-              animate={{ scaleX: checked ? 1 : 0 }}
-              transition={{ duration: 0.5, ease: "easeInOut", delay: 0.08 }}
-              style={{ originX: 0 }}
-              className="pointer-events-none absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current opacity-40"
-            />
-          </div>
+          {/* Описание без линии */}
+          <p className="break-words text-xs leading-relaxed text-[var(--settings-text-muted)] sm:text-sm">
+            {task.description}
+          </p>
         </div>
       </div>
 
@@ -349,14 +326,7 @@ export default function TasksPage() {
                         <h3 className="mb-2 break-words text-sm font-bold sm:text-base">
                           {task.title}
                         </h3>
-                        <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--settings-text-muted)]">
-                          <span className="font-semibold">{task.platform}</span>
-                          <span
-                            className={`rounded-full border px-2 py-0.5 font-bold ${DIFFICULTY[task.difficulty] ?? DIFFICULTY_DEFAULT}`}
-                          >
-                            {task.difficulty}
-                          </span>
-                        </p>
+                        <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--settings-text-muted)]"></p>
 
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-2 text-xs font-medium text-[var(--settings-text-muted)]">
@@ -368,15 +338,7 @@ export default function TasksPage() {
                           <motion.div
                             whileTap={{ scale: 0.96 }}
                             className="shrink-0"
-                          >
-                            <Button
-                              variant="secondary"
-                              className="w-full gap-1.5 rounded-lg border-[var(--settings-border)] px-4 py-2 text-xs hover:border-[#00b533]/50 sm:w-auto"
-                            >
-                              {task.action}{" "}
-                              <ArrowUpRight className="size-3.5" />
-                            </Button>
-                          </motion.div>
+                          ></motion.div>
                         </div>
                       </motion.li>
                     ))}

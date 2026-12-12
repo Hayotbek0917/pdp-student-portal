@@ -259,10 +259,6 @@ export default function TasksPage() {
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               Vazifalar
             </h1>
-            <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
-              Ustoz qo'shgan vazifalar va LeetCode / KEP.uz masalalari
-              havolalari
-            </p>
           </motion.div>
 
           <AnimatePresence mode="wait">

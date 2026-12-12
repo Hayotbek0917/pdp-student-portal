@@ -5,6 +5,7 @@ import {
   useReducedMotion,
   MotionConfig,
 } from "motion/react";
+import NumberFlow from "@number-flow/react";
 import {
   Search,
   Send,
@@ -14,11 +15,32 @@ import {
   MoreVertical,
   X,
 } from "lucide-react";
-import Skeleton from "react-loading-skeleton";
+import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
+import choco from "../../shared/assets/images/asd123.png";
+
 // ─── Namuna ma'lumotlar (o'zgartirilmagan) ───
-const CHATS = [
+interface Message {
+  id: number;
+  sender: "me" | "them";
+  text: string;
+  time: string;
+}
+
+interface Chat {
+  id: number;
+  name: string;
+  subtitle: string;
+  time: string;
+  date: string;
+  avatar: string;
+  unread: number;
+  isRead: boolean;
+  messages: Message[];
+}
+
+const CHATS: Chat[] = [
   {
     id: 1,
     name: "P37",
@@ -110,116 +132,128 @@ const CHATS = [
   },
 ];
 
-type Chat = (typeof CHATS)[number];
-type Message = Chat["messages"][number];
+// ─── Kichik qismlar ───
+function Shine() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-y-0 -left-1/2 z-10 w-1/2 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] motion-reduce:hidden group-hover:translate-x-[320%]"
+    />
+  );
+}
 
-// ─── Skeleton ───
+// Rasm yuklanmasa, birinchi harf ko'rsatiladi
+function Avatar({
+  src,
+  name,
+  className,
+}: {
+  src: string;
+  name: string;
+  className: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <span
+      className={`flex items-center justify-center bg-gray-200 font-bold text-gray-500 dark:bg-gray-700 ${className}`}
+    >
+      {name.charAt(0)}
+    </span>
+  ) : (
+    <img
+      src={choco}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`object-cover ${className}`}
+    />
+  );
+}
+
 const ChatListSkeleton = () => (
-  <div className="space-y-1 p-2">
-    {[1, 2, 3, 4, 5].map((i) => (
-      <div key={i} className="flex items-center gap-3 p-3 rounded-xl">
-        <Skeleton
-          circle
-          height={48}
-          width={48}
-          baseColor="var(--settings-border)"
-          highlightColor="var(--settings-card)"
-        />
-        <div className="flex-1">
-          <Skeleton
-            height={16}
-            width="45%"
-            className="mb-2"
-            baseColor="var(--settings-border)"
-            highlightColor="var(--settings-card)"
-          />
-          <Skeleton
-            height={12}
-            width="70%"
-            baseColor="var(--settings-border)"
-            highlightColor="var(--settings-card)"
-          />
+  <SkeletonTheme
+    baseColor="var(--settings-border)"
+    highlightColor="var(--settings-card)"
+  >
+    <div className="space-y-1 p-2">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="flex items-center gap-3 rounded-xl p-3">
+          <Skeleton circle height={48} width={48} />
+          <div className="flex-1">
+            <Skeleton height={16} width="45%" className="mb-2" />
+            <Skeleton height={12} width="70%" />
+          </div>
         </div>
-      </div>
-    ))}
-  </div>
+      ))}
+    </div>
+  </SkeletonTheme>
 );
 
-// ─── Chat list item ───
 function ChatRow({
   chat,
   active,
   onClick,
-  reduce,
 }: {
   chat: Chat;
   active: boolean;
   onClick: () => void;
-  reduce: boolean;
 }) {
-  const lastMsg = chat.messages[chat.messages.length - 1];
-  const lastFromMe = lastMsg?.sender === "me";
+  const lastFromMe = chat.messages[chat.messages.length - 1]?.sender === "me";
   const hasUnread = chat.unread > 0;
 
   return (
-    <motion.li layout className="relative">
-      <button
+    <motion.li layout>
+      <motion.button
         type="button"
         onClick={onClick}
-        className={`group relative flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40 ${
-          active ? "bg-[#00b533]/8" : "hover:bg-[var(--settings-bg)]"
-        }`}
+        whileTap={{ scale: 0.98 }}
         aria-current={active ? "true" : undefined}
+        className="group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-3 text-left transition-colors hover:bg-[var(--settings-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
       >
-        {/* ✨ Hover shine-эффект */}
-        {!reduce && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                       -translate-x-full group-hover:translate-x-[320%]
-                       transition-transform duration-[900ms]
-                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                       z-10"
-          />
-        )}
-
-        {/* Sliding active indicator */}
+        <Shine />
         {active && (
           <motion.span
-            layoutId="chat-active-bar"
-            className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-full bg-[#00b533] z-20"
+            layoutId="chat-active-bg"
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            className="absolute inset-0 rounded-2xl border border-[#00b533]/20 bg-[#00b533]/10"
           />
         )}
 
         <div className="relative z-20 shrink-0">
-          <img
+          <Avatar
             src={chat.avatar}
-            alt=""
-            className="size-12 rounded-full object-cover shadow-sm"
-            loading="lazy"
+            name={chat.name}
+            className="size-12 rounded-full shadow-sm"
           />
-          {hasUnread && (
-            <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border-2 border-[var(--settings-card)] bg-[#00b533] text-[10px] font-bold text-white tabular-nums">
-              {chat.unread}
-            </span>
-          )}
+          <AnimatePresence>
+            {hasUnread && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border-2 border-[var(--settings-card)] bg-[#00b533] text-[10px] font-bold tabular-nums text-white"
+              >
+                {chat.unread}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="relative z-20 min-w-0 flex-1">
           <div className="mb-0.5 flex items-baseline justify-between gap-2">
             <h3
-              className={`truncate text-sm ${hasUnread ? "font-extrabold" : "font-semibold"} text-[var(--settings-text)]`}
+              className={`truncate text-sm ${hasUnread ? "font-extrabold" : "font-semibold"}`}
             >
               {chat.name}
             </h3>
-            <span className="shrink-0 text-[11px] text-[var(--settings-text-muted)] tabular-nums">
+            <span className="shrink-0 text-[11px] tabular-nums text-[var(--settings-text-muted)]">
               {chat.time}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <p
-              className={`truncate text-xs ${hasUnread ? "font-medium text-[var(--settings-text)]" : "text-[var(--settings-text-muted)]"}`}
+              className={`truncate text-xs ${hasUnread ? "font-medium" : "text-[var(--settings-text-muted)]"}`}
             >
               {chat.subtitle}
             </p>
@@ -228,33 +262,33 @@ function ChatRow({
             )}
           </div>
         </div>
-      </button>
+      </motion.button>
     </motion.li>
   );
 }
 
-// ─── Message bubble ───
-function MessageBubble({ msg }: { msg: Message }) {
+function MessageBubble({ msg, grouped }: { msg: Message; grouped: boolean }) {
   const isMe = msg.sender === "me";
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.97 }}
+      initial={{ opacity: 0, y: 12, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 300, damping: 26 }}
-      className={`flex ${isMe ? "justify-end" : "justify-start"}`}
+      style={{ transformOrigin: isMe ? "bottom right" : "bottom left" }}
+      className={`flex ${isMe ? "justify-end" : "justify-start"} ${grouped ? "-mt-1.5" : ""}`}
     >
       <div
-        className={`max-w-[78%] sm:max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm ${
+        className={`max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm sm:max-w-[70%] ${
           isMe
             ? "rounded-br-md bg-[#00b533] text-white"
-            : "rounded-bl-md border border-[var(--settings-border)] bg-[var(--settings-card)] text-[var(--settings-text)]"
+            : "rounded-bl-md border border-[var(--settings-border)] bg-[var(--settings-bg)]"
         }`}
       >
-        <p className="text-sm leading-relaxed break-words">{msg.text}</p>
+        <p className="break-words text-sm leading-relaxed [overflow-wrap:anywhere]">
+          {msg.text}
+        </p>
         <div
-          className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
-            isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"
-          }`}
+          className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"}`}
         >
           {msg.time}
           {isMe && <CheckCheck className="size-3" />}
@@ -298,19 +332,19 @@ export default function ChatPage() {
 
   const activeChat = chats.find((c) => c.id === activeChatId);
   const totalUnread = chats.reduce((n, c) => n + c.unread, 0);
+  const canSend = newMessage.trim().length > 0;
 
   const openChat = (id: number) => {
     setActiveChatId(id);
     setChats((prev) =>
       prev.map((c) => (c.id === id ? { ...c, unread: 0, isRead: true } : c)),
     );
-    // фокус на инпут после открытия
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const handleSendMessage = (e: FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !activeChat) return;
+    if (!canSend || !activeChat) return;
 
     const newMsg: Message = {
       id: Date.now(),
@@ -339,51 +373,47 @@ export default function ChatPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2 text-[var(--settings-text)] transition-colors duration-300 sm:p-4 md:p-6">
-        <div className="mx-auto flex w-full max-w-[1600px] overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-xl">
-          {/* ─── LEFT: chat list ─── */}
+      <div className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2 text-[var(--settings-text)] transition-colors duration-300 supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:p-4 md:p-6">
+        <div className="mx-auto flex w-full max-w-[1900px] overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-xl">
+          {/* ─── CHAP: suhbatlar ro'yxati (sokin) ─── */}
           <aside
-            className={`flex w-full flex-col border-r border-[var(--settings-border)] md:w-80 lg:w-96 md:shrink-0 ${
-              activeChatId ? "hidden md:flex" : "flex"
-            }`}
+            className={`min-w-0 flex-col md:w-80 md:shrink-0 md:border-r md:border-[var(--settings-border)] lg:w-96 w-full ${activeChatId ? "hidden md:flex" : "flex"}`}
           >
-            {/* header */}
-            <div className="border-b border-[var(--settings-border)] px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
-              <div className="mb-3 flex items-baseline justify-between gap-2">
-                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+            <div className="px-3 pb-3 pt-4 sm:px-4 sm:pt-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   Xabarlar
                 </h1>
                 {totalUnread > 0 && (
-                  <span className="rounded-full bg-[#00b533]/10 px-2 py-0.5 text-[11px] font-bold text-[#00b533] tabular-nums">
-                    {totalUnread} yangi
+                  <span className="rounded-full bg-[#00b533]/10 px-2.5 py-1 text-[11px] font-bold tabular-nums text-[#00b533]">
+                    <NumberFlow value={totalUnread} /> yangi
                   </span>
                 )}
               </div>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--settings-text-muted)]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--settings-text-muted)]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Qidirish..."
                   aria-label="Suhbatlarni qidirish"
-                  className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-bg)] py-2 pl-9 pr-9 text-sm outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15"
+                  className="w-full rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Tozalash"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--settings-text-muted)] hover:bg-[var(--settings-card)]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                   >
-                    <X className="size-3.5" />
+                    <X className="size-4" />
                   </button>
                 )}
               </div>
             </div>
 
-            {/* list */}
-            <div className="flex-1 overflow-y-auto px-2 pb-2">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
               {isLoading ? (
                 <ChatListSkeleton />
               ) : filteredChats.length === 0 ? (
@@ -391,14 +421,13 @@ export default function ChatPage() {
                   Hech narsa topilmadi
                 </div>
               ) : (
-                <ul>
+                <ul className="space-y-1">
                   {filteredChats.map((chat) => (
                     <ChatRow
                       key={chat.id}
                       chat={chat}
                       active={activeChatId === chat.id}
                       onClick={() => openChat(chat.id)}
-                      reduce={reduce}
                     />
                   ))}
                 </ul>
@@ -406,21 +435,33 @@ export default function ChatPage() {
             </div>
           </aside>
 
-          {/* ─── RIGHT: conversation ─── */}
+          {/* ─── O'NG: suhbat (asosiy karta) ─── */}
           <section
-            className={`flex min-w-0 flex-1 flex-col bg-[var(--settings-bg)]/40 ${
+            className={`relative min-w-0 flex-1 flex-col overflow-hidden bg-[var(--settings-bg)]/40 ${
               !activeChatId ? "hidden md:flex" : "flex"
             }`}
           >
+            <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-3xl" />
+
             {!activeChat ? (
-              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-[var(--settings-text-muted)]">
+              <div className="relative flex flex-1 flex-col items-center justify-center p-8 text-center text-[var(--settings-text-muted)]">
                 <motion.div
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ type: "spring", stiffness: 220, damping: 22 }}
-                  className="mb-4 flex size-20 items-center justify-center rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)]"
+                  className="mb-4"
                 >
-                  <MessageSquare className="size-9 opacity-50" />
+                  <motion.div
+                    animate={{ y: [0, -6, 0] }}
+                    transition={{
+                      duration: 3,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="flex size-20 items-center justify-center rounded-full border border-[#00b533]/30 bg-[var(--settings-bg)]"
+                  >
+                    <MessageSquare className="size-9 text-[#00b533]" />
+                  </motion.div>
                 </motion.div>
                 <h2 className="mb-1 text-lg font-bold text-[var(--settings-text)]">
                   Xabarlarni tanlang
@@ -438,30 +479,30 @@ export default function ChatPage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -12 }}
                   transition={{ duration: 0.2 }}
-                  className="flex min-h-0 flex-1 flex-col"
+                  className="relative flex min-h-0 flex-1 flex-col"
                 >
-                  {/* Conversation header */}
-                  <header className="flex items-center justify-between gap-3 border-b border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-3 sm:px-5">
+                  <header className="flex items-center justify-between gap-3 border-b border-[var(--settings-border)] px-3 py-3 sm:px-5">
                     <div className="flex min-w-0 items-center gap-3">
-                      <button
+                      <motion.button
                         type="button"
+                        whileTap={{ scale: 0.9 }}
                         onClick={() => setActiveChatId(null)}
                         aria-label="Ro'yxatga qaytish"
-                        className="rounded-lg p-2 hover:bg-[var(--settings-bg)] md:hidden"
+                        className="rounded-xl p-2 hover:bg-[var(--settings-bg)] md:hidden"
                       >
                         <ArrowLeft className="size-5" />
-                      </button>
-                      <img
+                      </motion.button>
+                      <Avatar
                         src={activeChat.avatar}
-                        alt=""
-                        className="size-10 rounded-full object-cover"
+                        name={activeChat.name}
+                        className="size-11 shrink-0 rounded-full"
                       />
                       <div className="min-w-0">
                         <h3 className="truncate text-sm font-bold sm:text-base">
                           {activeChat.name}
                         </h3>
                         <p className="flex items-center gap-1.5 text-xs text-[#00b533]">
-                          <span className="size-1.5 rounded-full bg-[#00b533] animate-pulse" />
+                          <span className="size-1.5 animate-pulse rounded-full bg-[#00b533] motion-reduce:animate-none" />
                           Online
                         </p>
                       </div>
@@ -469,23 +510,29 @@ export default function ChatPage() {
                     <button
                       type="button"
                       aria-label="Ko'proq"
-                      className="rounded-lg p-2 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
+                      className="rounded-xl p-2 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                     >
                       <MoreVertical className="size-5" />
                     </button>
                   </header>
 
-                  {/* Messages */}
-                  <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+                  <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
                     {activeChat.messages.length === 0 ? (
-                      <div className="flex h-full items-center justify-center text-sm text-[var(--settings-text-muted)]">
+                      <div className="flex h-full items-center justify-center text-center text-sm text-[var(--settings-text-muted)]">
                         Hozircha xabar yo'q. Birinchi bo'lib yozing.
                       </div>
                     ) : (
                       <div className="flex flex-col gap-3">
                         <AnimatePresence initial={false}>
-                          {activeChat.messages.map((msg) => (
-                            <MessageBubble key={msg.id} msg={msg} />
+                          {activeChat.messages.map((msg, i) => (
+                            <MessageBubble
+                              key={msg.id}
+                              msg={msg}
+                              grouped={
+                                activeChat.messages[i - 1]?.sender ===
+                                msg.sender
+                              }
+                            />
                           ))}
                         </AnimatePresence>
                         <div ref={messagesEndRef} />
@@ -493,43 +540,29 @@ export default function ChatPage() {
                     )}
                   </div>
 
-                  {/* Composer */}
-                  <div className="border-t border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-3 sm:px-5">
+                  <div className="border-t border-[var(--settings-border)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
                     <form
                       onSubmit={handleSendMessage}
-                      className="group relative overflow-hidden flex items-center gap-2 rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)] p-1.5 transition-all focus-within:border-[#00b533] focus-within:ring-2 focus-within:ring-[#00b533]/20"
+                      className="group relative flex items-center gap-2 overflow-hidden rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)] p-1.5 transition-all focus-within:border-[#00b533] focus-within:ring-2 focus-within:ring-[#00b533]/20"
                     >
-                      {/* ✨ Hover / focus shine-эффект */}
-                      {!reduce && (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                     -translate-x-full group-hover:translate-x-[320%]
-                                     transition-transform duration-[900ms]
-                                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                     z-10"
-                        />
-                      )}
-
+                      <Shine />
                       <input
                         ref={inputRef}
                         type="text"
+                        autoComplete="off"
                         placeholder="Xabar yozing..."
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         aria-label="Xabar matni"
-                        className="relative z-20 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-[var(--settings-text-muted)]"
+                        className="relative z-20 min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none placeholder:text-[var(--settings-text-muted)] sm:text-sm"
                       />
                       <motion.button
                         type="submit"
-                        disabled={!newMessage.trim()}
-                        whileTap={
-                          reduce || !newMessage.trim()
-                            ? undefined
-                            : { scale: 0.92 }
-                        }
-                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#00b533] text-white shadow-md transition-colors hover:bg-[#00992b] disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={!canSend}
+                        animate={{ scale: canSend ? 1 : 0.9 }}
+                        whileTap={canSend ? { scale: 0.88 } : undefined}
                         aria-label="Yuborish"
+                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#00b533] text-white shadow-md transition-colors hover:bg-[#00992b] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Send className="size-4" />
                       </motion.button>

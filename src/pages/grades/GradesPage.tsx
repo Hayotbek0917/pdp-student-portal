@@ -1,643 +1,615 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   motion,
   AnimatePresence,
   MotionConfig,
-  useReducedMotion,
   type Variants,
 } from "framer-motion";
 import NumberFlow from "@number-flow/react";
 import {
-  Download,
-  Crown,
-  ArrowRight,
-  TrendingUp,
   CheckCircle2,
   XCircle,
   MinusCircle,
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  TrendingDown,
   type LucideIcon,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { Button } from "../../shared/ui/Button/Button";
 
-// ─── Namuna ma'lumotlar ───
+import GradesTable from "../../shared/ui/Table/GradesTable";
+
+// ─── Ma'lumotlar ───
+type Status = "Kelgan" | "Sababli" | "Sababsiz";
+
+const ATTENDANCE_TODAY: Status[] = [
+  "Kelgan",
+  "Kelgan",
+  "Kelgan",
+  "Sababli",
+  "Kelgan",
+  "Sababsiz",
+  "Sababli",
+  "Kelgan",
+];
+
 interface Stat {
+  id: string;
   label: string;
-  value: string;
+  value: number;
   trend?: string;
-  trendUp?: boolean;
-  isCircle?: boolean;
   subtext?: string;
-  icon?: LucideIcon;
-  iconColor?: string;
-  isProgressBar?: boolean;
+  isLow?: boolean;
 }
 
 const STATS: Stat[] = [
+  { id: "average-grade", label: "O'rtacha Baho", value: 86, trend: "+2.4%" },
   {
-    label: "O'rtacha Baho",
-    value: "86%",
-    trend: "+2.4%",
-    trendUp: true,
-    isCircle: true,
+    id: "average-attendance",
+    label: "Eng yuqori natija",
+    value: 92,
+    trend: "+1.2%",
   },
   {
-    label: "Eng Yuqori Natija",
-    value: "98%",
-    subtext: "Azizbek Karimov",
-    icon: Crown,
-    iconColor: "text-yellow-500",
-  },
-  { label: "O'rtacha Davomat", value: "92%", isProgressBar: true },
-  { label: "Kurs Progressi", value: "74%", isProgressBar: true },
-];
-
-interface Student {
-  id: number;
-  name: string;
-  attendance: number;
-  today: string;
-  grade: number;
-  gradeStatus: string;
-  medal?: "gold" | "silver" | "bronze";
-}
-
-const STUDENTS: Student[] = [
-  {
-    id: 1,
-    name: "Madina Tursunova",
-    attendance: 96,
-    today: "Kelgan",
-    grade: 98,
-    gradeStatus: "A'lo",
-    medal: "gold",
-  },
-  {
-    id: 2,
-    name: "Javohir Aliyev",
-    attendance: 94,
-    today: "Kelgan",
-    grade: 91,
-    gradeStatus: "A'lo",
-    medal: "silver",
-  },
-  {
-    id: 3,
-    name: "Azizbek Karimov",
-    attendance: 92,
-    today: "Kelgan",
-    grade: 89,
-    gradeStatus: "Yaxshi",
-    medal: "bronze",
-  },
-  {
-    id: 4,
-    name: "Shahnoza Sobirova",
-    attendance: 88,
-    today: "Sababli",
-    grade: 84,
-    gradeStatus: "Yaxshi",
-  },
-  {
-    id: 5,
-    name: "Bekzod Umarov",
-    attendance: 82,
-    today: "Kelgan",
-    grade: 80,
-    gradeStatus: "Qoniqarli",
-  },
-  {
-    id: 6,
-    name: "Diyor Rustamov",
-    attendance: 78,
-    today: "Sababsiz",
-    grade: 73,
-    gradeStatus: "Qoniqarli",
-  },
-  {
-    id: 7,
-    name: "Kamola Nurmatova",
-    attendance: 75,
-    today: "Sababli",
-    grade: 68,
-    gradeStatus: "Qoniqarli",
-  },
-  {
-    id: 8,
-    name: "Sardor To'rayev",
-    attendance: 70,
-    today: "Kelgan",
-    grade: 62,
-    gradeStatus: "Harakat kerak",
+    id: "lowest-result",
+    label: "Eng past natija",
+    value: 62,
+    trend: "-1.2%",
+    isLow: true,
   },
 ];
 
-const TABS = ["Baholar", "Tahlil"] as const;
-type Tab = (typeof TABS)[number];
-
-const BADGES: Record<string, string> = {
-  "A'lo": "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  Yaxshi: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-  Qoniqarli: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
-  "Harakat kerak": "bg-red-500/10 text-red-500 border-red-500/20",
+const TODAY: Record<Status, { icon: LucideIcon; color: string; bg: string }> = {
+  Kelgan: {
+    icon: CheckCircle2,
+    color: "text-emerald-500",
+    bg: "bg-emerald-500",
+  },
+  Sababli: { icon: MinusCircle, color: "text-yellow-500", bg: "bg-yellow-500" },
+  Sababsiz: { icon: XCircle, color: "text-red-500", bg: "bg-red-500" },
 };
+const STATUSES = Object.keys(TODAY) as Status[];
 
-const TODAY: Record<string, { icon: LucideIcon; color: string }> = {
-  Kelgan: { icon: CheckCircle2, color: "text-emerald-500" },
-  Sababli: { icon: MinusCircle, color: "text-yellow-500" },
-  Sababsiz: { icon: XCircle, color: "text-red-500" },
-};
+const MONTHS = [
+  "Yanvar",
+  "Fevral",
+  "Mart",
+  "Aprel",
+  "May",
+  "Iyun",
+  "Iyul",
+  "Avgust",
+  "Sentabr",
+  "Oktyabr",
+  "Noyabr",
+  "Dekabr",
+];
 
-const MEDALS = {
-  gold: "bg-yellow-500",
-  silver: "bg-gray-400",
-  bronze: "bg-orange-500",
-};
+const CARD =
+  "rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)]";
+const PILL =
+  "rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-2.5 text-sm font-medium sm:px-4";
+const MUTED = "text-[var(--settings-text-muted)]";
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]";
 
-const SELECT =
-  "min-w-0 flex-1 cursor-pointer rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] px-4 py-2.5 text-sm font-medium outline-none transition-colors hover:border-[#00b533]/50 focus-visible:border-[#00b533] sm:flex-none";
-
-// ─── Animatsiyalar ───
-const stagger: Variants = {
+// ─── Анимации ───
+const container: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.08 } },
 };
-const rise: Variants = {
+
+const item: Variants = {
   hidden: { opacity: 0, y: 20 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 260, damping: 24 },
+    transition: { type: "spring", stiffness: 260, damping: 26 },
   },
 };
-
-const percent = (v: string) => parseInt(v, 10);
 
 function Counter({ value, suffix = "%" }: { value: number; suffix?: string }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
-    const timer = setTimeout(() => setShown(value), 250);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => setShown(value), 250);
+    return () => clearTimeout(t);
   }, [value]);
   return <NumberFlow value={shown} suffix={suffix} />;
 }
 
-// ─── Kichik qismlar ───
-function Bar({ value, className = "" }: { value: number; className?: string }) {
-  return (
-    <div
-      className={`h-2 overflow-hidden rounded-full bg-[var(--settings-bg)] ${className}`}
-    >
-      <motion.div
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: value / 100 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1, delay: 0.3, ease: "easeOut" }}
-        className="h-full origin-left rounded-full bg-[#00b533]"
-      />
-    </div>
-  );
-}
-
-function Ring({ value }: { value: number }) {
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      className="size-24 shrink-0 -rotate-90 sm:size-28"
-      aria-hidden
-    >
-      <circle
-        cx="50"
-        cy="50"
-        r="42"
-        fill="none"
-        strokeWidth="9"
-        className="stroke-[var(--settings-border)]"
-      />
-      <motion.circle
-        cx="50"
-        cy="50"
-        r="42"
-        fill="none"
-        strokeWidth="9"
-        strokeLinecap="round"
-        className="stroke-[#00b533]"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: value / 100 }}
-        transition={{ duration: 1.2, delay: 0.3, ease: "easeOut" }}
-      />
-    </svg>
-  );
-}
-
-function Rank({ student, index }: { student: Student; index: number }) {
-  return student.medal ? (
-    <span
-      className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${MEDALS[student.medal]}`}
-    >
-      {index + 1}
-    </span>
-  ) : (
-    <span className="w-6 shrink-0 text-center text-sm font-semibold text-[var(--settings-text-muted)]">
-      {index + 1}
-    </span>
-  );
-}
-
-const Avatar = ({ name }: { name: string }) => (
-  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-500 dark:bg-gray-700">
-    {name.charAt(0)}
-  </span>
-);
-
-const Attendance = ({ value }: { value: number }) => (
-  <div className="flex w-full items-center gap-3">
-    <Bar value={value} className="flex-1" />
-    <span className="w-10 text-right text-xs font-bold tabular-nums text-[var(--settings-text-muted)]">
-      {value}%
-    </span>
-  </div>
-);
-
-function Today({ status }: { status: string }) {
-  const item = TODAY[status];
-  if (!item) return null;
-  return (
-    <span className="flex items-center gap-1.5 text-sm font-medium">
-      <item.icon className={`size-4 ${item.color}`} /> {status}
-    </span>
-  );
-}
-
-function Badge({ status }: { status: string }) {
-  const style = BADGES[status];
-  if (!style) return null;
-  return (
-    <span
-      className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${style}`}
-    >
-      {status}
-    </span>
-  );
-}
-
-const Grade = ({ value }: { value: number }) => (
-  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--settings-border)] bg-[var(--settings-bg)] text-sm font-bold tabular-nums">
-    {value}%
-  </span>
-);
-
-// ─── Statistika ───
-function StatCard({ stat, hero }: { stat: Stat; hero: boolean }) {
-  const value = percent(stat.value);
-  const reduce = useReducedMotion() ?? false;
-
-  if (hero) {
-    return (
-      <motion.div
-        variants={rise}
-        className="group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5 shadow-lg sm:p-6 md:col-span-3 lg:col-span-1"
-      >
-        {/* ✨ Hover shine-эффект */}
-        {!reduce && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                       -translate-x-full group-hover:translate-x-[320%]
-                       transition-transform duration-[900ms]
-                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                       z-10"
-          />
-        )}
-
-        <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[#00b533]/10 blur-3xl" />
-        <div className="relative z-20 flex items-center gap-5">
-          {stat.isCircle && <Ring value={value} />}
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--settings-text-muted)]">
-              {stat.label}
-            </p>
-            <p className="text-5xl font-extrabold tracking-tight tabular-nums text-[#00b533]">
-              <Counter value={value} />
-            </p>
-            {stat.trend && (
-              <p className="mt-1 flex items-center gap-1 text-xs font-bold text-emerald-500">
-                <TrendingUp className="size-3" /> {stat.trend}
-              </p>
-            )}
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
+// ─── КОМПОНЕНТ ДЛЯ "O'rtacha Baho" (с кругом) ───
+function CircularStatCard({ stat }: { stat: Stat }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (stat.value / 100) * circumference;
+  const isNegative = stat.trend?.startsWith("-");
 
   return (
     <motion.div
-      variants={rise}
+      variants={item}
       whileHover={{ y: -4 }}
-      className="group relative overflow-hidden flex flex-col justify-between rounded-3xl border border-[var(--settings-border)] p-5"
+      whileTap={{ scale: 0.985 }}
+      className={`group relative flex items-center justify-between gap-6 overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6 transition-shadow duration-300 hover:shadow-lg`}
     >
-      {/* ✨ Hover shine-эффект */}
-      {!reduce && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
-      )}
-
-      <div className="relative z-20 mb-4 flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-[var(--settings-text-muted)]">
-          {stat.label}
-        </span>
-        {stat.icon ? (
-          <stat.icon className={`size-5 shrink-0 ${stat.iconColor}`} />
-        ) : (
-          <ArrowRight className="size-4 shrink-0 text-[var(--settings-text-muted)]" />
-        )}
+      <div className="relative flex size-28 shrink-0 items-center justify-center">
+        <svg className="size-full -rotate-90" viewBox="0 0 100 100">
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="transparent"
+            stroke="var(--settings-border)"
+            strokeWidth="8"
+          />
+          <motion.circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="transparent"
+            stroke={stat.isLow ? "#ef4444" : "#00b533"}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            initial={{ strokeDashoffset: circumference }}
+            animate={{ strokeDashoffset }}
+            transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
+          />
+        </svg>
       </div>
-      <div className="relative z-20">
-        <p className="text-3xl font-extrabold tabular-nums">
-          <Counter value={value} />
+
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
+        <p className={`text-sm font-semibold ${MUTED}`}>{stat.label}</p>
+        <p
+          className={`mt-1 text-4xl font-extrabold tracking-tight tabular-nums ${
+            stat.isLow ? "text-red-500" : "text-[#00b533]"
+          }`}
+        >
+          <Counter value={stat.value} />
         </p>
-        {stat.subtext && (
-          <p className="mt-1 break-words text-xs font-medium text-[var(--settings-text-muted)]">
-            {stat.subtext}
+        {stat.trend && (
+          <p
+            className={`mt-1 flex items-center gap-1 text-xs font-bold ${
+              isNegative ? "text-red-500" : "text-emerald-500"
+            }`}
+          >
+            {isNegative ? (
+              <TrendingDown className="size-3" />
+            ) : (
+              <TrendingUp className="size-3" />
+            )}
+            {stat.trend}
           </p>
         )}
-        {stat.isProgressBar && <Bar value={value} className="mt-3" />}
       </div>
     </motion.div>
   );
 }
 
-// ─── Talabalar: lg dan jadval, kichik ekranda kartalar ───
-function StudentsTable() {
-  const reduce = useReducedMotion() ?? false;
+// ─── СТАРЫЙ КОМПОНЕНТ (без круга) ───
+function StatCard({
+  stat,
+  className = "",
+}: {
+  stat: Stat;
+  className?: string;
+}) {
+  const Icon = stat.isLow ? XCircle : TrendingUp;
+  const isNegative = stat.trend?.startsWith("-");
 
   return (
-    <div className="hidden lg:block">
-      <table className="w-full text-left">
-        <thead className="bg-[var(--settings-bg)]/50 text-xs uppercase text-[var(--settings-text-muted)]">
-          <tr>
-            <th className="px-6 py-4 font-semibold">#</th>
-            <th className="px-6 py-4 font-semibold">Talaba</th>
-            <th className="w-1/4 px-6 py-4 font-semibold">Davomat</th>
-            <th className="px-6 py-4 font-semibold">Bugun</th>
-            <th className="px-6 py-4 font-semibold">O'rtacha Baho</th>
-            <th className="px-6 py-4 font-semibold">Status</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--settings-border)]">
-          {STUDENTS.map((s, i) => (
-            <motion.tr
-              key={s.id}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.04 }}
-              className="group relative transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+    <motion.div
+      variants={item}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.985 }}
+      className={`group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[var(--settings-border)] p-5 transition-shadow duration-300 hover:shadow-lg ${
+        stat.isLow
+          ? "bg-red-500/5 dark:bg-red-500/10"
+          : "bg-[var(--settings-card)]"
+      } ${className}`}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] group-hover:translate-x-[420%] motion-reduce:hidden"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p className={`text-sm font-semibold ${MUTED}`}>{stat.label}</p>
+        <motion.span
+          initial={{ scale: 0, rotate: -45 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 300,
+            damping: 15,
+            delay: 0.35,
+          }}
+          className="flex shrink-0"
+        >
+          <Icon
+            className={`size-5 ${stat.isLow ? "text-red-500" : "text-[#00b533]"}`}
+          />
+        </motion.span>
+      </div>
+      <div className="mt-4">
+        <p
+          className={`text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl ${stat.isLow ? "text-red-500" : ""}`}
+        >
+          <Counter value={stat.value} />
+        </p>
+        {stat.subtext && (
+          <p className={`mt-1 text-xs font-medium ${MUTED}`}>{stat.subtext}</p>
+        )}
+        {stat.trend && (
+          <p
+            className={`mt-1 flex items-center gap-1 text-xs font-bold ${
+              isNegative ? "text-red-500" : "text-emerald-500"
+            }`}
+          >
+            {isNegative ? (
+              <TrendingDown className="size-3" />
+            ) : (
+              <TrendingUp className="size-3" />
+            )}
+            {stat.trend}
+          </p>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── MonthPicker (с календарём) ───
+type Month = { month: number; year: number; day?: number };
+
+function MonthPicker({
+  value,
+  onChange,
+}: {
+  value: Month;
+  onChange: (v: Month) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [viewYear, setViewYear] = useState(value.year);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (open) setViewYear(value.year);
+  }, [open, value.year]);
+
+  const getDaysInMonth = (month: number, year: number) =>
+    new Date(year, month + 1, 0).getDate();
+
+  const getFirstDayOfWeek = (month: number, year: number) => {
+    const day = new Date(year, month, 1).getDay();
+    return day === 0 ? 6 : day - 1; // Monday first
+  };
+
+  const daysInMonth = getDaysInMonth(value.month, viewYear);
+  const firstDayOffset = getFirstDayOfWeek(value.month, viewYear);
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const emptyDays = Array.from({ length: firstDayOffset }, () => null);
+
+  const handleMonthSelect = (monthIndex: number) => {
+    const maxDays = getDaysInMonth(monthIndex, viewYear);
+    const newDay = value.day && value.day <= maxDays ? value.day : undefined;
+    onChange({ month: monthIndex, year: viewYear, day: newDay });
+  };
+
+  const handleDaySelect = (day: number) => {
+    onChange({ month: value.month, year: viewYear, day });
+    setOpen(false);
+  };
+
+  const handleYearChange = (delta: number) => {
+    const newYear = viewYear + delta;
+    setViewYear(newYear);
+    const maxDays = getDaysInMonth(value.month, newYear);
+    const newDay = value.day && value.day <= maxDays ? value.day : undefined;
+    onChange({ month: value.month, year: newYear, day: newDay });
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.97 }}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={`${PILL} ${FOCUS} flex w-full cursor-pointer items-center gap-2 transition-colors hover:border-[#00b533]/50`}
+      >
+        <Calendar className={`size-4 shrink-0 ${MUTED}`} />
+        <span className="truncate">
+          {MONTHS[value.month]} {value.day ? `${value.day}, ` : ""}
+          {value.year}
+        </span>
+        <ChevronDown
+          className={`ml-auto size-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+        />
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.95 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="absolute right-0 z-50 mt-2 w-[340px] origin-top-right rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-3 shadow-xl"
+          >
+            <div className="flex gap-3">
+              {/* Левая колонка: месяцы со скроллом */}
+              <div className="flex h-64 w-20 shrink-0 flex-col overflow-y-auto pr-1 [scrollbar-width:thin]">
+                {MONTHS.map((m, i) => {
+                  const active = i === value.month;
+                  return (
+                    <motion.button
+                      key={m}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => handleMonthSelect(i)}
+                      className={`shrink-0 rounded-lg py-2 text-xs font-medium transition-colors ${FOCUS} ${
+                        active
+                          ? "bg-[#00b533]/15 text-[#00b533]"
+                          : "hover:bg-[var(--settings-bg)]"
+                      }`}
+                    >
+                      {m.slice(0, 3)}
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              {/* Правая колонка: дни */}
+              <div className="flex-1">
+                <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-[var(--settings-text-muted)]">
+                  {["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((d) => (
+                    <div key={d}>{d}</div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {emptyDays.map((_, i) => (
+                    <div key={`empty-${i}`} />
+                  ))}
+                  {days.map((d) => {
+                    const isSelected = value.day === d;
+                    return (
+                      <motion.button
+                        key={d}
+                        type="button"
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => handleDaySelect(d)}
+                        // ✅ Дни стали жирнее (font-semibold) и чуть больше (text-sm)
+                        className={`rounded-lg py-1.5 text-sm font-semibold transition-colors ${FOCUS} ${
+                          isSelected
+                            ? "bg-[#00b533] text-white"
+                            : "hover:bg-[var(--settings-bg)]"
+                        }`}
+                      >
+                        {d}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Нижняя панель: годы */}
+            <div className="mt-3 flex items-center justify-between border-t border-[var(--settings-border)] pt-3">
+              <button
+                type="button"
+                aria-label="Oldingi yil"
+                onClick={() => handleYearChange(-1)}
+                className={`rounded-lg p-2 hover:bg-[var(--settings-bg)] ${FOCUS}`}
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <span className="text-sm font-bold tabular-nums">
+                <NumberFlow value={viewYear} format={{ useGrouping: false }} />
+              </span>
+              <button
+                type="button"
+                aria-label="Keyingi yil"
+                onClick={() => handleYearChange(1)}
+                className={`rounded-lg p-2 hover:bg-[var(--settings-bg)] ${FOCUS}`}
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Sidebar ───
+function Sidebar({
+  filter,
+  onFilter,
+}: {
+  filter: Status | null;
+  onFilter: (s: Status | null) => void;
+}) {
+  const count = (s: Status) => ATTENDANCE_TODAY.filter((x) => x === s).length;
+
+  return (
+    <motion.aside
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      className={`w-full p-4 sm:p-5 ${CARD}`}
+    >
+      <h2 className="text-sm font-semibold">Bugungi davomat</h2>
+      <p className="mt-2 text-4xl font-extrabold tabular-nums">
+        <Counter value={count("Kelgan")} suffix="" />
+        <span className={`text-lg ${MUTED}`}> / {ATTENDANCE_TODAY.length}</span>
+      </p>
+      <div aria-hidden className="mt-3 flex h-2.5 gap-1">
+        {STATUSES.map((s, i) => (
+          <motion.span
+            key={s}
+            style={{ flexGrow: count(s), originX: 0 }}
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{
+              duration: 0.6,
+              delay: 0.2 + i * 0.15,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className={`basis-0 rounded-full transition-opacity duration-300 ${TODAY[s].bg} ${
+              filter && filter !== s ? "opacity-30" : ""
+            }`}
+          />
+        ))}
+      </div>
+      <div className="mt-3 space-y-1">
+        {STATUSES.map((s) => {
+          const { icon: Icon, color } = TODAY[s];
+          return (
+            <motion.button
+              key={s}
+              type="button"
+              whileHover={{ x: 4 }}
+              whileTap={{ scale: 0.98 }}
+              aria-pressed={filter === s}
+              onClick={() => onFilter(filter === s ? null : s)}
+              className={`relative flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${FOCUS} hover:bg-[var(--settings-bg)]`}
             >
-              {/* ✨ Hover shine-эффект для строки */}
-              {!reduce && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                             -translate-x-full group-hover:translate-x-[320%]
-                             transition-transform duration-[900ms]
-                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                             z-10"
+              {filter === s && (
+                <motion.span
+                  layoutId="status-highlight"
+                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-[#00b533]/15"
                 />
               )}
-              <td className="relative z-20 px-6 py-4">
-                <Rank student={s} index={i} />
-              </td>
-              <td className="relative z-20 px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <Avatar name={s.name} />
-                  <span className="text-sm font-semibold">{s.name}</span>
-                </div>
-              </td>
-              <td className="relative z-20 px-6 py-4">
-                <Attendance value={s.attendance} />
-              </td>
-              <td className="relative z-20 px-6 py-4">
-                <Today status={s.today} />
-              </td>
-              <td className="relative z-20 px-6 py-4">
-                <Grade value={s.grade} />
-              </td>
-              <td className="relative z-20 px-6 py-4">
-                <Badge status={s.gradeStatus} />
-              </td>
-            </motion.tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              <Icon className={`relative size-4 ${color}`} />
+              <span className="relative">{s}</span>
+              <span className="relative ml-auto font-bold tabular-nums">
+                {count(s)}
+              </span>
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.aside>
   );
 }
-
-function StudentsCards() {
-  const reduce = useReducedMotion() ?? false;
-
-  return (
-    <ul className="space-y-3 px-4 pb-4 sm:px-6 sm:pb-6 lg:hidden">
-      {STUDENTS.map((s, i) => (
-        <motion.li
-          key={s.id}
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          whileTap={{ scale: 0.98 }}
-          className="group relative overflow-hidden rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)]/50 p-4"
-        >
-          {!reduce && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                         -translate-x-full group-hover:translate-x-[320%]
-                         transition-transform duration-[900ms]
-                         bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                         z-10"
-            />
-          )}
-
-          <div className="relative z-20 flex items-center gap-3">
-            <Rank student={s} index={i} />
-            <Avatar name={s.name} />
-            <span className="min-w-0 flex-1 break-words text-sm font-semibold">
-              {s.name}
-            </span>
-            <Grade value={s.grade} />
-          </div>
-          <div className="relative z-20 mt-3 flex flex-wrap items-center justify-between gap-2">
-            <Badge status={s.gradeStatus} />
-            <Today status={s.today} />
-          </div>
-          <div className="relative z-20 mt-3">
-            <Attendance value={s.attendance} />
-          </div>
-        </motion.li>
-      ))}
-    </ul>
-  );
-}
-
-const Panel = ({ children }: { children: ReactNode }) => {
-  const reduce = useReducedMotion() ?? false;
-  return (
-    <div className="group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-sm">
-      {/* ✨ Hover shine-эффект */}
-      {!reduce && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
-      )}
-      <div className="relative z-20">{children}</div>
-    </div>
-  );
-};
 
 const GradesSkeleton = () => (
   <SkeletonTheme
     baseColor="var(--settings-border)"
     highlightColor="var(--settings-card)"
   >
-    <div className="space-y-6">
-      <Skeleton height={44} />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} height={120} borderRadius={24} />
-        ))}
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Skeleton height={140} borderRadius={24} />
+        <Skeleton height={140} borderRadius={24} />
+        <Skeleton
+          height={140}
+          borderRadius={24}
+          containerClassName="sm:col-span-2 lg:col-span-1"
+        />
       </div>
-      <Skeleton height={420} borderRadius={24} />
+      <Skeleton height={400} borderRadius={24} />
+      <Skeleton height={200} borderRadius={24} />
     </div>
   </SkeletonTheme>
 );
 
+// ─── Page ───
 export default function GradesPage() {
   const [isLoading, setIsLoading] = useState(true);
-  const [tab, setTab] = useState<Tab>("Baholar");
+  const [month, setMonth] = useState<Month>({ month: 9, year: 2026 });
+  const [filter, setFilter] = useState<Status | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(t);
   }, []);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen w-full bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
-        <div className="mx-auto w-full space-y-6">
-          {/* Sarlavha va Tabs */}
-          <div>
-            <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
+      <div className="min-h-screen w-full bg-[var(--settings-bg)] p-3 text-[var(--settings-text)] transition-colors duration-300 sm:p-6 lg:p-8">
+        <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
+          <motion.header
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="relative z-30 flex flex-col gap-3 border-b border-white/20 pb-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               Baholar
             </h1>
-            <div className="flex items-center gap-6 border-b border-[var(--settings-border)]">
-              {TABS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTab(t)}
-                  aria-current={tab === t ? "page" : undefined}
-                  className={`relative pb-3 text-sm transition-colors ${
-                    tab === t
-                      ? "font-bold text-[#00b533]"
-                      : "font-medium text-[var(--settings-text-muted)] hover:text-[var(--settings-text)]"
-                  }`}
-                >
-                  {t}
-                  {tab === t && (
-                    <motion.span
-                      layoutId="grades-tab"
-                      transition={{
-                        type: "spring",
-                        stiffness: 400,
-                        damping: 32,
-                      }}
-                      className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#00b533]"
-                    />
-                  )}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex">
+              <span className={`${PILL} truncate`}>Frontend N32</span>
+              <MonthPicker value={month} onChange={setMonth} />
             </div>
-          </div>
+          </motion.header>
 
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div
                 key="skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
               >
                 <GradesSkeleton />
               </motion.div>
             ) : (
-              <motion.div
+              <motion.main
                 key="content"
-                variants={stagger}
+                variants={container}
                 initial="hidden"
                 animate="show"
-                className="space-y-6"
+                className="flex flex-col gap-4 sm:gap-6"
               >
-                {/* Filtrlar va Eksport */}
                 <motion.div
-                  variants={rise}
-                  className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                  variants={container}
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select aria-label="Oy" className={SELECT}>
-                      <option>Oktyabr 2026</option>
-                    </select>
-                    <select aria-label="Guruh" className={SELECT}>
-                      <option>Frontend N32</option>
-                    </select>
-                    <select aria-label="Ko'rinish" className={SELECT}>
-                      <option>% / ✓</option>
-                    </select>
+                  {STATS.map((stat, i) => {
+                    if (stat.id === "average-grade") {
+                      return <CircularStatCard key={stat.id} stat={stat} />;
+                    }
+                    return (
+                      <StatCard
+                        key={stat.id}
+                        stat={stat}
+                        className={i === 2 ? "sm:col-span-2 lg:col-span-1" : ""}
+                      />
+                    );
+                  })}
+                </motion.div>
+
+                <motion.div
+                  variants={item}
+                  className={`min-w-0 overflow-hidden ${CARD}`}
+                >
+                  <div className="p-4 sm:px-6">
+                    <h2 className="text-lg font-bold">Talabalar</h2>
                   </div>
-                  <motion.div whileTap={{ scale: 0.97 }}>
-                    <Button
-                      variant="secondary"
-                      className="w-full gap-2 rounded-xl border-[var(--settings-border)] px-4 py-2.5 sm:w-auto"
-                    >
-                      <Download className="size-4" /> Eksport
-                    </Button>
-                  </motion.div>
+                  <div className="w-full overflow-x-auto">
+                    <GradesTable />
+                  </div>
                 </motion.div>
 
-                {/* Statistika */}
-                <motion.div
-                  variants={stagger}
-                  className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"
-                >
-                  {STATS.map((stat, i) => (
-                    <StatCard key={stat.label} stat={stat} hero={i === 0} />
-                  ))}
-                </motion.div>
-
-                {/* Talabalar */}
-                <motion.div variants={rise}>
-                  <Panel>
-                    <h2 className="p-4 pb-4 text-lg font-bold sm:p-6 lg:p-8 lg:pb-4">
-                      Talabalar
-                    </h2>
-                    <StudentsTable />
-                    <StudentsCards />
-                  </Panel>
-                </motion.div>
-              </motion.div>
+                <Sidebar filter={filter} onFilter={setFilter} />
+              </motion.main>
             )}
           </AnimatePresence>
         </div>

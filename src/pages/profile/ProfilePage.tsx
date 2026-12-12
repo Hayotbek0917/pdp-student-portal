@@ -5,6 +5,8 @@ import {
   MotionConfig,
   type Variants,
 } from "framer-motion";
+import certificate from "../../shared/assets/images/certificate.png";
+
 import NumberFlow from "@number-flow/react";
 import {
   User,
@@ -23,6 +25,9 @@ import {
   Eye,
   X,
   type LucideIcon,
+  GraduationCap,
+  CalendarDays,
+  ChevronRight,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -60,6 +65,30 @@ const STUDENT_DATA = {
     },
   ],
 };
+const MENU_ITEMS = [
+  {
+    id: 1,
+    title: "Mening o'qituvchilarim",
+    icon: GraduationCap,
+    iconBg: "bg-blue-500",
+    iconColor: "text-white",
+  },
+  {
+    id: 2,
+    title: "Imtihon natijalari va Sertifikatlar",
+    icon: BookOpen,
+    iconBg: "bg-pink-500",
+    iconColor: "text-white",
+  },
+  {
+    id: 3,
+    title: "Yakuniy imtihon sanasi",
+    icon: CalendarDays,
+    iconBg: "bg-indigo-500",
+    iconColor: "text-white",
+    value: "...", // Qo'shimcha matn (rasmdagi kabi)
+  },
+];
 
 // Namuna sertifikatlar: backenddan kelgan ma'lumot bilan almashtiring
 interface Certificate {
@@ -219,8 +248,9 @@ function CertificatesSection() {
   const [selected, setSelected] = useState<Certificate | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const open = (certificate: Certificate) => {
-    setSelected(certificate);
+  // ⚠️ parametr nomi `cert` — import qilingan `certificate` bilan to'qnashmasligi uchun
+  const open = (cert: Certificate) => {
+    setSelected(cert);
     dialog.current?.showModal();
   };
 
@@ -246,41 +276,51 @@ function CertificatesSection() {
               whileTap={
                 unlocked ? { scale: 0.97 } : { x: [0, -6, 6, -4, 4, 0] }
               }
-              className={`relative min-w-0 overflow-hidden rounded-2xl border-2 bg-[var(--settings-bg)] p-2 ${unlocked ? "border-[#00b533]" : "cursor-not-allowed border-[var(--settings-border)]"}`}
+              className={`relative min-w-0 overflow-hidden rounded-2xl border-2 bg-[var(--settings-bg)] p-2 ${
+                unlocked
+                  ? "border-[#00b533]"
+                  : "cursor-not-allowed border-[var(--settings-border)]"
+              }`}
             >
-              {/* Sertifikat ko'rinishi */}
-              <div
-                className={`flex h-full min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--settings-border)] p-4 text-center ${unlocked ? "" : "select-none opacity-60 blur-[5px]"}`}
-              >
-                <Award
-                  className={`size-10 ${unlocked ? "text-yellow-500" : "text-gray-400"}`}
+              {/* Sertifikat rasmi */}
+              <div className="relative flex h-full min-h-52 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--settings-border)] bg-[var(--settings-card)] p-3">
+                <img
+                  src={certificate}
+                  alt={c.title}
+                  loading="lazy"
+                  draggable={false}
+                  className={`h-full max-h-44 w-full object-contain transition-all duration-500 ${
+                    unlocked
+                      ? "opacity-100"
+                      : "select-none opacity-40 blur-[6px] grayscale"
+                  }`}
                 />
-                <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--settings-text-muted)]">
-                  Sertifikat
-                </p>
-                <p className="mt-1 break-words text-lg font-extrabold">
-                  {c.title}
-                </p>
-                <p className="text-sm text-[var(--settings-text-muted)]">
-                  {STUDENT_DATA.name}
-                </p>
+
+                {/* Yopiq holat: qulf va matn */}
+                {!unlocked && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--settings-card)]/40 p-4 text-center">
+                    <span className="rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] p-3 shadow-lg">
+                      <Lock className="size-5" />
+                    </span>
+                    <p className="break-words text-sm font-bold">{c.title}</p>
+                    <p className="text-xs text-[var(--settings-text-muted)]">
+                      Kursni tugatgach ochiladi
+                    </p>
+                  </div>
+                )}
+
+                {/* Ochiq holat: "Ko'rish" belgisi */}
                 {unlocked && (
-                  <span className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#00b533]">
-                    <Eye className="size-4" /> Ko'rish
+                  <span className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[var(--settings-card)]/90 px-3 py-1 text-xs font-semibold text-[#00b533] shadow">
+                    <Eye className="size-3.5" /> Ko'rish
                   </span>
                 )}
               </div>
-              {!unlocked && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4">
-                  <span className="rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] p-4 shadow-lg">
-                    <Lock className="size-6" />
-                  </span>
-                  <p className="font-bold">{c.title}</p>
-                  <p className="text-xs text-[var(--settings-text-muted)]">
-                    Kursni tugatgach ochiladi
-                  </p>
-                </div>
-              )}
+
+              {/* Sertifikat nomi */}
+              <p className="mt-2 truncate px-1 text-left text-sm font-bold">
+                {c.title}
+              </p>
             </motion.button>
           );
         })}
@@ -298,7 +338,11 @@ function CertificatesSection() {
         >
           <X className="size-5" />
         </button>
-        <Award className="mx-auto size-16 text-yellow-500" />
+        <img
+          src={certificate}
+          alt={selected?.title ?? "Sertifikat"}
+          className="mx-auto max-h-56 w-full object-contain"
+        />
         <p className="mt-4 text-2xl font-extrabold">{selected?.title}</p>
         <p className="mt-2 text-[var(--settings-text-muted)]">
           {STUDENT_DATA.name}
@@ -310,31 +354,59 @@ function CertificatesSection() {
 
 function ActivitySection() {
   return (
-    <Card>
-      <h3 className="mb-4 text-lg font-bold">So'nggi faoliyat</h3>
-      <ul className="ml-4 space-y-6 border-l border-[var(--settings-border)]">
-        {STUDENT_DATA.recentActivity.map(
-          ({ id, text, date, icon: Icon }, i) => (
-            <motion.li
-              key={id}
-              initial={{ opacity: 0, x: -10 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="relative pl-7"
-            >
-              <span className="absolute -left-4 top-0 flex size-8 items-center justify-center rounded-full border border-[#00b533] bg-[var(--settings-card)] text-[#00b533]">
-                <Icon className="size-4" />
-              </span>
-              <p className="break-words text-sm font-medium">{text}</p>
-              <p className="text-xs text-[var(--settings-text-muted)]">
-                {date}
-              </p>
-            </motion.li>
-          ),
-        )}
+    <div className="bg-[var(--settings-card)] rounded-3xl border border-[var(--settings-border)] overflow-hidden">
+      <ul className="flex flex-col">
+        {MENU_ITEMS.map((item, index) => {
+          const Icon = item.icon;
+
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="group relative overflow-hidden flex w-full items-center justify-between p-4 sm:px-6 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                {/* ✨ Hover shine-эффект */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                             -translate-x-full group-hover:translate-x-[320%]
+                             transition-transform duration-[900ms]
+                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                             z-10"
+                />
+
+                <div className="relative z-20 flex items-center gap-4">
+                  {/* Rangli Ikonka */}
+                  <div
+                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.iconBg} ${item.iconColor} shadow-sm group-hover:scale-105 transition-transform`}
+                  >
+                    <Icon className="size-5" />
+                  </div>
+
+                  {/* Matn */}
+                  <span className="text-sm sm:text-base font-semibold text-[var(--settings-text)]">
+                    {item.title}
+                  </span>
+                </div>
+
+                {/* O'ng tomon (Strelka yoki qo'shimcha matn) */}
+                <div className="relative z-20 flex items-center gap-2 text-[var(--settings-text-muted)]">
+                  {item.value && (
+                    <span className="text-sm font-medium">{item.value}</span>
+                  )}
+                  <ChevronRight className="size-5 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+
+              {/* Qatorlar orasidagi ajratuvchi chiziq (oxirgisidan tashqari) */}
+              {index !== MENU_ITEMS.length - 1 && (
+                <div className="mx-4 sm:mx-6 border-b border-[var(--settings-border)]" />
+              )}
+            </li>
+          );
+        })}
       </ul>
-    </Card>
+    </div>
   );
 }
 

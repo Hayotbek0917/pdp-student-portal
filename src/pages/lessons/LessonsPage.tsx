@@ -1,11 +1,26 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { CheckCircle2, PlayCircle, Lock, User, Star } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  MotionConfig,
+  type Variants,
+} from "motion/react";
+import {
+  CheckCircle2,
+  PlayCircle,
+  Lock,
+  User,
+  Star,
+  Clock,
+  BookOpen,
+  ChevronRight,
+} from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../shared/ui/Button/Button";
 
-// Namuna ma'lumotlar
+// ─── Ma'lumotlar (o'zgartirilmagan) ───
 const STUDENT_INFO = {
   name: "Azizbek Karimov",
   role: "Frontend · Junior",
@@ -56,92 +71,112 @@ const LESSONS = [
     sub: "Avvalgi darslarni yakunlang",
     status: "locked",
   },
-];
+] as const;
 
-// ─── Skeleton komponenti ───
+type Lesson = (typeof LESSONS)[number];
+
+// ─── Variants ───
+const listVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
+};
+const rowVariants: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: "spring", stiffness: 260, damping: 26 },
+  },
+};
+
+// ─── Skeleton ───
 const LessonsSkeleton = () => (
-  <div className="max-w-5xl mx-auto space-y-6">
-    {/* Student Info Skeleton */}
-    <div className="bg-[var(--settings-card)] rounded-3xl p-6 border border-[var(--settings-border)]">
-      <div className="flex items-center gap-5 mb-5">
-        <Skeleton
-          circle
-          height={64}
-          width={64}
-          baseColor="var(--settings-card)"
-          highlightColor="var(--settings-border)"
-        />
-        <div>
+  <div className="space-y-6">
+    {/* Student info */}
+    <div className="rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
           <Skeleton
-            height={28}
-            width={200}
+            circle
+            height={56}
+            width={56}
+            baseColor="var(--settings-card)"
+            highlightColor="var(--settings-border)"
+          />
+          <div>
+            <Skeleton
+              height={20}
+              width={160}
+              baseColor="var(--settings-card)"
+              highlightColor="var(--settings-border)"
+            />
+            <Skeleton
+              height={14}
+              width={110}
+              className="mt-2"
+              baseColor="var(--settings-card)"
+              highlightColor="var(--settings-border)"
+            />
+          </div>
+        </div>
+        <div className="w-full sm:w-64">
+          <Skeleton
+            height={10}
+            borderRadius={6}
             baseColor="var(--settings-card)"
             highlightColor="var(--settings-border)"
           />
           <Skeleton
-            height={18}
-            width={120}
+            height={12}
+            width="70%"
             className="mt-2"
             baseColor="var(--settings-card)"
             highlightColor="var(--settings-border)"
           />
         </div>
       </div>
-      <Skeleton
-        height={16}
-        width="40%"
-        className="mb-3"
-        baseColor="var(--settings-card)"
-        highlightColor="var(--settings-border)"
-      />
-      <Skeleton
-        height={10}
-        borderRadius={5}
-        baseColor="var(--settings-card)"
-        highlightColor="var(--settings-border)"
-      />
     </div>
 
+    {/* Module title */}
     <Skeleton
-      height={32}
-      width={250}
-      className="mt-10 mb-6"
+      height={22}
+      width={220}
       baseColor="var(--settings-card)"
       highlightColor="var(--settings-border)"
     />
 
-    {/* Lessons List Skeleton */}
+    {/* Rows */}
     {[1, 2, 3, 4, 5].map((i) => (
       <div
         key={i}
-        className="bg-[var(--settings-card)] rounded-3xl p-5 border border-[var(--settings-border)] flex items-center gap-5"
+        className="flex items-center gap-4 rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-4"
       >
         <Skeleton
-          height={80}
-          width={100}
-          borderRadius={16}
+          height={56}
+          width={72}
+          borderRadius={12}
           baseColor="var(--settings-card)"
           highlightColor="var(--settings-border)"
         />
         <div className="flex-1">
           <Skeleton
-            height={24}
-            width="45%"
+            height={18}
+            width="40%"
             baseColor="var(--settings-card)"
             highlightColor="var(--settings-border)"
           />
           <Skeleton
-            height={16}
-            width="65%"
+            height={12}
+            width="60%"
             className="mt-2"
             baseColor="var(--settings-card)"
             highlightColor="var(--settings-border)"
           />
         </div>
         <Skeleton
-          height={40}
-          width={120}
-          borderRadius={12}
+          height={36}
+          width={100}
+          borderRadius={10}
           baseColor="var(--settings-card)"
           highlightColor="var(--settings-border)"
         />
@@ -150,6 +185,185 @@ const LessonsSkeleton = () => (
   </div>
 );
 
+// ─── Status visual meta ───
+const STATUS = {
+  done: {
+    badge: {
+      label: "Tugallandi",
+      cls: "bg-[#00b533]/10 text-[#00b533] border-[#00b533]/20",
+      Icon: CheckCircle2,
+    },
+    thumbOverlay: { Icon: CheckCircle2, cls: "text-white", dim: false },
+    rowTone: "opacity-90",
+  },
+  continue: {
+    badge: {
+      label: "Davom etish",
+      cls: "bg-[#00b533] text-white border-[#00b533]",
+      Icon: PlayCircle,
+    },
+    thumbOverlay: {
+      Icon: PlayCircle,
+      cls: "text-white animate-pulse",
+      dim: false,
+    },
+    rowTone: "",
+  },
+  start: {
+    badge: {
+      label: "Boshlash",
+      cls: "bg-[var(--settings-bg)] text-[var(--settings-text)] border-[var(--settings-border)]",
+      Icon: PlayCircle,
+    },
+    thumbOverlay: { Icon: PlayCircle, cls: "text-white/80", dim: true },
+    rowTone: "",
+  },
+  locked: {
+    badge: {
+      label: "Yopiq",
+      cls: "bg-[var(--muted)] text-[var(--muted-foreground)] border-[var(--settings-border)]",
+      Icon: Lock,
+    },
+    thumbOverlay: { Icon: Lock, cls: "text-white/60", dim: true },
+    rowTone: "opacity-70",
+  },
+} as const;
+
+// ─── Row ───
+function LessonRow({
+  lesson,
+  index,
+  reduce,
+}: {
+  lesson: Lesson;
+  index: number;
+  reduce: boolean;
+}) {
+  const meta = STATUS[lesson.status];
+  const isContinue = lesson.status === "continue";
+  const isLocked = lesson.status === "locked";
+  const isDone = lesson.status === "done";
+
+  return (
+    <motion.li
+      layout
+      variants={rowVariants}
+      whileHover={reduce || isLocked ? undefined : { y: -3 }}
+      className={`group relative flex flex-col gap-4 overflow-hidden rounded-2xl border bg-[var(--settings-card)] p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5 transition-all duration-300 ${
+        isContinue
+          ? "border-[#00b533]/50 ring-1 ring-[#00b533]/30 shadow-lg shadow-[#00b533]/5"
+          : "border-[var(--settings-border)] hover:border-[#00b533]/40 hover:shadow-lg"
+      } ${meta.rowTone}`}
+    >
+      {/* Shine (faqat hover uchun, reduce'da o'chirilgan) */}
+      {!reduce && !isLocked && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 -left-1/2 z-20 w-1/2 -skew-x-12 -translate-x-full bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] group-hover:translate-x-[320%]"
+        />
+      )}
+
+      {/* Index + Thumbnail */}
+      <div className="relative z-10 flex items-center gap-4 sm:gap-5">
+        <span
+          className={`hidden sm:flex w-8 shrink-0 justify-center text-xs font-extrabold tabular-nums ${
+            isContinue ? "text-[#00b533]" : "text-[var(--settings-text-muted)]"
+          }`}
+        >
+          {String(index + 1).padStart(2, "0")}
+        </span>
+
+        <div className="relative h-16 w-24 sm:h-14 sm:w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--muted)]">
+          <img
+            src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=300&auto=format&fit=crop"
+            alt=""
+            className={`h-full w-full object-cover transition-transform duration-500 ${
+              isLocked
+                ? "opacity-50 grayscale"
+                : "opacity-80 group-hover:scale-105"
+            }`}
+            loading="lazy"
+          />
+          <div
+            className={`absolute inset-0 flex items-center justify-center ${
+              meta.thumbOverlay.dim ? "bg-black/40" : "bg-black/30"
+            }`}
+          >
+            <meta.thumbOverlay.Icon
+              className={`size-7 ${meta.thumbOverlay.cls}`}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="relative z-10 min-w-0 flex-1">
+        <div className="mb-1 flex items-center gap-2">
+          <h3
+            className={`truncate text-base font-bold sm:text-lg ${
+              isLocked
+                ? "text-[var(--settings-text-muted)]"
+                : "text-[var(--settings-text)]"
+            }`}
+            title={lesson.title}
+          >
+            {lesson.title}
+          </h3>
+          {isContinue && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#00b533]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#00b533]">
+              <Star className="size-3" /> Joriy
+            </span>
+          )}
+        </div>
+        <p
+          className={`flex items-center gap-1.5 truncate text-sm ${
+            isLocked
+              ? "text-[var(--settings-text-muted)]/70"
+              : "text-[var(--settings-text-muted)]"
+          }`}
+          title={lesson.sub}
+        >
+          {lesson.status === "continue" ? (
+            <Clock className="size-3.5 shrink-0" />
+          ) : (
+            <BookOpen className="size-3.5 shrink-0" />
+          )}
+          <span className="truncate">{lesson.sub}</span>
+        </p>
+      </div>
+
+      {/* Action */}
+      <div className="relative z-10 mt-1 flex shrink-0 items-center gap-2 sm:mt-0">
+        {lesson.status === "done" && (
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#00b533]/20 bg-[#00b533]/10 px-3.5 py-2 text-xs font-bold text-[#00b533]">
+            <CheckCircle2 className="size-4" /> Tugallandi
+          </span>
+        )}
+        {lesson.status === "continue" && (
+          <Button
+            variant="primary"
+            size="md"
+            className="gap-1.5 px-5 py-2 text-sm shadow-md"
+          >
+            Davom etish <ChevronRight className="size-4" />
+          </Button>
+        )}
+        {lesson.status === "start" && (
+          <Button variant="secondary" size="md" className="px-5 py-2 text-sm">
+            Boshlash
+          </Button>
+        )}
+        {lesson.status === "locked" && (
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--settings-border)] bg-[var(--muted)] px-3.5 py-2 text-xs font-bold text-[var(--muted-foreground)]">
+            <Lock className="size-4" /> Yopiq
+          </span>
+        )}
+      </div>
+    </motion.li>
+  );
+}
+
+// ─── Sahifa ───
 export default function LessonsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const reduce = useReducedMotion() ?? false;
@@ -159,207 +373,153 @@ export default function LessonsPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  const getStatusButton = (status: string) => {
-    switch (status) {
-      case "done":
-        return (
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#00b533] bg-[#00b533]/10 px-4 py-2 rounded-xl">
-            <CheckCircle2 className="size-4" /> Tugallandi
-          </span>
-        );
-      case "continue":
-        return (
-          <Button
-            variant="primary"
-            size="md"
-            className="px-6 py-2 text-sm shadow-md"
-          >
-            Davom etish
-          </Button>
-        );
-      case "start":
-        return (
-          <Button variant="secondary" size="md" className="px-6 py-2 text-sm">
-            Boshlash
-          </Button>
-        );
-      case "locked":
-        return (
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--muted-foreground)] bg-[var(--muted)] px-4 py-2 rounded-xl">
-            <Lock className="size-4" /> Yopiq
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
+  const { done, total } = useMemo(() => {
+    return {
+      done: LESSONS.filter((l) => l.status === "done").length,
+      total: LESSONS.length,
+    };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 lg:p-12 transition-colors duration-300">
-      <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-8">
-          Darslar
-        </h1>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8 lg:p-12">
+        <div className="mx-auto max-w-5xl">
+          {/* ─── Header ─── */}
+          <motion.header
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 220, damping: 24 }}
+            className="mb-8"
+          >
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--settings-text-muted)]">
+              Ta'lim yo'lingiz
+            </p>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Darslar
+            </h1>
+          </motion.header>
 
-        <AnimatePresence mode="wait">
-          {isLoading ? (
-            <motion.div
-              key="skeleton"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <LessonsSkeleton />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="content"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-            >
-              {/* Student Info Card */}
-              <div className="group relative bg-[var(--settings-card)] rounded-3xl p-6 sm:p-8 border border-[var(--settings-border)] mb-10 shadow-sm overflow-hidden">
-                {/* ✨ Hover shine-эффект */}
-                {!reduce && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                               -translate-x-full group-hover:translate-x-[320%]
-                               transition-transform duration-[900ms]
-                               bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                               z-10"
-                  />
-                )}
+          <AnimatePresence mode="wait">
+            {isLoading ? (
+              <motion.div
+                key="skeleton"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <LessonsSkeleton />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="content"
+                initial="hidden"
+                animate="show"
+                variants={listVariants}
+                className="space-y-6"
+              >
+                {/* ─── Student info ─── */}
+                <motion.section
+                  variants={rowVariants}
+                  className="relative overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5 shadow-sm sm:p-6"
+                >
+                  {/* dekor yorug'lik */}
+                  <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#00b533]/5 blur-3xl" />
 
-                {/* Orqa fondagi yengil yorug'lik */}
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#00b533]/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
-
-                <div className="relative z-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                  <div className="flex items-center gap-5">
-                    <div className="size-16 sm:size-20 rounded-full bg-gradient-to-br from-gray-600 to-gray-800 p-1">
-                      <div className="w-full h-full rounded-full bg-[var(--settings-card)] flex items-center justify-center overflow-hidden">
-                        <User className="size-8 sm:size-10 text-gray-400" />
+                  <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                    {/* Avatar + info */}
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="relative shrink-0">
+                        <div className="flex size-14 items-center justify-center rounded-full border-2 border-[#00b533] bg-[var(--settings-bg)] shadow-sm sm:size-16">
+                          <User className="size-7 text-gray-400 sm:size-8" />
+                        </div>
+                        <span className="absolute -bottom-0.5 -right-0.5 rounded-full border-2 border-[var(--settings-card)] bg-[#00b533] p-1 text-white">
+                          <CheckCircle2 className="size-3" />
+                        </span>
                       </div>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-xl sm:text-2xl font-bold text-[var(--settings-text)]">
-                          Azizbek Karimov
+                      <div className="min-w-0">
+                        <h2 className="truncate text-lg font-bold sm:text-xl">
+                          {STUDENT_INFO.name}
                         </h2>
-                        <CheckCircle2 className="size-5 text-[#00b533]" />
+                        <p className="truncate text-sm text-[var(--settings-text-muted)]">
+                          {STUDENT_INFO.role}
+                        </p>
                       </div>
-                      <p className="text-base text-[var(--settings-text-muted)] mt-1">
-                        Frontend · Junior
+                    </div>
+
+                    {/* Progress */}
+                    <div className="w-full shrink-0 sm:w-64">
+                      <div className="mb-2 flex items-baseline justify-between text-xs font-semibold text-[var(--settings-text-muted)]">
+                        <span>Umumiy progress</span>
+                        <span className="text-[#00b533] tabular-nums">
+                          {STUDENT_INFO.percent}%
+                        </span>
+                      </div>
+                      <div
+                        className="h-2 w-full overflow-hidden rounded-full bg-[var(--settings-border)]"
+                        role="progressbar"
+                        aria-valuenow={STUDENT_INFO.percent}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <motion.div
+                          className="h-full rounded-full bg-[#00b533]"
+                          initial={{
+                            width: reduce ? `${STUDENT_INFO.percent}%` : 0,
+                          }}
+                          animate={{ width: `${STUDENT_INFO.percent}%` }}
+                          transition={{
+                            duration: 1.2,
+                            ease: "easeOut",
+                            delay: 0.2,
+                          }}
+                        />
+                      </div>
+                      <p className="mt-2 truncate text-right text-[11px] text-[var(--settings-text-muted)]">
+                        {STUDENT_INFO.progress}
                       </p>
                     </div>
                   </div>
+                </motion.section>
 
-                  <div className="w-full sm:w-64 shrink-0">
-                    <div className="flex justify-between text-sm font-medium text-[var(--settings-text-muted)] mb-2">
-                      <span>Umumiy progress</span>
-                      <span className="text-[#00b533]">
-                        {STUDENT_INFO.percent}%
-                      </span>
-                    </div>
-                    <div className="h-2.5 w-full bg-[var(--settings-border)] rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full bg-[#00b533] rounded-full shadow-[0_0_10px_rgba(0,181,51,0.5)]"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${STUDENT_INFO.percent}%` }}
-                        transition={{
-                          duration: 1.2,
-                          ease: "easeOut",
-                          delay: 0.2,
-                        }}
-                      />
-                    </div>
-                    <p className="text-xs text-[var(--settings-text-muted)] mt-2 text-right">
-                      {STUDENT_INFO.progress}
-                    </p>
+                {/* ─── Module title ─── */}
+                <motion.div
+                  variants={rowVariants}
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-xl font-bold sm:text-2xl">
+                      08 · Asboblar va API
+                    </h2>
+                    <span className="rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1 text-xs font-bold text-[var(--settings-text-muted)]">
+                      {total} ta dars
+                    </span>
                   </div>
-                </div>
-              </div>
+                  <span className="text-xs font-semibold text-[var(--settings-text-muted)] tabular-nums">
+                    {done} / {total} tugallandi
+                  </span>
+                </motion.div>
 
-              {/* Module Title */}
-              <div className="flex items-center gap-3 mb-6">
-                <h2 className="text-xl sm:text-2xl font-bold text-[var(--settings-text)]">
-                  08 · Asboblar va API
-                </h2>
-                <span className="text-xs font-bold bg-[var(--settings-card)] border border-[var(--settings-border)] px-3 py-1 rounded-full text-[var(--settings-text-muted)]">
-                  7 ta dars
-                </span>
-              </div>
-
-              {/* Lessons List */}
-              <div className="flex flex-col gap-4">
-                {LESSONS.map((lesson, index) => (
-                  <motion.div
-                    key={lesson.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: index * 0.08 }}
-                    className="group relative overflow-hidden flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 bg-[var(--settings-card)] rounded-3xl p-4 sm:p-5 border border-[var(--settings-border)] hover:border-[#00b533]/40 hover:shadow-lg dark:hover:shadow-[#00b533]/5 transition-all duration-300"
-                  >
-                    {/* ✨ Hover shine-эффект */}
-                    {!reduce && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                   -translate-x-full group-hover:translate-x-[320%]
-                                   transition-transform duration-[900ms]
-                                   bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                   z-10"
-                      />
-                    )}
-
-                    {/* Thumbnail */}
-                    <div className="relative z-20 w-full sm:w-32 h-40 sm:h-20 shrink-0 rounded-2xl overflow-hidden bg-[var(--muted)]">
-                      <img
-                        src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=300&auto=format&fit=crop"
-                        alt="Lesson"
-                        className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[2px]">
-                        {lesson.status === "done" && (
-                          <CheckCircle2 className="size-8 text-white drop-shadow-md" />
-                        )}
-                        {lesson.status === "continue" && (
-                          <PlayCircle className="size-10 text-white drop-shadow-md animate-pulse" />
-                        )}
-                        {lesson.status === "locked" && (
-                          <Lock className="size-7 text-white/60" />
-                        )}
-                        {lesson.status === "start" && (
-                          <PlayCircle className="size-8 text-white/80" />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="relative z-20 flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="text-lg sm:text-xl font-bold text-[var(--settings-text)] truncate">
-                          {lesson.title}
-                        </h3>
-                      </div>
-                      <p className="text-sm sm:text-base text-[var(--settings-text-muted)] truncate">
-                        {lesson.sub}
-                      </p>
-                    </div>
-
-                    {/* Action Button */}
-                    <div className="relative z-20 shrink-0 mt-2 sm:mt-0">
-                      {getStatusButton(lesson.status)}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                {/* ─── Lessons list ─── */}
+                <motion.ul
+                  layout
+                  variants={listVariants}
+                  className="flex flex-col gap-3 sm:gap-4"
+                >
+                  {LESSONS.map((lesson, i) => (
+                    <LessonRow
+                      key={lesson.id}
+                      lesson={lesson}
+                      index={i}
+                      reduce={reduce}
+                    />
+                  ))}
+                </motion.ul>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

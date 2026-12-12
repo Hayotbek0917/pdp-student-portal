@@ -66,7 +66,8 @@ const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
 
 const TABS = [
   { key: "my", label: "Mening darajam" },
-  { key: "all", label: "Barcha darajalar" },
+  { key: "all", label: "Group Bo'yicha" },
+  { key: "filiall", label: "Fillial Bo'yicha" },
 ] as const;
 
 // Podium uslublari (o'lchamlar avvalgidek)

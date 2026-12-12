@@ -87,12 +87,7 @@ export const dashboardApi = {
           description: t("mock.services.shop.description"),
           icon: "ShoppingBag",
         },
-        {
-          id: "3",
-          title: t("mock.services.cv.title"),
-          description: t("mock.services.cv.description"),
-          icon: "FileText",
-        },
+
         {
           id: "4",
           title: t("mock.services.cert.title"),

@@ -1,0 +1,209 @@
+"""Views for Lessons, Tasks, Grades, Attendance, and Extra-Lesson Bookings."""
+
+from datetime import date
+
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
+from rest_framework import status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.academics import selectors, services
+from apps.academics.serializers import (
+    BookingAvailabilityResponseSerializer,
+    CreateBookingSerializer,
+    ExtraLessonBookingSerializer,
+    GradesOverviewSerializer,
+    LessonsOverviewResponseSerializer,
+    SubmitHomeworkSerializer,
+    TasksOverviewSerializer,
+    UpdateLessonProgressSerializer,
+)
+
+
+class LessonsOverviewView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Academics & Lessons"],
+        summary="List Course Lessons & Student Progress",
+        description="Returns student course progress summary and ordered lessons with statuses (`done`, `continue`, `start`, `locked`).",
+        responses={200: LessonsOverviewResponseSerializer},
+    )
+    def get(self, request):
+        data = selectors.get_student_lessons_overview(request.user)
+        return Response(LessonsOverviewResponseSerializer(data).data)
+
+
+class LessonProgressUpdateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Academics & Lessons"],
+        summary="Update Lesson Progress",
+        description="Updates lesson status (`start`, `continue`, `done`) and logs study activity hours when completed.",
+        request=UpdateLessonProgressSerializer,
+        responses={200: UpdateLessonProgressSerializer},
+    )
+    def post(self, request, lesson_id: int):
+        serializer = UpdateLessonProgressSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        lp = services.update_lesson_progress(
+            user=request.user,
+            lesson_id=lesson_id,
+            status_value=serializer.validated_data["status"],
+            progress_percent=serializer.validated_data.get("progress_percent"),
+        )
+        return Response({"status": lp.status, "progress_percent": lp.progress_percent})
+
+
+class TasksOverviewView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Homework & Tasks"],
+        summary="List Homeworks & External Practice Tasks",
+        description="Returns assigned group homeworks (with deadline, status, and score) plus external coding tasks.",
+        responses={200: TasksOverviewSerializer},
+    )
+    def get(self, request):
+        data = selectors.get_student_tasks_overview(request.user)
+        return Response(TasksOverviewSerializer(data).data)
+
+
+class HomeworkSubmitView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    @extend_schema(
+        tags=["Homework & Tasks"],
+        summary="Submit or Toggle Homework Status",
+        description="Uploads a homework file, attaches a repository/solution URL, or toggles completion state.",
+        request=SubmitHomeworkSerializer,
+        responses={200: dict},
+    )
+    def post(self, request, homework_id: int):
+        serializer = SubmitHomeworkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        sub = services.submit_homework(
+            user=request.user,
+            homework_id=homework_id,
+            file=serializer.validated_data.get("file"),
+            submission_url=serializer.validated_data.get("submission_url", ""),
+            comment=serializer.validated_data.get("comment", ""),
+            mark_checked=serializer.validated_data.get("mark_checked"),
+        )
+        return Response(
+            {
+                "homework_id": homework_id,
+                "status": sub.status,
+                "progress": sub.progress,
+                "file": sub.file.url if sub.file else None,
+            }
+        )
+
+
+class GradesOverviewView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Grades & Attendance"],
+        summary="Get Monthly Grades & Attendance Table",
+        description="Returns monthly average grade, attendance percentage, lowest score, and group student gradebook.",
+        parameters=[
+            OpenApiParameter("month", OpenApiTypes.INT, description="Month number (1-12)"),
+            OpenApiParameter("year", OpenApiTypes.INT, description="Year (e.g. 2026)"),
+            OpenApiParameter(
+                "attendance_status",
+                OpenApiTypes.STR,
+                enum=["Kelgan", "Sababli", "Sababsiz"],
+                description="Optional filter by today's attendance status",
+            ),
+        ],
+        responses={200: GradesOverviewSerializer},
+    )
+    def get(self, request):
+        month = request.GET.get("month")
+        year = request.GET.get("year")
+        att_filter = request.GET.get("attendance_status")
+        data = selectors.get_grades_and_attendance_overview(
+            request.user,
+            month=int(month) if month and month.isdigit() else None,
+            year=int(year) if year and year.isdigit() else None,
+            attendance_filter=att_filter,
+        )
+        return Response(GradesOverviewSerializer(data).data)
+
+
+class BookingAvailabilityView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Lesson Booking"],
+        summary="Get Support Mentor Slot Availability",
+        description="Returns 30-minute time slots (`10:00`..`20:00`) with busy indicators for the requested date, plus upcoming student bookings.",
+        parameters=[
+            OpenApiParameter("date", OpenApiTypes.DATE, description="Target date (YYYY-MM-DD, defaults to today)"),
+        ],
+        responses={200: BookingAvailabilityResponseSerializer},
+    )
+    def get(self, request):
+        raw_date = request.GET.get("date")
+        target_date = date.fromisoformat(raw_date) if raw_date else timezone.localdate()
+        data = selectors.get_booking_availability(request.user, target_date=target_date)
+        return Response(BookingAvailabilityResponseSerializer(data).data)
+
+
+class ExtraLessonBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Lesson Booking"],
+        summary="List Extra Lessons & Booking History",
+        description="Filter by `?tab=upcoming` (`confirmed`/`pending`) or `?tab=history` (`completed`/`cancelled`).",
+        parameters=[
+            OpenApiParameter("tab", OpenApiTypes.STR, enum=["upcoming", "history"]),
+        ],
+        responses={200: ExtraLessonBookingSerializer(many=True)},
+    )
+    def get(self, request):
+        tab = request.GET.get("tab", "upcoming")
+        bookings = selectors.get_extra_lessons(request.user, tab=tab)
+        return Response(ExtraLessonBookingSerializer(bookings, many=True).data)
+
+    @extend_schema(
+        tags=["Lesson Booking"],
+        summary="Book an Extra Lesson Slot",
+        description="Atomically books a 30-minute support mentor slot and pushes a real-time WebSocket confirmation notification.",
+        request=CreateBookingSerializer,
+        responses={201: ExtraLessonBookingSerializer},
+    )
+    def post(self, request):
+        serializer = CreateBookingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        booking = services.book_extra_lesson(
+            user=request.user,
+            booking_date=serializer.validated_data["date"],
+            time_slot=serializer.validated_data["time_slot"],
+            topic=serializer.validated_data.get("topic", ""),
+            notes=serializer.validated_data.get("notes", ""),
+        )
+        return Response(ExtraLessonBookingSerializer(booking).data, status=status.HTTP_201_CREATED)
+
+
+class CancelBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = ExtraLessonBookingSerializer
+
+    @extend_schema(
+        tags=["Lesson Booking"],
+        summary="Cancel a Lesson Booking",
+        description="Cancels a pending or confirmed extra-lesson reservation.",
+        request=None,
+        responses={200: ExtraLessonBookingSerializer},
+    )
+    def post(self, request, booking_id):
+        booking = services.cancel_extra_lesson(user=request.user, booking_id=str(booking_id))
+        return Response(ExtraLessonBookingSerializer(booking).data)

@@ -1,0 +1,302 @@
+"""Optimized read selectors for lessons, tasks, grades, attendance, and bookings."""
+
+from datetime import date, timedelta
+
+from django.db.models import Avg, Count, Min, Q
+from django.utils import timezone
+
+from apps.academics.models import (
+    AttendanceRecord,
+    ExternalTask,
+    ExtraLessonBooking,
+    GradeRecord,
+    Homework,
+    HomeworkSubmission,
+    Lesson,
+    LessonProgress,
+    WeeklyStudyActivity,
+)
+from apps.users.models import StudentProfile, User
+from apps.users.selectors import get_student_profile
+
+SLOT_TIMES = [
+    f"{hour:02d}:{minute:02d}"
+    for hour in range(10, 20)
+    for minute in (0, 30)
+] + ["20:00"]
+
+
+def get_student_lessons_overview(user: User) -> dict:
+    profile = get_student_profile(user)
+    course = profile.group.course if profile.group else None
+    lessons_qs = (
+        Lesson.objects.select_related("module")
+        .filter(module__course=course)
+        .order_by("module__order", "order")
+        if course
+        else Lesson.objects.none()
+    )
+    progress_map = {
+        lp.lesson_id: lp
+        for lp in LessonProgress.objects.filter(student=user, lesson__in=lessons_qs)
+    }
+
+    items = []
+    done_count = 0
+    for idx, lesson in enumerate(lessons_qs):
+        lp = progress_map.get(lesson.id)
+        status_val = lp.status if lp else (LessonProgress.Status.START if idx == 0 else LessonProgress.Status.LOCKED)
+        if status_val == LessonProgress.Status.DONE:
+            done_count += 1
+        items.append(
+            {
+                "id": lesson.id,
+                "title": lesson.title,
+                "sub": lesson.subtitle,
+                "module_title": lesson.module.title,
+                "module_order": lesson.module.order,
+                "duration_minutes": lesson.duration_minutes,
+                "status": status_val,
+                "progress_percent": lp.progress_percent if lp else 0,
+            }
+        )
+
+    total = len(items)
+    percent = round((done_count / total) * 100) if total else 0
+    total_modules = course.total_modules if course else 12
+    current_module = max(1, min(total_modules, (done_count // 3) + 1))
+
+    return {
+        "student_info": {
+            "name": user.full_name,
+            "role": profile.role_title,
+            "progress": f"{current_module}-modul / {total_modules} · {done_count} dars tugallandi",
+            "percent": percent,
+            "done_count": done_count,
+            "total_count": total,
+        },
+        "lessons": items,
+    }
+
+
+def get_student_tasks_overview(user: User) -> dict:
+    profile = get_student_profile(user)
+    homeworks_qs = (
+        Homework.objects.filter(group=profile.group).order_by("-deadline")
+        if profile.group
+        else Homework.objects.none()
+    )
+    submissions_map = {
+        sub.homework_id: sub
+        for sub in HomeworkSubmission.objects.filter(student=user, homework__in=homeworks_qs)
+    }
+
+    homeworks = []
+    for hw in homeworks_qs:
+        sub = submissions_map.get(hw.id)
+        homeworks.append(
+            {
+                "id": hw.id,
+                "subject": hw.subject,
+                "title": hw.title,
+                "description": hw.description,
+                "deadline": hw.deadline,
+                "status": sub.status if sub else HomeworkSubmission.Status.PENDING,
+                "progress": sub.progress if sub else 0,
+                "file": sub.file.url if sub and sub.file else None,
+                "submission_url": sub.submission_url if sub else "",
+                "score": f"{sub.score}/{hw.max_score} ball" if sub and sub.score is not None else None,
+            }
+        )
+
+    course = profile.group.course if profile.group else None
+    external_tasks = (
+        ExternalTask.objects.filter(course=course).order_by("id")
+        if course
+        else ExternalTask.objects.none()
+    )
+    return {
+        "homeworks": homeworks,
+        "external_tasks": list(external_tasks),
+    }
+
+
+def get_grades_and_attendance_overview(
+    user: User,
+    *,
+    month: int | None = None,
+    year: int | None = None,
+    attendance_filter: str | None = None,
+) -> dict:
+    profile = get_student_profile(user)
+    today = timezone.localdate()
+    target_month = month or today.month
+    target_year = year or today.year
+
+    group = profile.group
+    if not group:
+        return {
+            "group_name": "Guruh biriktirilmagan",
+            "month": target_month,
+            "year": target_year,
+            "attendance_today": [],
+            "stats": [],
+            "students": [],
+        }
+
+    group_profiles = (
+        StudentProfile.objects.select_related("user")
+        .filter(group=group)
+        .order_by("-points")
+    )
+
+    attendance_qs = AttendanceRecord.objects.filter(
+        group=group,
+        date__year=target_year,
+        date__month=target_month,
+    )
+    att_stats = {
+        row["student_id"]: row
+        for row in attendance_qs.values("student_id").annotate(
+            total=Count("id"),
+            present=Count("id", filter=Q(status=AttendanceRecord.Status.PRESENT)),
+        )
+    }
+
+    latest_att = {}
+    for rec in AttendanceRecord.objects.filter(group=group).order_by("student_id", "-date"):
+        if rec.student_id not in latest_att:
+            latest_att[rec.student_id] = rec.status
+
+    grades_qs = GradeRecord.objects.filter(
+        group=group,
+        recorded_date__year=target_year,
+        recorded_date__month=target_month,
+    )
+    grade_agg = grades_qs.aggregate(avg_score=Avg("score"), min_score=Min("score"))
+    student_grades = {
+        row["student_id"]: row
+        for row in grades_qs.values("student_id").annotate(avg_score=Avg("score"))
+    }
+    student_medals = {}
+    for gr in grades_qs.exclude(medal="").order_by("-recorded_date"):
+        if gr.student_id not in student_medals:
+            student_medals[gr.student_id] = gr.medal
+
+    students_rows = []
+    attendance_today_list = []
+    att_percentages = []
+
+    for sp in group_profiles:
+        agg = att_stats.get(sp.user_id, {"total": 0, "present": 0})
+        att_pct = round((agg["present"] / agg["total"]) * 100) if agg["total"] else 100
+        att_percentages.append(att_pct)
+        today_status = latest_att.get(sp.user_id, AttendanceRecord.Status.PRESENT)
+        attendance_today_list.append(today_status)
+
+        if attendance_filter and today_status != attendance_filter:
+            continue
+
+        avg_sc = round(student_grades.get(sp.user_id, {}).get("avg_score") or 85)
+        badge = (
+            "A'lo"
+            if avg_sc >= 90
+            else "Yaxshi"
+            if avg_sc >= 75
+            else "Qoniqarli"
+            if avg_sc >= 60
+            else "Harakat kerak"
+        )
+        students_rows.append(
+            {
+                "id": str(sp.user_id),
+                "name": sp.user.full_name,
+                "attendance": att_pct,
+                "today": today_status,
+                "score": avg_sc,
+                "badge": badge,
+                "medal": student_medals.get(sp.user_id) or None,
+            }
+        )
+
+    avg_grade_val = round(grade_agg["avg_score"] or 86)
+    avg_att_val = round(sum(att_percentages) / len(att_percentages)) if att_percentages else 92
+    lowest_val = int(grade_agg["min_score"] or 62)
+
+    return {
+        "group_name": group.name,
+        "month": target_month,
+        "year": target_year,
+        "attendance_today": attendance_today_list,
+        "stats": [
+            {"id": "average-grade", "label": "O'rtacha baho", "value": avg_grade_val, "trend": "+2.4%", "is_low": False},
+            {"id": "average-attendance", "label": "O'rtacha davomat", "value": avg_att_val, "trend": "+1.2%", "is_low": False},
+            {"id": "lowest-result", "label": "Eng past natija", "value": lowest_val, "trend": "-1.2%", "is_low": True},
+        ],
+        "students": students_rows,
+    }
+
+
+def get_booking_availability(user: User, *, target_date: date) -> dict:
+    profile = get_student_profile(user)
+    mentor = profile.group.support_teacher if profile.group and profile.group.support_teacher else None
+    busy_slots = set()
+    if mentor:
+        busy_slots = set(
+            ExtraLessonBooking.objects.active()
+            .filter(mentor=mentor, date=target_date)
+            .values_list("time_slot", flat=True)
+        )
+
+    slots = [{"time": t, "is_busy": t in busy_slots} for t in SLOT_TIMES]
+    upcoming = list(
+        ExtraLessonBooking.objects.active()
+        .select_related("mentor")
+        .filter(student=user, date__gte=timezone.localdate())
+        .order_by("date", "time_slot")[:10]
+    )
+    return {
+        "date": target_date,
+        "mentor": {
+            "id": str(mentor.id),
+            "name": mentor.full_name,
+            "role": "Support Teacher",
+        }
+        if mentor
+        else None,
+        "slots": slots,
+        "upcoming_bookings": upcoming,
+    }
+
+
+def get_extra_lessons(user: User, *, tab: str = "upcoming"):
+    qs = ExtraLessonBooking.objects.select_related("mentor").filter(student=user)
+    return qs.history() if tab == "history" else qs.active()
+
+
+def get_weekly_activity_series(user: User) -> list[dict]:
+    today = timezone.localdate()
+    start_of_week = today - timedelta(days=today.weekday())
+    day_codes = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]
+
+    existing = {
+        item.date: float(item.hours)
+        for item in WeeklyStudyActivity.objects.filter(
+            student=user,
+            date__gte=start_of_week,
+            date__lte=start_of_week + timedelta(days=6),
+        )
+    }
+
+    series = []
+    for idx in range(7):
+        day_date = start_of_week + timedelta(days=idx)
+        series.append(
+            {
+                "day": day_codes[idx],
+                "date": day_date.isoformat(),
+                "hours": existing.get(day_date, 0.0),
+                "isToday": day_date == today,
+            }
+        )
+    return series

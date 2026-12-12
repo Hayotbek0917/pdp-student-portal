@@ -1,0 +1,582 @@
+import { useState, useEffect } from "react";
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  LayoutGroup,
+  animate,
+  useReducedMotion,
+} from "framer-motion";
+import { Trophy, Flame, Crown, CalendarDays } from "lucide-react";
+import confetti from "canvas-confetti";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
+
+// Namuna ma'lumotlar
+const TOP_3 = [
+  { id: 1, name: "Javohir", score: "2", place: 2, initials: "J" },
+  { id: 2, name: "Madina", score: "1", place: 1, initials: "M" },
+  { id: 3, name: "Diyor", score: "3", place: 3, initials: "D" },
+];
+
+const LEADERBOARD = [
+  {
+    id: 1,
+    name: "Madina Tursunova",
+    role: "Frontend",
+    days: 31,
+    score: 14280,
+    initials: "MT",
+  },
+  {
+    id: 2,
+    name: "Javohir Aliyev",
+    role: "Backend",
+    days: 18,
+    score: 13650,
+    initials: "JA",
+  },
+  {
+    id: 3,
+    name: "Diyor Rustamov",
+    role: "UI/UX",
+    days: 22,
+    score: 12840,
+    initials: "DR",
+  },
+  {
+    id: 4,
+    name: "Shahnoza Sobirova",
+    role: "Mobile",
+    days: 15,
+    score: 12400,
+    initials: "SS",
+  },
+  {
+    id: 5,
+    name: "Bekzod Umarov",
+    role: "DevOps",
+    days: 20,
+    score: 12150,
+    initials: "BU",
+  },
+];
+
+const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
+
+// FIX: опечатка "filiall" -> "filial"
+const TABS = [
+  { key: "my", label: "Guruh Bo'yicha" },
+  { key: "all", label: "Fillial Bo'yicha" },
+  { key: "filial", label: "Barcha Filliallar" },
+] as const;
+
+// FIX: тип таба выводится из TABS — стейт и список табов не могут разойтись
+type TabKey = (typeof TABS)[number]["key"];
+
+// Podium uslublari (o'lchamlar avvalgidek)
+const PODIUM = {
+  1: {
+    ring: "from-yellow-500 via-yellow-400 to-yellow-500",
+    text: "text-yellow-500",
+    avatar: "size-16 sm:size-20 text-base sm:text-lg",
+    block: "h-32 sm:h-44 from-[#292524] border-yellow-500/50",
+    delay: 0.55,
+  },
+  2: {
+    ring: "from-gray-500 via-gray-300 to-gray-500",
+    text: "text-gray-400",
+    avatar: "size-14 sm:size-16 text-sm",
+    block: "h-24 sm:h-32 from-[#1e293b] border-gray-600/50",
+    delay: 0.35,
+  },
+  3: {
+    ring: "from-orange-700 via-orange-400 to-orange-700",
+    text: "text-orange-700",
+    avatar: "size-14 sm:size-16 text-sm",
+    block: "h-20 sm:h-28 from-[#1e293b] border-orange-700/50",
+    delay: 0.2,
+  },
+} as const;
+
+const RANK_STYLE = [
+  "border-yellow-500/50 bg-yellow-500/10 text-yellow-500",
+  "border-gray-400/50 bg-gray-400/10 text-gray-400",
+  "border-orange-500/50 bg-orange-500/10 text-orange-500",
+];
+
+const celebrate = () =>
+  confetti({
+    particleCount: 90,
+    spread: 75,
+    origin: { y: 0.45 },
+    colors: ["#00b533", "#eab308", "#facc15"],
+    disableForReducedMotion: true,
+  });
+
+// Raqamlarni sanab chiqish animatsiyasi
+function CountUp({ value }: { value: number }) {
+  const reduce = useReducedMotion();
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    const controls = animate(0, value, {
+      duration: reduce ? 0 : 1.4,
+      ease: "easeOut",
+      onUpdate: (v) => setN(Math.round(v)),
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
+
+  return <>{n.toLocaleString()}</>;
+}
+
+function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
+  const place = user.place as 1 | 2 | 3;
+  const s = PODIUM[place];
+  const first = place === 1;
+
+  return (
+    <div className="flex flex-col items-center w-1/3 min-w-0">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.4, y: -30 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{
+          type: "spring",
+          stiffness: 220,
+          damping: 15,
+          delay: s.delay + 0.35,
+        }}
+        className="flex flex-col items-center w-full"
+      >
+        {first && (
+          <motion.button
+            type="button"
+            onClick={celebrate}
+            aria-label="G'olibni tabriklash"
+            animate={{ y: [0, -6, 0], rotate: [-4, 4, -4] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            whileTap={{ scale: 0.85 }}
+            className="mb-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-500"
+          >
+            <Trophy className="size-6 text-yellow-500 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]" />
+          </motion.button>
+        )}
+        <motion.div
+          whileHover={{ scale: 1.08 }}
+          className={`relative rounded-full p-[3px] mb-2 overflow-hidden ${first ? "shadow-[0_0_30px_rgba(234,179,8,0.35)]" : ""}`}
+        >
+          <motion.span
+            aria-hidden
+            className={`absolute -inset-2 bg-gradient-to-tr ${s.ring}`}
+            animate={first ? { rotate: 360 } : undefined}
+            transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
+          />
+          <div
+            className={`relative ${s.avatar} rounded-full bg-[#1A2235] flex items-center justify-center font-bold ${first ? "text-yellow-500" : place === 2 ? "text-gray-300" : "text-orange-400"}`}
+          >
+            {user.initials}
+          </div>
+        </motion.div>
+        <span className="w-full truncate text-center text-xs sm:text-base font-bold text-white">
+          {user.name}
+        </span>
+        <span
+          className={`text-xs mb-3 tabular-nums ${first ? "text-yellow-500" : "text-gray-400"}`}
+        >
+          {user.score}
+        </span>
+      </motion.div>
+
+      <motion.div
+        initial={{ scaleY: 0 }}
+        animate={{ scaleY: 1 }}
+        transition={{
+          type: "spring",
+          stiffness: 120,
+          damping: 14,
+          delay: s.delay,
+        }}
+        style={{ originY: 1 }}
+        className={`relative w-full overflow-hidden rounded-t-2xl border-t-2 bg-gradient-to-b to-[#0f172a] flex justify-center pt-4 ${s.block}`}
+      >
+        {first && (
+          <motion.div
+            aria-hidden
+            className="absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-yellow-500/15 to-transparent"
+            initial={{ left: "-60%" }}
+            animate={{ left: "130%" }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+              repeatDelay: 2.5,
+              delay: 1.5,
+            }}
+          />
+        )}
+        <span className={`relative text-4xl sm:text-6xl font-black ${s.text}`}>
+          {place}
+        </span>
+      </motion.div>
+    </div>
+  );
+}
+
+const RatingSkeleton = () => {
+  const colors = {
+    baseColor: "var(--settings-card)",
+    highlightColor: "var(--settings-border)",
+  };
+  return (
+    <div className="w-full space-y-6">
+      <Skeleton height={320} borderRadius={32} {...colors} />
+      <Skeleton height={56} borderRadius={16} {...colors} />
+      <div className="space-y-3">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} height={80} borderRadius={16} {...colors} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+function MyRankCard() {
+  const reduce = useReducedMotion() ?? false;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="group relative overflow-hidden flex items-center justify-between gap-3 bg-[#00b533]/10 backdrop-blur-xl rounded-2xl p-4 border border-[#00b533]/30 w-full"
+    >
+      {/* ✨ Hover shine-эффект */}
+      {!reduce && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                    -translate-x-full group-hover:translate-x-[320%]
+                    transition-transform duration-[900ms]
+                    bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                    z-10"
+        />
+      )}
+
+      <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
+        <span className="text-lg font-black text-[#00b533]">
+          #{MY_RANK.place}
+        </span>
+        <div className="relative size-10 shrink-0">
+          <motion.span
+            aria-hidden
+            className="absolute inset-0 rounded-full border border-[#00b533]"
+            animate={{ scale: [1, 1.5], opacity: [0.7, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity }}
+          />
+          <div className="size-10 rounded-full bg-[#00b533]/20 flex items-center justify-center text-xs font-bold text-[#00b533]">
+            {MY_RANK.initials}
+          </div>
+        </div>
+        <span className="truncate text-sm font-semibold">
+          {MY_RANK.name} (Siz)
+        </span>
+      </div>
+      <span className="relative z-20 text-base font-extrabold text-[#00b533] tabular-nums">
+        <CountUp value={MY_RANK.score} />
+      </span>
+    </motion.div>
+  );
+}
+
+export default function RatingPage() {
+  const [isLoading, setIsLoading] = useState(true);
+  // FIX: тип стейта выведен из TABS — больше не разойдётся со списком табов
+  const [activeTab, setActiveTab] = useState<TabKey>("all");
+  const maxScore = Math.max(...LEADERBOARD.map((u) => u.score));
+  const reduce = useReducedMotion() ?? false;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-6 lg:p-8 transition-colors duration-300 w-full">
+        <div className="w-full mx-auto">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-6">
+            Reyting
+          </h1>
+
+          <AnimatePresence mode="wait">
+            {isLoading ? (
+              <motion.div key="skeleton" exit={{ opacity: 0 }}>
+                <RatingSkeleton />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="content"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="w-full"
+              >
+                {/* HERO + PODIUM */}
+                <section className="relative w-full overflow-hidden rounded-[32px] bg-[#0f172a] dark:bg-[#1A2235] border border-white/5 shadow-2xl px-4 pt-6 sm:px-10 sm:pt-10 mb-8">
+                  <motion.div
+                    aria-hidden
+                    className="absolute -top-24 left-1/4 size-96 rounded-full bg-[#00b533]/20 blur-[100px] pointer-events-none"
+                    animate={{ x: [0, 80, 0], y: [0, 40, 0] }}
+                    transition={{
+                      duration: 10,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  />
+                  <motion.div
+                    aria-hidden
+                    className="absolute -bottom-24 right-1/4 size-96 rounded-full bg-blue-500/20 blur-[100px] pointer-events-none"
+                    animate={{ x: [0, -80, 0], y: [0, -40, 0] }}
+                    transition={{
+                      duration: 12,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  />
+
+                  <div className="relative flex flex-col lg:flex-row lg:items-end gap-8">
+                    <div className="w-full lg:w-2/5 lg:pb-10 flex flex-col items-center lg:items-start text-center lg:text-left">
+                      <div className="inline-flex items-center gap-2 rounded-full bg-[#00b533]/10 border border-[#00b533]/20 text-[#00b533] px-3 py-1.5 text-xs font-bold mb-4">
+                        <Flame className="size-3.5" /> PDP Reyting Tizimi
+                      </div>
+                      <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.05] mb-4">
+                        Birga o'samiz.
+                        <br />
+                        Birga yutamiz.
+                      </h2>
+                      <p className="text-sm text-gray-400 mb-6 max-w-sm">
+                        Vazifalarni o'z vaqtida topshiring, qo'shimcha darslarda
+                        qatnashing va Top-3 liderlar qatoridan joy oling.
+                      </p>
+                      <div className="w-full max-w-sm rounded-2xl bg-black/40 border border-white/5 p-4">
+                        <div className="flex justify-between text-xs font-semibold text-gray-300 mb-2">
+                          <span>Top-3 gacha masofa:</span>
+                          <span className="text-[#00b533]">+1,100 ball</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-gray-700/50 overflow-hidden">
+                          <motion.div
+                            className="h-full rounded-full bg-gradient-to-r from-[#00b533] to-yellow-400"
+                            initial={{ width: 0 }}
+                            animate={{ width: "65%" }}
+                            transition={{
+                              duration: 1.5,
+                              ease: "easeOut",
+                              delay: 0.8,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="w-full lg:w-3/5 flex items-end justify-center gap-2 sm:gap-4">
+                      {TOP_3.map((u) => (
+                        <PodiumColumn key={u.id} user={u} />
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* TABS */}
+                <LayoutGroup>
+                  <div className="flex w-full rounded-2xl p-1.5 mb-6 bg-[var(--settings-card)] border border-[var(--settings-border)]">
+                    {TABS.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        aria-pressed={activeTab === tab.key}
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`relative flex-1 py-3 text-sm font-semibold rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00b533] ${
+                          activeTab === tab.key
+                            ? "text-[var(--settings-text)]"
+                            : "text-[var(--settings-text-muted)] hover:text-[var(--settings-text)]"
+                        }`}
+                      >
+                        {activeTab === tab.key && (
+                          <motion.span
+                            layoutId="tab-pill"
+                            className="absolute inset-0 rounded-xl bg-[var(--settings-bg)] shadow-sm"
+                            transition={{
+                              type: "spring",
+                              stiffness: 380,
+                              damping: 30,
+                            }}
+                          />
+                        )}
+                        <span className="relative">{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </LayoutGroup>
+
+                {/* RO'YXAT */}
+                <AnimatePresence mode="wait">
+                  {activeTab === "all" ? (
+                    <motion.div
+                      key="all"
+                      exit={{ opacity: 0, x: -20 }}
+                      className="w-full"
+                    >
+                      <ul className="flex flex-col gap-3 w-full">
+                        {LEADERBOARD.map((user, i) => (
+                          <motion.li
+                            key={user.id}
+                            initial={{ opacity: 0, x: -30 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                            whileHover={{ scale: 1.008, y: -2 }}
+                            transition={{
+                              type: "spring",
+                              stiffness: 260,
+                              damping: 22,
+                              delay: i * 0.06,
+                            }}
+                            className="group relative overflow-hidden flex items-center justify-between gap-3 w-full rounded-2xl p-4 bg-[var(--settings-card)] border border-[var(--settings-border)] hover:border-[#00b533]/50 transition-colors"
+                          >
+                            {/* ✨ Hover shine-эффект для строки */}
+                            {!reduce && (
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                                          -translate-x-full group-hover:translate-x-[320%]
+                                          transition-transform duration-[900ms]
+                                          bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                                          z-10"
+                              />
+                            )}
+
+                            {/* Ball nisbati chizig'i */}
+                            <motion.span
+                              aria-hidden
+                              className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#00b533] to-yellow-400 opacity-60 group-hover:opacity-100 z-10"
+                              initial={{ width: 0 }}
+                              whileInView={{
+                                width: `${(user.score / maxScore) * 100}%`,
+                              }}
+                              viewport={{ once: true }}
+                              transition={{
+                                duration: 1.1,
+                                ease: "easeOut",
+                                delay: 0.2 + i * 0.08,
+                              }}
+                            />
+                            <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
+                              <span
+                                className={`w-6 shrink-0 flex justify-center text-sm font-black ${
+                                  [
+                                    "text-yellow-500",
+                                    "text-gray-400",
+                                    "text-orange-500",
+                                  ][i] ?? "text-[var(--settings-text-muted)]"
+                                }`}
+                              >
+                                {i === 0 ? (
+                                  <Crown
+                                    className="size-5"
+                                    aria-label="1-o'rin"
+                                  />
+                                ) : (
+                                  i + 1
+                                )}
+                              </span>
+                              <div
+                                className={`size-10 shrink-0 rounded-full border flex items-center justify-center text-xs font-bold transition-transform group-hover:rotate-6 group-hover:scale-110 ${
+                                  RANK_STYLE[i] ??
+                                  "border-transparent bg-gray-700 text-gray-300"
+                                }`}
+                              >
+                                {user.initials}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm sm:text-base font-bold">
+                                  {user.name}
+                                </p>
+                                <p className="truncate text-xs text-[var(--settings-text-muted)]">
+                                  {user.role}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="relative z-20 flex items-center gap-4 sm:gap-8 shrink-0">
+                              <span className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--settings-text-muted)]">
+                                <CalendarDays className="size-3.5" />{" "}
+                                {user.days} kun
+                              </span>
+                              <span className="min-w-[4rem] text-right text-sm sm:text-lg font-extrabold tabular-nums">
+                                <CountUp value={user.score} />
+                              </span>
+                            </div>
+                          </motion.li>
+                        ))}
+                      </ul>
+                      <div className="sticky bottom-4 z-20 mt-6">
+                        <MyRankCard />
+                      </div>
+                    </motion.div>
+                  ) : activeTab === "my" ? (
+                    <motion.div
+                      key="my"
+                      exit={{ opacity: 0, x: 20 }}
+                      className="w-full"
+                    >
+                      <MyRankCard />
+                    </motion.div>
+                  ) : (
+                    // FIX: обработка третьего таба "filial" — иначе при клике
+                    // пользователь увидел бы пустоту или не тот контент
+                    <motion.div
+                      key="filial"
+                      exit={{ opacity: 0, y: 10 }}
+                      className="w-full"
+                    >
+                      <ul className="flex flex-col gap-3 w-full">
+                        {LEADERBOARD.map((user, i) => (
+                          <motion.li
+                            key={user.id}
+                            initial={{ opacity: 0, x: -30 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                            className="group relative overflow-hidden flex items-center justify-between gap-3 w-full rounded-2xl p-4 bg-[var(--settings-card)] border border-[var(--settings-border)]"
+                          >
+                            <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
+                              <span className="w-6 shrink-0 flex justify-center text-sm font-black text-[var(--settings-text-muted)]">
+                                {i + 1}
+                              </span>
+                              <div className="size-10 shrink-0 rounded-full border border-[var(--settings-border)] bg-gray-700/40 flex items-center justify-center text-xs font-bold">
+                                {user.initials}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm sm:text-base font-bold">
+                                  {user.name}
+                                </p>
+                                <p className="truncate text-xs text-[var(--settings-text-muted)]">
+                                  {user.role}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="relative z-20 min-w-[4rem] text-right text-sm sm:text-lg font-extrabold tabular-nums">
+                              <CountUp value={user.score} />
+                            </span>
+                          </motion.li>
+                        ))}
+                      </ul>
+                      <div className="sticky bottom-4 z-20 mt-6">
+                        <MyRankCard />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </MotionConfig>
+  );
+}

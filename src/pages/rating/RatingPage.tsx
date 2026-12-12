@@ -64,11 +64,15 @@ const LEADERBOARD = [
 
 const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
 
+// FIX: опечатка "filiall" -> "filial"
 const TABS = [
   { key: "my", label: "Mening darajam" },
   { key: "all", label: "Group Bo'yicha" },
-  { key: "filiall", label: "Fillial Bo'yicha" },
+  { key: "filial", label: "Fillial Bo'yicha" },
 ] as const;
+
+// FIX: тип таба выводится из TABS — стейт и список табов не могут разойтись
+type TabKey = (typeof TABS)[number]["key"];
 
 // Podium uslublari (o'lchamlar avvalgidek)
 const PODIUM = {
@@ -250,10 +254,10 @@ function MyRankCard() {
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
+                    -translate-x-full group-hover:translate-x-[320%]
+                    transition-transform duration-[900ms]
+                    bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                    z-10"
         />
       )}
 
@@ -285,7 +289,8 @@ function MyRankCard() {
 
 export default function RatingPage() {
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"my" | "all">("all");
+  // FIX: тип стейта выведен из TABS — больше не разойдётся со списком табов
+  const [activeTab, setActiveTab] = useState<TabKey>("all");
   const maxScore = Math.max(...LEADERBOARD.map((u) => u.score));
   const reduce = useReducedMotion() ?? false;
 
@@ -440,10 +445,10 @@ export default function RatingPage() {
                               <span
                                 aria-hidden="true"
                                 className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                           -translate-x-full group-hover:translate-x-[320%]
-                                           transition-transform duration-[900ms]
-                                           bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                           z-10"
+                                          -translate-x-full group-hover:translate-x-[320%]
+                                          transition-transform duration-[900ms]
+                                          bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                                          z-10"
                               />
                             )}
 
@@ -514,13 +519,56 @@ export default function RatingPage() {
                         <MyRankCard />
                       </div>
                     </motion.div>
-                  ) : (
+                  ) : activeTab === "my" ? (
                     <motion.div
                       key="my"
                       exit={{ opacity: 0, x: 20 }}
                       className="w-full"
                     >
                       <MyRankCard />
+                    </motion.div>
+                  ) : (
+                    // FIX: обработка третьего таба "filial" — иначе при клике
+                    // пользователь увидел бы пустоту или не тот контент
+                    <motion.div
+                      key="filial"
+                      exit={{ opacity: 0, y: 10 }}
+                      className="w-full"
+                    >
+                      <ul className="flex flex-col gap-3 w-full">
+                        {LEADERBOARD.map((user, i) => (
+                          <motion.li
+                            key={user.id}
+                            initial={{ opacity: 0, x: -30 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                            className="group relative overflow-hidden flex items-center justify-between gap-3 w-full rounded-2xl p-4 bg-[var(--settings-card)] border border-[var(--settings-border)]"
+                          >
+                            <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
+                              <span className="w-6 shrink-0 flex justify-center text-sm font-black text-[var(--settings-text-muted)]">
+                                {i + 1}
+                              </span>
+                              <div className="size-10 shrink-0 rounded-full border border-[var(--settings-border)] bg-gray-700/40 flex items-center justify-center text-xs font-bold">
+                                {user.initials}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm sm:text-base font-bold">
+                                  {user.name}
+                                </p>
+                                <p className="truncate text-xs text-[var(--settings-text-muted)]">
+                                  {user.role}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="relative z-20 min-w-[4rem] text-right text-sm sm:text-lg font-extrabold tabular-nums">
+                              <CountUp value={user.score} />
+                            </span>
+                          </motion.li>
+                        ))}
+                      </ul>
+                      <div className="sticky bottom-4 z-20 mt-6">
+                        <MyRankCard />
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>

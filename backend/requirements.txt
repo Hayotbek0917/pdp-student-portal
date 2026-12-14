@@ -1,0 +1,29 @@
+# Core Framework
+Django>=5.1,<5.2
+djangorestframework>=3.15.2
+djangorestframework-simplejwt>=5.3.1
+drf-spectacular>=0.27.2
+django-cors-headers>=4.4.0
+django-filter>=24.3
+
+# Async / WebSockets (Channels + ASGI)
+channels>=4.1.0
+channels-redis>=4.2.0
+daphne>=4.1.2
+
+# Database & Caching
+psycopg[binary]>=3.2.1
+dj-database-url>=2.2.0
+redis>=5.1.0
+django-redis>=5.4.0
+
+# Utilities & Static/Media
+python-dotenv>=1.0.1
+Pillow>=10.4.0
+whitenoise>=6.7.0
+
+# Dev, Testing & Linting
+pytest>=8.3.0
+pytest-django>=4.9.0
+pytest-asyncio>=0.24.0
+ruff>=0.6.0

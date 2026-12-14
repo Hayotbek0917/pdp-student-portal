@@ -1,0 +1,43 @@
+[project]
+name = "pdp-student-portal-backend"
+version = "1.0.0"
+description = "PDP Student Portal REST & WebSocket Backend"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "Django>=5.1,<5.2",
+    "djangorestframework>=3.15.2",
+    "djangorestframework-simplejwt>=5.3.1",
+    "drf-spectacular>=0.27.2",
+    "django-cors-headers>=4.4.0",
+    "django-filter>=24.3",
+    "channels>=4.1.0",
+    "channels-redis>=4.2.0",
+    "daphne>=4.1.2",
+    "psycopg[binary]>=3.2.1",
+    "dj-database-url>=2.2.0",
+    "redis>=5.1.0",
+    "django-redis>=5.4.0",
+    "python-dotenv>=1.0.1",
+    "Pillow>=10.4.0",
+    "whitenoise>=6.7.0",
+    "pytest>=8.3.0",
+    "pytest-django>=4.9.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.6.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra -q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = ["*/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+ignore = ["E501"]

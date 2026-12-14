@@ -21,6 +21,8 @@ import PaymentPage from "../../pages/payment/PaymentPage";
 import InviteFriendPage from "../../pages/invite/InviteFriendPage";
 import TasksPage from "../../pages/tasks/TasksPage";
 import LessonHistory from "../../pages/history/LessonHistory";
+import MockPage from "../../pages/mock/MockPage";
+import TrialExam from "../../pages/trialexam/TrialExam";
 
 function lazyPage(factory: () => Promise<Record<string, any>>, named: string) {
   return lazy(() =>
@@ -67,7 +69,8 @@ export function AppRouter() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/lessonhistory" element={<LessonHistory />} />
           <Route path="/chat" element={<ChatPage />} />
-          <Route path="/mock" element={<NotFound />} />
+          <Route path="/interview" element={<TrialExam />} />
+          <Route path="/mock" element={<MockPage />} />
           <Route path="/invite-friend" element={<InviteFriendPage />} />
           <Route path="/certificate" element={<NotFound />} />
           <Route path="/shop" element={<ShopPage />} />

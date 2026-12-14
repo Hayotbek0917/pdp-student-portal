@@ -3,9 +3,9 @@ import { cn } from "../../../shared/utils/cn";
 import { StatsData } from "../types/dashboard.types";
 import { TrendingUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import trophy from "../../../shared/assets/images/kubok.png";
+import trophy from "../../../shared/assets/images/pdp-trophy.png";
 import stars from "../../../shared/assets/images/stars.png";
-import coins from "../../../shared/assets/images/coins.png";
+import coins from "../../../shared/assets/images/pdp-coin.png";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -112,22 +112,17 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
   useCounter(coinsRef, stats.coins, reduce);
   useCounter(pointsRef, stats.points, reduce);
   useCounter(ratingRef, stats.ratingPlace, reduce);
-
   return (
-    <Link to="/rating">
+    <Link to="/rating" className="block">
       <motion.div
         variants={listVariants}
         initial={reduce ? false : "hidden"}
         animate="show"
-        className="flex flex-col gap-3 sm:gap-4"
       >
-        {/* Верх: Монеты + Баллы */}
-        <StatCard
-          reduce={reduce}
-          className="flex flex-col justify-center px-4 py-4 sm:px-5 sm:py-5"
-        >
+        <StatCard reduce={reduce} className="px-3 py-5 sm:px-5 sm:py-6">
           <div className="relative z-20 flex items-center w-full">
-            <div className="flex flex-col items-center gap-1 sm:gap-1.5 flex-1 min-w-0 px-2">
+            {/* 1. Монеты (Tangalar) */}
+            <div className="flex flex-col items-center justify-center gap-2 flex-1 min-w-0 px-2">
               <motion.span
                 aria-hidden="true"
                 className="inline-grid"
@@ -143,21 +138,23 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                 <img
                   src={coins}
                   alt={t("stats2.coinsAlt")}
-                  className="size-10 sm:size-12 object-contain select-none pointer-events-none"
+                  className="size-14 sm:size-16 lg:size-[72px] object-contain select-none pointer-events-none drop-shadow-md"
                   loading="lazy"
                   decoding="async"
                 />
               </motion.span>
-              <p
-                ref={coinsRef}
-                className="tabular-nums font-extrabold tracking-tight text-[var(--pdp-stat-fg)]
-               text-[22px] sm:text-[26px] lg:text-[28px] leading-none truncate max-w-full"
-              >
-                0
-              </p>
-              <p className="text-[11px] sm:text-xs text-[var(--pdp-stat-fg-muted)] truncate">
-                {t("stats2.coinsLabel")}
-              </p>
+              <div className="flex flex-col items-center gap-0.5 max-w-full">
+                <p
+                  ref={coinsRef}
+                  className="tabular-nums font-extrabold tracking-tight text-[var(--pdp-stat-fg)]
+                    text-[20px] sm:text-[24px] lg:text-[26px] leading-none truncate max-w-full"
+                >
+                  0
+                </p>
+                <p className="text-[11px] sm:text-xs text-[var(--pdp-stat-fg-muted)] truncate">
+                  {t("stats2.coinsLabel")}
+                </p>
+              </div>
             </div>
 
             <motion.span
@@ -167,7 +164,9 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
               animate={{ scaleY: 1 }}
               transition={{ duration: 0.7, ease: EASE, delay: 0.3 }}
             />
-            <div className="flex flex-col items-center gap-1 sm:gap-1.5 flex-1 min-w-0 px-2">
+
+            {/* 2. Баллы (Ballar) */}
+            <div className="flex flex-col items-center justify-center gap-2 flex-1 min-w-0 px-2">
               <motion.span
                 aria-hidden="true"
                 className="inline-grid"
@@ -187,88 +186,80 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                 <img
                   src={stars}
                   alt={t("stats2.pointsAlt")}
-                  className="size-10 sm:size-12 object-contain select-none pointer-events-none"
+                  className="size-9 sm:size-10 lg:size-11 object-contain select-none pointer-events-none"
                   loading="lazy"
                   decoding="async"
                 />
               </motion.span>
-              <p
-                ref={pointsRef}
-                className="tabular-nums font-extrabold tracking-tight text-[var(--pdp-stat-fg)]
-               text-[22px] sm:text-[26px] lg:text-[28px] leading-none truncate max-w-full"
-              >
-                0
-              </p>
-              <p className="text-[11px] sm:text-xs text-[var(--pdp-stat-fg-muted)] truncate">
-                {t("stats2.pointsLabel")}
-              </p>
+              <div className="flex flex-col items-center gap-0.5 max-w-full">
+                <p
+                  ref={pointsRef}
+                  className="tabular-nums font-extrabold tracking-tight text-[var(--pdp-stat-fg)]
+                    text-[20px] sm:text-[24px] lg:text-[26px] leading-none truncate max-w-full"
+                >
+                  0
+                </p>
+                <p className="text-[11px] sm:text-xs text-[var(--pdp-stat-fg-muted)] truncate">
+                  {t("stats2.pointsLabel")}
+                </p>
+              </div>
             </div>
-          </div>
-        </StatCard>
 
-        {/* Низ: Рейтинг */}
-        <StatCard
-          reduce={reduce}
-          className="px-4 py-4 sm:px-5 sm:py-5 flex items-center justify-between gap-3"
-        >
-          <div className="relative z-20 min-w-0">
-            <p className="text-[11px] sm:text-xs text-[var(--pdp-stat-fg-muted)] mb-1 truncate">
-              {t("stats2.branchRating")}
-            </p>
-            <p className="tabular-nums font-extrabold text-[var(--pdp-stat-fg)] truncate leading-none text-[22px] sm:text-[26px] lg:text-[28px]">
-              #<span ref={ratingRef}>0</span>
-            </p>
-            <div className="flex items-center gap-1 text-[var(--pdp-stat-success)] mt-1.5 text-[11px] sm:text-xs font-semibold">
-              <motion.span
+            <motion.span
+              aria-hidden="true"
+              className="self-stretch w-px origin-center bg-[var(--pdp-stat-divider)]"
+              initial={reduce ? false : { scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 0.7, ease: EASE, delay: 0.4 }}
+            />
+
+            {/* 3. Рейтинг филиала (Filial reytingi) */}
+            <div className="flex flex-col items-center justify-center gap-1.5 flex-1 min-w-0 px-2">
+              <motion.div
                 aria-hidden="true"
-                className="inline-grid shrink-0"
-                animate={reduce ? undefined : { y: [0, -3, 0], x: [0, 2, 0] }}
+                className="relative grid place-items-center"
+                animate={reduce ? undefined : { rotate: [0, -8, 8, -4, 0] }}
                 transition={{
-                  duration: 1.2,
+                  duration: 1.1,
                   repeat: Infinity,
-                  repeatDelay: 1.6,
+                  repeatDelay: 3.2,
                   ease: "easeInOut",
+                  delay: 1.5,
                 }}
               >
-                <TrendingUp className="size-3.5 sm:size-4" />
-              </motion.span>
-              <span className="truncate">
-                {t("stats2.placesUp", { delta: stats.ratingDelta })}
-              </span>
+                <img
+                  src={trophy}
+                  alt=""
+                  className="size-12 sm:size-14 lg:size-16 object-contain select-none pointer-events-none drop-shadow-md"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </motion.div>
+              <p className="text-[11px] sm:text-xs text-[var(--pdp-stat-fg-muted)] truncate max-w-full">
+                {t("stats2.branchRating")}
+              </p>
+              <p className="tabular-nums font-extrabold tracking-tight text-[var(--pdp-stat-fg)] leading-none text-[20px] sm:text-[24px] lg:text-[26px]">
+                #<span ref={ratingRef}>0</span>
+              </p>
+              <div className="flex items-center gap-1 text-[var(--pdp-stat-success)] text-[11px] sm:text-xs font-semibold max-w-full">
+                <motion.span
+                  aria-hidden="true"
+                  className="inline-grid shrink-0"
+                  animate={reduce ? undefined : { y: [0, -3, 0], x: [0, 2, 0] }}
+                  transition={{
+                    duration: 1.2,
+                    repeat: Infinity,
+                    repeatDelay: 1.6,
+                    ease: "easeInOut",
+                  }}
+                >
+                  <TrendingUp className="size-3.5 sm:size-4" />
+                </motion.span>
+                <span className="truncate">
+                  {t("stats2.placesUp", { delta: stats.ratingDelta })}
+                </span>
+              </div>
             </div>
-          </div>
-          <div className="relative z-20 shrink-0 size-20 sm:size-24">
-            {!reduce && (
-              <motion.span
-                aria-hidden="true"
-                className="absolute inset-0 rounded-2xl bg-[var(--pdp-stat-accent)]"
-                animate={{ scale: [1, 1.5], opacity: [0.3, 0] }}
-                transition={{
-                  duration: 2.4,
-                  repeat: Infinity,
-                  ease: "easeOut",
-                }}
-              />
-            )}
-            <motion.div
-              className="relative grid place-items-center w-full h-full rounded-2xl"
-              animate={reduce ? undefined : { rotate: [0, -8, 8, -4, 0] }}
-              transition={{
-                duration: 1.1,
-                repeat: Infinity,
-                repeatDelay: 3.2,
-                ease: "easeInOut",
-                delay: 1.5,
-              }}
-            >
-              <img
-                src={trophy}
-                alt=""
-                className="size-16 sm:size-20 object-contain select-none pointer-events-none drop-shadow-md"
-                loading="lazy"
-                decoding="async"
-              />
-            </motion.div>
           </div>
         </StatCard>
       </motion.div>

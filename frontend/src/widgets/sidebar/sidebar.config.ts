@@ -10,6 +10,7 @@ import {
   Settings,
   ClipboardList,
   Backpack,
+  PaperBag,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -30,6 +31,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { labelKey: "library", path: "/library", icon: Library },
   { labelKey: "events", path: "/events", icon: CalendarDays },
   { labelKey: "mock", path: "/mock", icon: ClipboardList },
+  { labelKey: "trialexam", path: "/trialexam", icon: PaperBag },
   { labelKey: "vacany", path: "/vacany", icon: Backpack },
   { labelKey: "settings", path: "/settings", icon: Settings },
 ];

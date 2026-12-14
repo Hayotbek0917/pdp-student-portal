@@ -12,7 +12,6 @@ import confetti from "canvas-confetti";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
-// Namuna ma'lumotlar
 const TOP_3 = [
   { id: 1, name: "Javohir", score: "2", place: 2, initials: "J" },
   { id: 2, name: "Madina", score: "1", place: 1, initials: "M" },
@@ -64,17 +63,14 @@ const LEADERBOARD = [
 
 const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
 
-// FIX: опечатка "filiall" -> "filial"
 const TABS = [
   { key: "my", label: "Guruh Bo'yicha" },
   { key: "all", label: "Fillial Bo'yicha" },
   { key: "filial", label: "Barcha Filliallar" },
 ] as const;
 
-// FIX: тип таба выводится из TABS — стейт и список табов не могут разойтись
 type TabKey = (typeof TABS)[number]["key"];
 
-// Podium uslublari (o'lchamlar avvalgidek)
 const PODIUM = {
   1: {
     ring: "from-yellow-500 via-yellow-400 to-yellow-500",
@@ -114,7 +110,6 @@ const celebrate = () =>
     disableForReducedMotion: true,
   });
 
-// Raqamlarni sanab chiqish animatsiyasi
 function CountUp({ value }: { value: number }) {
   const reduce = useReducedMotion();
   const [n, setN] = useState(0);
@@ -173,7 +168,13 @@ function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
             transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
           />
           <div
-            className={`relative ${s.avatar} rounded-full bg-[#1A2235] flex items-center justify-center font-bold ${first ? "text-yellow-500" : place === 2 ? "text-gray-300" : "text-orange-400"}`}
+            className={`relative ${s.avatar} rounded-full bg-[#1A2235] flex items-center justify-center font-bold ${
+              first
+                ? "text-yellow-500"
+                : place === 2
+                  ? "text-gray-300"
+                  : "text-orange-400"
+            }`}
           >
             {user.initials}
           </div>
@@ -249,15 +250,13 @@ function MyRankCard() {
       animate={{ opacity: 1, y: 0 }}
       className="group relative overflow-hidden flex items-center justify-between gap-3 bg-[#00b533]/10 backdrop-blur-xl rounded-2xl p-4 border border-[#00b533]/30 w-full"
     >
-      {/* ✨ Hover shine-эффект */}
       {!reduce && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                    -translate-x-full group-hover:translate-x-[320%]
-                    transition-transform duration-[900ms]
-                    bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                    z-10"
+            -translate-x-full group-hover:translate-x-[320%]
+            transition-transform duration-[900ms]
+            bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent z-10"
         />
       )}
 
@@ -287,12 +286,102 @@ function MyRankCard() {
   );
 }
 
+/** Универсальная строка лидерборда с анимацией линии */
+function LeaderRow({
+  user,
+  index,
+  maxScore,
+  activeTab,
+}: {
+  user: (typeof LEADERBOARD)[number];
+  index: number;
+  maxScore: number;
+  activeTab: TabKey;
+}) {
+  const reduce = useReducedMotion() ?? false;
+
+  return (
+    <motion.li
+      initial={{ opacity: 0, x: -30 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 20 }}
+      whileHover={{ scale: 1.008, y: -2 }}
+      transition={{
+        type: "spring",
+        stiffness: 260,
+        damping: 22,
+        delay: index * 0.06,
+      }}
+      className="group relative overflow-hidden flex items-center justify-between gap-3 w-full rounded-2xl p-4 bg-[var(--settings-card)] border border-[var(--settings-border)] hover:border-[#00b533]/50 transition-colors"
+    >
+      {!reduce && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+            -translate-x-full group-hover:translate-x-[320%]
+            transition-transform duration-[900ms]
+            bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent z-10"
+        />
+      )}
+
+      {/* ЛИНИЯ ПОД ЧЕЛОВЕКОМ — перезапускается при смене таба */}
+      <motion.span
+        key={`${activeTab}-${user.id}`}
+        aria-hidden
+        className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#00b533] to-yellow-400 opacity-60 group-hover:opacity-100 z-10"
+        initial={{ width: 0 }}
+        animate={{ width: `${(user.score / maxScore) * 100}%` }}
+        transition={{
+          duration: 1.1,
+          ease: "easeOut",
+          delay: 0.2 + index * 0.08,
+        }}
+      />
+
+      <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
+        <span
+          className={`w-6 shrink-0 flex justify-center text-sm font-black ${
+            ["text-yellow-500", "text-gray-400", "text-orange-500"][index] ??
+            "text-[var(--settings-text-muted)]"
+          }`}
+        >
+          {index === 0 ? (
+            <Crown className="size-5" aria-label="1-o'rin" />
+          ) : (
+            index + 1
+          )}
+        </span>
+        <div
+          className={`size-10 shrink-0 rounded-full border flex items-center justify-center text-xs font-bold transition-transform group-hover:rotate-6 group-hover:scale-110 ${
+            RANK_STYLE[index] ?? "border-transparent bg-gray-700 text-gray-300"
+          }`}
+        >
+          {user.initials}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm sm:text-base font-bold">{user.name}</p>
+          <p className="truncate text-xs text-[var(--settings-text-muted)]">
+            {user.role}
+          </p>
+        </div>
+      </div>
+
+      <div className="relative z-20 flex items-center gap-4 sm:gap-8 shrink-0">
+        <span className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--settings-text-muted)]">
+          <CalendarDays className="size-3.5" /> {user.days} kun
+        </span>
+        <span className="min-w-[4rem] text-right text-sm sm:text-lg font-extrabold tabular-nums">
+          <CountUp value={user.score} />
+        </span>
+      </div>
+    </motion.li>
+  );
+}
+
 export default function RatingPage() {
   const [isLoading, setIsLoading] = useState(true);
-  // FIX: тип стейта выведен из TABS — больше не разойдётся со списком табов
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const maxScore = Math.max(...LEADERBOARD.map((u) => u.score));
-  const reduce = useReducedMotion() ?? false;
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -416,161 +505,31 @@ export default function RatingPage() {
                   </div>
                 </LayoutGroup>
 
-                {/* RO'YXAT */}
+                {/* CONTENT — анимации и линия для всех вкладок */}
                 <AnimatePresence mode="wait">
-                  {activeTab === "all" ? (
-                    <motion.div
-                      key="all"
-                      exit={{ opacity: 0, x: -20 }}
-                      className="w-full"
-                    >
-                      <ul className="flex flex-col gap-3 w-full">
-                        {LEADERBOARD.map((user, i) => (
-                          <motion.li
-                            key={user.id}
-                            initial={{ opacity: 0, x: -30 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true }}
-                            whileHover={{ scale: 1.008, y: -2 }}
-                            transition={{
-                              type: "spring",
-                              stiffness: 260,
-                              damping: 22,
-                              delay: i * 0.06,
-                            }}
-                            className="group relative overflow-hidden flex items-center justify-between gap-3 w-full rounded-2xl p-4 bg-[var(--settings-card)] border border-[var(--settings-border)] hover:border-[#00b533]/50 transition-colors"
-                          >
-                            {/* ✨ Hover shine-эффект для строки */}
-                            {!reduce && (
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                          -translate-x-full group-hover:translate-x-[320%]
-                                          transition-transform duration-[900ms]
-                                          bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                          z-10"
-                              />
-                            )}
-
-                            {/* Ball nisbati chizig'i */}
-                            <motion.span
-                              aria-hidden
-                              className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#00b533] to-yellow-400 opacity-60 group-hover:opacity-100 z-10"
-                              initial={{ width: 0 }}
-                              whileInView={{
-                                width: `${(user.score / maxScore) * 100}%`,
-                              }}
-                              viewport={{ once: true }}
-                              transition={{
-                                duration: 1.1,
-                                ease: "easeOut",
-                                delay: 0.2 + i * 0.08,
-                              }}
-                            />
-                            <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
-                              <span
-                                className={`w-6 shrink-0 flex justify-center text-sm font-black ${
-                                  [
-                                    "text-yellow-500",
-                                    "text-gray-400",
-                                    "text-orange-500",
-                                  ][i] ?? "text-[var(--settings-text-muted)]"
-                                }`}
-                              >
-                                {i === 0 ? (
-                                  <Crown
-                                    className="size-5"
-                                    aria-label="1-o'rin"
-                                  />
-                                ) : (
-                                  i + 1
-                                )}
-                              </span>
-                              <div
-                                className={`size-10 shrink-0 rounded-full border flex items-center justify-center text-xs font-bold transition-transform group-hover:rotate-6 group-hover:scale-110 ${
-                                  RANK_STYLE[i] ??
-                                  "border-transparent bg-gray-700 text-gray-300"
-                                }`}
-                              >
-                                {user.initials}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="truncate text-sm sm:text-base font-bold">
-                                  {user.name}
-                                </p>
-                                <p className="truncate text-xs text-[var(--settings-text-muted)]">
-                                  {user.role}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="relative z-20 flex items-center gap-4 sm:gap-8 shrink-0">
-                              <span className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--settings-text-muted)]">
-                                <CalendarDays className="size-3.5" />{" "}
-                                {user.days} kun
-                              </span>
-                              <span className="min-w-[4rem] text-right text-sm sm:text-lg font-extrabold tabular-nums">
-                                <CountUp value={user.score} />
-                              </span>
-                            </div>
-                          </motion.li>
-                        ))}
-                      </ul>
-                      <div className="sticky bottom-4 z-20 mt-6">
-                        <MyRankCard />
-                      </div>
-                    </motion.div>
-                  ) : activeTab === "my" ? (
-                    <motion.div
-                      key="my"
-                      exit={{ opacity: 0, x: 20 }}
-                      className="w-full"
-                    >
+                  <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: activeTab === "all" ? -20 : 20 }}
+                    transition={{ duration: 0.25 }}
+                    className="w-full"
+                  >
+                    <ul className="flex flex-col gap-3 w-full">
+                      {LEADERBOARD.map((user, i) => (
+                        <LeaderRow
+                          key={user.id}
+                          user={user}
+                          index={i}
+                          maxScore={maxScore}
+                          activeTab={activeTab}
+                        />
+                      ))}
+                    </ul>
+                    <div className="sticky bottom-4 z-20 mt-6">
                       <MyRankCard />
-                    </motion.div>
-                  ) : (
-                    // FIX: обработка третьего таба "filial" — иначе при клике
-                    // пользователь увидел бы пустоту или не тот контент
-                    <motion.div
-                      key="filial"
-                      exit={{ opacity: 0, y: 10 }}
-                      className="w-full"
-                    >
-                      <ul className="flex flex-col gap-3 w-full">
-                        {LEADERBOARD.map((user, i) => (
-                          <motion.li
-                            key={user.id}
-                            initial={{ opacity: 0, x: -30 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true }}
-                            className="group relative overflow-hidden flex items-center justify-between gap-3 w-full rounded-2xl p-4 bg-[var(--settings-card)] border border-[var(--settings-border)]"
-                          >
-                            <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
-                              <span className="w-6 shrink-0 flex justify-center text-sm font-black text-[var(--settings-text-muted)]">
-                                {i + 1}
-                              </span>
-                              <div className="size-10 shrink-0 rounded-full border border-[var(--settings-border)] bg-gray-700/40 flex items-center justify-center text-xs font-bold">
-                                {user.initials}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="truncate text-sm sm:text-base font-bold">
-                                  {user.name}
-                                </p>
-                                <p className="truncate text-xs text-[var(--settings-text-muted)]">
-                                  {user.role}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="relative z-20 min-w-[4rem] text-right text-sm sm:text-lg font-extrabold tabular-nums">
-                              <CountUp value={user.score} />
-                            </span>
-                          </motion.li>
-                        ))}
-                      </ul>
-                      <div className="sticky bottom-4 z-20 mt-6">
-                        <MyRankCard />
-                      </div>
-                    </motion.div>
-                  )}
+                    </div>
+                  </motion.div>
                 </AnimatePresence>
               </motion.div>
             )}

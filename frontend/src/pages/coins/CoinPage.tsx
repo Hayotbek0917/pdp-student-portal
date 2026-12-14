@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import { Button } from "../../shared/ui/Button/Button";
 
-import coins from "../../shared/assets/images/coins.png";
-import stars from "../../shared/assets/images/books.png";
+import coins from "../../shared/assets/images/pdp-coin.png";
+import stars from "../../shared/assets/images/services-book.png";
 
 // ─── Easing & variants ───
 const EASE = [0.22, 1, 0.36, 1] as const;

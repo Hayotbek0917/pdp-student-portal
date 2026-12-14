@@ -14,6 +14,7 @@ export const sidebar = {
   navAria: "Main navigation",
   expand: "Expand menu",
   mock: "Mock",
+  trialexam: "Trial Exam",
   collapse: "Collapse menu",
   vacany: "Vacany",
   support: "Contact us",

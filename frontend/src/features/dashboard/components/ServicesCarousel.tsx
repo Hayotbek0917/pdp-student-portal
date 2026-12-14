@@ -8,13 +8,8 @@ import {
   type MemoExoticComponent,
   type ReactElement,
 } from "react";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  type Variants,
-} from "framer-motion";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
+import useEmblaCarousel from "embla-carousel-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { safeArray } from "../../../shared/utils/safe-array";
@@ -73,6 +68,25 @@ function ServiceCard({
   const hasImage = Boolean(service.image);
   const isLink = Boolean(service.link);
 
+  const dragState = useRef({ x: 0, y: 0, moved: false });
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    dragState.current = { x: e.clientX, y: e.clientY, moved: false };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const dx = Math.abs(e.clientX - dragState.current.x);
+    const dy = Math.abs(e.clientY - dragState.current.y);
+    if (dx > 6 || dy > 6) dragState.current.moved = true;
+  };
+
+  const handleClickCapture = (e: React.MouseEvent) => {
+    if (dragState.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
   const cardClassName = `relative flex flex-col justify-between overflow-hidden
     w-[168px] h-[164px] sm:w-[210px] sm:h-[180px] lg:w-[250px] lg:h-[200px]
     rounded-2xl p-3 sm:p-4 group
@@ -87,7 +101,6 @@ function ServiceCard({
 
   const content = (
     <>
-      {/* ✨ Hover shine-эффект */}
       {!reduce && (
         <span
           aria-hidden="true"
@@ -166,6 +179,7 @@ function ServiceCard({
             loading="lazy"
             decoding="async"
             fetchPriority="low"
+            draggable={false}
             className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 object-contain opacity-90
              transition-transform duration-500 ease-out
              group-hover:scale-110 group-hover:-rotate-3 group-hover:opacity-100"
@@ -186,9 +200,15 @@ function ServiceCard({
   );
 
   return (
-    <motion.div variants={cardVariants} className="snap-start shrink-0">
+    <motion.div
+      variants={cardVariants}
+      className="snap-start shrink-0 flex-[0_0_auto]"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onClickCapture={handleClickCapture}
+    >
       {isLink ? (
-        <Link to={service.link!} className={cardClassName}>
+        <Link to={service.link!} className={cardClassName} draggable={false}>
           {content}
         </Link>
       ) : (
@@ -211,37 +231,92 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
   const items = safeArray<ServiceWithImage>(services as ServiceWithImage[]);
   const reduce = useReducedMotion() ?? false;
 
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const { scrollXProgress } = useScroll({ container: scrollerRef });
-  const progress = useSpring(scrollXProgress, { stiffness: 140, damping: 26 });
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: "start",
+    containScroll: "trimSnaps",
+    dragFree: false,
+    skipSnaps: false,
+    dragThreshold: 8,
+    duration: reduce ? 0 : 22,
+  });
 
   const [edge, setEdge] = useState({ start: true, end: false });
+  const [progress, setProgress] = useState(0);
+  const wheelLock = useRef(false);
 
   const updateEdges = useCallback(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
+    if (!emblaApi) return;
     setEdge({
-      start: el.scrollLeft <= 4,
-      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+      start: !emblaApi.canScrollPrev(),
+      end: !emblaApi.canScrollNext(),
     });
-  }, []);
+  }, [emblaApi]);
+
+  const updateProgress = useCallback(() => {
+    if (!emblaApi) return;
+    setProgress(emblaApi.scrollProgress());
+  }, [emblaApi]);
 
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
+    if (!emblaApi) return;
     updateEdges();
-    const ro = new ResizeObserver(updateEdges);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [updateEdges, items.length]);
+    updateProgress();
+    emblaApi.on("select", updateEdges);
+    emblaApi.on("scroll", updateProgress);
+    emblaApi.on("reInit", () => {
+      updateEdges();
+      updateProgress();
+    });
+    return () => {
+      emblaApi.off("select", updateEdges);
+      emblaApi.off("scroll", updateProgress);
+    };
+  }, [emblaApi, updateEdges, updateProgress]);
+
+  useEffect(() => {
+    emblaApi?.reInit();
+  }, [emblaApi, items.length]);
+
+  // ─── WHEEL SCROLL ───
+  useEffect(() => {
+    const root = emblaRef.current;
+    if (!root || !emblaApi) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const isHorizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const delta = isHorizontal ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 1) return;
+
+      const atStart = !emblaApi.canScrollPrev();
+      const atEnd = !emblaApi.canScrollNext();
+
+      // если некуда скроллить по горизонтали — не мешаем странице
+      if ((delta < 0 && atStart) || (delta > 0 && atEnd)) return;
+
+      e.preventDefault();
+
+      if (wheelLock.current) return;
+      wheelLock.current = true;
+
+      if (delta > 0) emblaApi.scrollNext();
+      else emblaApi.scrollPrev();
+
+      window.setTimeout(
+        () => {
+          wheelLock.current = false;
+        },
+        reduce ? 120 : 260,
+      );
+    };
+
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => root.removeEventListener("wheel", onWheel);
+  }, [emblaApi, emblaRef, reduce]);
 
   const scrollByDir = (dir: 1 | -1) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollBy({
-      left: dir * el.clientWidth * 0.8,
-      behavior: reduce ? "auto" : "smooth",
-    });
+    if (!emblaApi) return;
+    if (dir === 1) emblaApi.scrollNext();
+    else emblaApi.scrollPrev();
   };
 
   if (!items.length) return null;
@@ -317,24 +392,27 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
         </div>
       </div>
 
-      <motion.div
-        ref={scrollerRef}
-        onScroll={updateEdges}
-        variants={listVariants}
-        initial={reduce ? false : "hidden"}
-        animate="show"
+      <div
+        ref={emblaRef}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
-        className="flex gap-3 sm:gap-4 overflow-x-auto pt-2 pb-3 snap-x snap-mandatory no-scrollbar"
+        className="overflow-hidden pt-2 pb-3 cursor-grab active:cursor-grabbing"
       >
-        {items.map((service, i) => (
-          <ServiceCard
-            key={service.id}
-            service={service}
-            index={i}
-            reduce={reduce}
-          />
-        ))}
-      </motion.div>
+        <motion.div
+          variants={listVariants}
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          className="flex gap-3 sm:gap-4 touch-pan-y select-none"
+        >
+          {items.map((service, i) => (
+            <ServiceCard
+              key={service.id}
+              service={service}
+              index={i}
+              reduce={reduce}
+            />
+          ))}
+        </motion.div>
+      </div>
 
       <div
         className="mt-1 h-[3px] w-24 sm:w-32 rounded-full bg-[var(--pdp-card-border)] overflow-hidden"
@@ -343,6 +421,7 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
         <motion.div
           className="h-full w-full origin-left rounded-full bg-[var(--pdp-lib-progress)]"
           style={{ scaleX: progress }}
+          transition={{ type: "spring", stiffness: 140, damping: 26 }}
         />
       </div>
     </section>

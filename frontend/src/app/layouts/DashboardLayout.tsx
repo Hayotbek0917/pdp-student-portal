@@ -83,14 +83,13 @@ export function DashboardLayout() {
           <div
             ref={innerContentRef}
             key={location.pathname}
-            className="max-w-[1600px] w-full mx-auto pb-10 pdp-fade-in"
+            className="max-w-[1920px] w-full mx-auto pb-10 pdp-fade-in"
           >
             <Outlet />
           </div>
         </main>
       </div>
 
-      {/* MODAL EKRAN MARKAZIDA OCHILADI */}
       <SupportModal isOpen={isSupportOpen} onClose={closeSupport} />
     </div>
   );

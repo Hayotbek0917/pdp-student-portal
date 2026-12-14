@@ -3,7 +3,7 @@ import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { MiniGame } from "../../types/dashboard.types";
-import { ChevronRight, Gamepad2 } from "lucide-react";
+import { Gamepad2, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -13,11 +13,11 @@ const listVariants: Variants = {
   show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
 };
 
-const rowVariants: Variants = {
-  hidden: { opacity: 0, x: -22, scale: 0.97 },
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 16, scale: 0.97 },
   show: {
     opacity: 1,
-    x: 0,
+    y: 0,
     scale: 1,
     transition: { duration: 0.55, ease: EASE },
   },
@@ -25,7 +25,15 @@ const rowVariants: Variants = {
 
 const MotionLink = motion.create(Link);
 
-function GameRow({
+// ============================================================
+// 🔧 РАЗМЕРЫ КАРТОЧЕК — МЕНЯЙ ЗДЕСЬ
+// ============================================================
+const CARD_SIZE = {
+  W: "w-full", // 🔧 ширина карточки
+  H: "h-[150px]", // 🔧 высота карточки
+};
+
+function GameCard({
   game,
   index,
   reduce,
@@ -43,17 +51,17 @@ function GameRow({
         e.preventDefault();
         alert(comingSoonText);
       }}
-      variants={rowVariants}
-      className="relative overflow-hidden group w-full flex items-center gap-3 sm:gap-4
+      variants={cardVariants}
+      className={`relative overflow-hidden group ${CARD_SIZE.W} ${CARD_SIZE.H}
+                 flex flex-col justify-between
                  rounded-2xl bg-[var(--pdp-card-bg)] border border-[var(--pdp-card-border)]
-                 p-3 sm:p-4 text-left cursor-pointer
+                 p-3.5 sm:p-4 text-left cursor-pointer
                  hover:border-[var(--pdp-card-hover-br)]
                  hover:shadow-[var(--pdp-card-hover-sh)]
                  transition-[border-color,box-shadow] duration-300
                  focus-visible:outline-2 focus-visible:outline-offset-2
-                 focus-visible:outline-[var(--pdp-lib-accent-fg)]"
+                 focus-visible:outline-[var(--pdp-lib-accent-fg)]`}
     >
-      {/* ✨ Hover shine-эффект */}
       {!reduce && (
         <span
           aria-hidden="true"
@@ -65,11 +73,11 @@ function GameRow({
         />
       )}
 
-      <div className="relative z-20 shrink-0 size-12 sm:size-14">
+      <div className="relative z-20 shrink-0 size-10">
         {!reduce && (
           <motion.span
             aria-hidden="true"
-            className="absolute inset-0 rounded-xl bg-[var(--pdp-lib-accent)]"
+            className="absolute inset-0 rounded-lg bg-[var(--pdp-lib-accent)]"
             animate={{ scale: [1, 1.5], opacity: [0.28, 0] }}
             transition={{
               duration: 2.4,
@@ -80,24 +88,26 @@ function GameRow({
           />
         )}
         <div
-          className="relative grid place-items-center size-full rounded-xl
+          className="relative grid place-items-center size-full rounded-lg
                      bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
         >
-          <Gamepad2 className="size-6 sm:size-7" aria-hidden="true" />
+          <Gamepad2 className="size-5" aria-hidden="true" />
         </div>
       </div>
 
-      <span className="relative z-20 text-[13px] sm:text-sm lg:text-[15px] font-medium text-[var(--pdp-lib-fg)] flex-1 truncate">
-        {game.title}
-      </span>
+      <div className="relative z-20 flex items-end justify-between gap-2">
+        <span className="text-[13px] sm:text-sm font-semibold text-[var(--pdp-lib-fg)] truncate">
+          {game.title}
+        </span>
 
-      <span
-        aria-hidden="true"
-        className="relative z-20 grid place-items-center shrink-0 size-7 sm:size-8 rounded-full
-                   bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
-      >
-        <ChevronRight className="size-4" />
-      </span>
+        <span
+          aria-hidden="true"
+          className="grid place-items-center shrink-0 size-6 rounded-md
+                     bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+        >
+          <ArrowRight className="size-3.5" />
+        </span>
+      </div>
     </MotionLink>
   );
 }
@@ -123,10 +133,10 @@ function MiniGamesListBase({
       variants={listVariants}
       initial={reduce ? false : "hidden"}
       animate="show"
-      className="flex flex-col gap-2.5 sm:gap-3 min-w-0"
+      className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full min-w-0"
     >
       {items.map((game, i) => (
-        <GameRow
+        <GameCard
           key={game.id}
           game={game}
           index={i}

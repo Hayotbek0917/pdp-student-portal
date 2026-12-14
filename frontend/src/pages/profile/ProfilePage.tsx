@@ -25,11 +25,7 @@ import {
   Eye,
   X,
   type LucideIcon,
-  GraduationCap,
-  CalendarDays,
-  ChevronRight,
   CreditCard,
-  Download,
   LogOut,
   Loader2,
 } from "lucide-react";
@@ -73,31 +69,6 @@ const STUDENT_DATA = {
 };
 
 const USER_BALANCE = 400000;
-
-const MENU_ITEMS = [
-  {
-    id: 1,
-    title: "Mening o'qituvchilarim",
-    icon: GraduationCap,
-    iconBg: "bg-blue-500",
-    iconColor: "text-white",
-  },
-  {
-    id: 2,
-    title: "Imtihon natijalari va Sertifikatlar",
-    icon: BookOpen,
-    iconBg: "bg-pink-500",
-    iconColor: "text-white",
-  },
-  {
-    id: 3,
-    title: "Yakuniy imtihon sanasi",
-    icon: CalendarDays,
-    iconBg: "bg-indigo-500",
-    iconColor: "text-white",
-    value: "...", // Qo'shimcha matn (rasmdagi kabi)
-  },
-];
 
 // Namuna sertifikatlar: backenddan kelgan ma'lumot bilan almashtiring
 interface Certificate {
@@ -182,15 +153,6 @@ function Card({
       <div className="relative">{children}</div>
     </motion.section>
   );
-}
-
-function Counter({ value, suffix }: { value: number; suffix?: string }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(value), 250);
-    return () => clearTimeout(timer);
-  }, [value]);
-  return <NumberFlow value={shown} suffix={suffix} />;
 }
 
 // ─── Billing bloki (HeroCard ichida ishlatiladi) ───
@@ -373,64 +335,6 @@ function CertificatesSection() {
   );
 }
 
-function ActivitySection() {
-  return (
-    <div className="bg-[var(--settings-card)] rounded-3xl border border-[var(--settings-border)] overflow-hidden">
-      <ul className="flex flex-col">
-        {MENU_ITEMS.map((item, index) => {
-          const Icon = item.icon;
-
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="group relative overflow-hidden flex w-full items-center justify-between p-4 sm:px-6 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-              >
-                {/* ✨ Hover shine-эффект */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                             -translate-x-full group-hover:translate-x-[320%]
-                             transition-transform duration-[900ms]
-                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                             z-10"
-                />
-
-                <div className="relative z-20 flex items-center gap-4">
-                  {/* Rangli Ikonka */}
-                  <div
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.iconBg} ${item.iconColor} shadow-sm group-hover:scale-105 transition-transform`}
-                  >
-                    <Icon className="size-5" />
-                  </div>
-
-                  {/* Matn */}
-                  <span className="text-sm sm:text-base font-semibold text-[var(--settings-text)]">
-                    {item.title}
-                  </span>
-                </div>
-
-                {/* O'ng tomon (Strelka yoki qo'shimcha matn) */}
-                <div className="relative z-20 flex items-center gap-2 text-[var(--settings-text-muted)]">
-                  {item.value && (
-                    <span className="text-sm font-medium">{item.value}</span>
-                  )}
-                  <ChevronRight className="size-5 transition-transform group-hover:translate-x-1" />
-                </div>
-              </button>
-
-              {/* Qatorlar orasidagi ajratuvchi chiziq (oxirgisidan tashqari) */}
-              {index !== MENU_ITEMS.length - 1 && (
-                <div className="mx-4 sm:mx-6 border-b border-[var(--settings-border)]" />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 function SkillsSection() {
   return (
     <Card>
@@ -562,7 +466,6 @@ export default function ProfilePage() {
                 <div className="min-w-0 space-y-6 lg:col-span-2">
                   <HeroCard />
                   <CertificatesSection />
-                  <ActivitySection />
                 </div>
                 <div className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
                   <SkillsSection />

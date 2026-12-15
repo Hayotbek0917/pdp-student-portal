@@ -44,9 +44,11 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
   const my = useMotionValue(-300);
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
-  const rotateX = useSpring(tiltX, { stiffness: 220, damping: 20 });
-  const rotateY = useSpring(tiltY, { stiffness: 220, damping: 20 });
-  const spotlight = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, rgb(255 255 255 / 0.18), transparent 70%)`;
+  const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24, mass: 0.6 });
+  const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24, mass: 0.6 });
+
+  // Apple-style soft specular highlight (broader, softer than before)
+  const spotlight = useMotionTemplate`radial-gradient(340px circle at ${mx}px ${my}px, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06) 42%, transparent 72%)`;
 
   const handleMove = (e: PointerEvent<HTMLDivElement>) => {
     if (reduce || e.pointerType !== "mouse") return;
@@ -55,8 +57,8 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
     const y = e.clientY - r.top;
     mx.set(x);
     my.set(y);
-    tiltY.set((x / r.width - 0.5) * 5);
-    tiltX.set(-(y / r.height - 0.5) * 5);
+    tiltY.set((x / r.width - 0.5) * 4);
+    tiltX.set(-(y / r.height - 0.5) * 4);
   };
   const handleLeave = () => {
     mx.set(-300);
@@ -68,67 +70,87 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
   return (
     <Link to="/lessons" className="block h-full">
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 24, scale: 0.96 }}
+        initial={reduce ? false : { opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.6, ease: EASE }}
+        transition={{ duration: 0.7, ease: EASE }}
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
-        className="relative group rounded-3xl overflow-hidden p-5 sm:p-6 lg:p-8
-                   flex flex-col justify-between h-full min-h-[260px] sm:min-h-[300px]
-                   text-[var(--pdp-hw-fg)] shadow-[var(--pdp-hw-shadow)]
-                   border border-emerald-900 dark:border-white/5"
+        className="relative group rounded-[28px] overflow-hidden
+                   p-5 sm:p-6 lg:p-7
+                   flex flex-col justify-between h-full
+                   min-h-[260px] sm:min-h-[300px]
+                   text-[var(--pdp-hw-fg)]
+                   shadow-[var(--pdp-hw-shadow)]
+                   /* macOS-style hairline + inner highlight */
+                   border border-emerald-900/80 dark:border-white/10
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   /* soft elevation like a macOS window */
+                   before:pointer-events-none before:absolute before:inset-0
+                   before:rounded-[inherit] before:shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                   after:pointer-events-none after:absolute after:inset-x-4 after:top-0
+                   after:h-px after:bg-gradient-to-r after:from-transparent
+                   after:via-white/30 after:to-transparent"
         style={{
           backgroundImage:
-            "linear-gradient(135deg, var(--pdp-hw-bg-from) 0%, var(--pdp-hw-bg-to) 100%)",
+            "linear-gradient(145deg, var(--pdp-hw-bg-from) 0%, var(--pdp-hw-bg-to) 100%)",
           rotateX,
           rotateY,
-          transformPerspective: 900,
+          transformPerspective: 1200,
+          transformStyle: "preserve-3d",
         }}
       >
-        {/* Ambient glows */}
+        {/* Ambient glows — softer, more diffuse (Apple-like depth) */}
         {!reduce && (
           <>
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-10 size-52 rounded-full bg-[var(--pdp-hw-glow)] blur-3xl opacity-60"
-              animate={{ x: [0, -40, 0], y: [0, 30, 0] }}
-              transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full
+                         bg-[var(--pdp-hw-glow)] blur-[64px] opacity-55"
+              animate={{ x: [0, -36, 0], y: [0, 26, 0] }}
+              transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
             />
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 -left-10 size-56 rounded-full bg-[var(--pdp-hw-glow)] blur-3xl opacity-50"
-              animate={{ x: [0, 50, 0], y: [0, -25, 0] }}
-              transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full
+                         bg-[var(--pdp-hw-glow)] blur-[72px] opacity-45"
+              animate={{ x: [0, 44, 0], y: [0, -22, 0] }}
+              transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
             />
           </>
         )}
 
-        {/* Decorative grid */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.06] z-[1]
-                     [background-image:linear-gradient(var(--pdp-hw-fg)_1px,transparent_1px),linear-gradient(90deg,var(--pdp-hw-fg)_1px,transparent_1px)]
-                     [background-size:28px_28px]
-                     [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"
-        />
-
-        {/* Spotlight */}
+        {/* Specular spotlight (pointer-following) */}
         <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"
+          className="pointer-events-none absolute inset-0 z-10
+                     opacity-0 group-hover:opacity-100
+                     transition-opacity duration-500 ease-out
+                     mix-blend-soft-light"
           style={{ background: spotlight }}
+        />
+
+        {/* Noise/vignette for glass feel */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 rounded-[inherit]
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.28)_100%)]
+                     opacity-70"
         />
 
         {/* HEADER */}
         <div className="relative z-20 min-w-0">
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center justify-between gap-2 mb-3.5">
+            {/* Apple-style capsule badge */}
             <span
               className="inline-flex items-center gap-1.5
-                         text-[10px] font-bold uppercase tracking-widest
-                         px-2.5 py-1 rounded-full backdrop-blur-sm
-                         bg-[var(--pdp-hw-badge-bg)] text-[var(--pdp-hw-badge-fg)]
+                         text-[10px] font-semibold uppercase tracking-[0.14em]
+                         px-3 py-1.5 rounded-full
+                         backdrop-blur-xl
+                         bg-[var(--pdp-hw-badge-bg)]
+                         text-[var(--pdp-hw-badge-fg)]
                          border border-[var(--pdp-hw-badge-border)]
-                         dark:bg-white/10 dark:text-[var(--pdp-hw-fg)] dark:border-white/10"
+                         dark:bg-white/10 dark:text-[var(--pdp-hw-fg)] dark:border-white/15
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_1px_2px_rgba(0,0,0,0.12)]"
             >
               <motion.span
                 aria-hidden="true"
@@ -136,12 +158,12 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
                 animate={
                   reduce
                     ? undefined
-                    : { rotate: [0, 18, -12, 0], scale: [1, 1.2, 1] }
+                    : { rotate: [0, 18, -12, 0], scale: [1, 1.18, 1] }
                 }
                 transition={{
-                  duration: 2.6,
+                  duration: 2.8,
                   repeat: Infinity,
-                  repeatDelay: 1.4,
+                  repeatDelay: 1.6,
                   ease: "easeInOut",
                 }}
               >
@@ -151,24 +173,26 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
             </span>
 
             <span
-              className="hidden sm:inline-flex items-center gap-1
-                         text-[10px] font-semibold uppercase tracking-wider
+              className="hidden sm:inline-flex items-center gap-1.5
+                         text-[11px] font-medium tracking-tight
                          text-[var(--pdp-hw-fg-muted)]"
             >
-              <Clock className="size-3" aria-hidden />
+              <Clock className="size-3.5" aria-hidden />
               {homework.deadlineText}
             </span>
           </div>
 
+          {/* SF Pro–ish tight heading */}
           <h3
-            className="font-heading font-extrabold leading-tight line-clamp-2
+            className="font-heading font-bold leading-[1.08] line-clamp-2
                        text-[22px] sm:text-[26px] lg:text-[30px]
-                       text-[var(--pdp-hw-fg)] tracking-tight"
+                       text-[var(--pdp-hw-fg)]
+                       tracking-[-0.02em]"
           >
             {homework.title}
           </h3>
 
-          <p className="sm:hidden mt-1.5 text-[11px] text-[var(--pdp-hw-fg-muted)] inline-flex items-center gap-1">
+          <p className="sm:hidden mt-2 text-[12px] text-[var(--pdp-hw-fg-muted)] inline-flex items-center gap-1.5">
             <Clock className="size-3" aria-hidden />
             {homework.deadlineText}
           </p>
@@ -176,22 +200,29 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
 
         {/* BODY */}
         <div className="relative z-20 mt-5 sm:mt-6 min-w-0">
-          <div className="flex items-end justify-between gap-3 mb-3">
-            <div className="flex items-baseline gap-2">
+          <div className="flex items-end justify-between gap-3 mb-3.5">
+            <div className="flex items-baseline gap-2.5">
+              {/* Big numeral — Apple Health/Fitness style */}
               <span
                 ref={percentRef}
-                className="tabular-nums font-extrabold leading-none
-                           text-[40px] sm:text-[46px] lg:text-[52px]
-                           text-[var(--pdp-hw-fg)]"
+                className="tabular-nums font-bold leading-none
+                           text-[42px] sm:text-[48px] lg:text-[54px]
+                           text-[var(--pdp-hw-fg)]
+                           tracking-[-0.03em]"
+                style={{
+                  textShadow:
+                    "0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18)",
+                }}
               >
                 0%
               </span>
               <span
                 aria-hidden
-                className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full
-                           text-[10px] font-bold uppercase tracking-wider
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full
+                           text-[10px] font-semibold uppercase tracking-[0.12em]
                            bg-[var(--pdp-hw-accent)]/15 text-[var(--pdp-hw-accent)]
-                           border border-[var(--pdp-hw-accent)]/25"
+                           border border-[var(--pdp-hw-accent)]/30
+                           backdrop-blur-md"
               >
                 <Target className="size-2.5" />
                 {t("homework.progressLabel", { defaultValue: "Прогресс" })}
@@ -199,9 +230,11 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
             </div>
           </div>
 
-          {/* Progress bar */}
+          {/* Progress bar — iOS-style thick capsule with inner glow */}
           <div
-            className="relative w-full h-2.5 sm:h-3 mb-5 rounded-full overflow-hidden bg-[var(--pdp-hw-track)]"
+            className="relative w-full h-3 sm:h-3.5 mb-6 rounded-full overflow-hidden
+                       bg-[var(--pdp-hw-track)]
+                       shadow-[inset_0_1px_2px_rgba(0,0,0,0.25),inset_0_-1px_0_rgba(255,255,255,0.08)]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -209,31 +242,35 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
             aria-label={t("homework.progressAria", { progress })}
           >
             <motion.div
-              className="relative h-full w-full rounded-full overflow-hidden bg-[var(--pdp-hw-accent)]"
+              className="relative h-full w-full rounded-full overflow-hidden
+                         bg-[var(--pdp-hw-accent)]
+                         shadow-[0_0_12px_var(--pdp-hw-accent),inset_0_1px_0_rgba(255,255,255,0.35)]"
               style={{ transformOrigin: "left center" }}
               initial={reduce ? false : { scaleX: 0 }}
               animate={{ scaleX: progress / 100 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.2 }}
+              transition={{ duration: 1.1, ease: EASE, delay: 0.2 }}
             >
               {!reduce && (
                 <motion.span
                   aria-hidden="true"
-                  className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                  className="absolute inset-y-0 w-1/3
+                             bg-gradient-to-r from-transparent via-white/60 to-transparent"
                   initial={{ x: "-120%" }}
                   animate={{ x: "380%" }}
                   transition={{
-                    duration: 1.8,
+                    duration: 2,
                     repeat: Infinity,
-                    repeatDelay: 1.2,
+                    repeatDelay: 1.4,
                     ease: "easeInOut",
                     delay: 1.2,
                   }}
                 />
               )}
-              {/* tiny end cap */}
+              {/* End cap */}
               <span
                 aria-hidden
-                className="absolute right-0 top-1/2 -translate-y-1/2 size-1.5 rounded-full bg-white/80 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
+                className="absolute right-0 top-1/2 -translate-y-1/2 size-2 rounded-full
+                           bg-white/90 shadow-[0_0_10px_rgba(255,255,255,0.8)]"
               />
             </motion.div>
           </div>
@@ -244,10 +281,10 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
               {!reduce && (
                 <motion.span
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-xl bg-[var(--pdp-hw-coin)]"
-                  animate={{ scale: [1, 1.15], opacity: [0.45, 0] }}
+                  className="absolute inset-0 rounded-2xl bg-[var(--pdp-hw-coin)]"
+                  animate={{ scale: [1, 1.12], opacity: [0.4, 0] }}
                   transition={{
-                    duration: 2,
+                    duration: 2.4,
                     repeat: Infinity,
                     ease: "easeOut",
                   }}
@@ -255,22 +292,26 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
               )}
               <motion.button
                 type="button"
-                whileHover={reduce ? undefined : { scale: 1.04 }}
-                whileTap={reduce ? undefined : { scale: 0.96 }}
-                className="relative overflow-hidden inline-flex items-center justify-center gap-1.5 group/btn
-                           px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl
-                           bg-[var(--pdp-hw-coin)] text-[var(--pdp-hw-coin-fg)] font-bold
-                           text-[13px] sm:text-sm
-                           transition-[filter] duration-150
+                whileHover={reduce ? undefined : { scale: 1.03, y: -1 }}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                transition={{ type: "spring", stiffness: 400, damping: 26 }}
+                className="relative overflow-hidden inline-flex items-center justify-center gap-2 group/btn
+                           px-6 py-3 sm:px-7 sm:py-3.5 rounded-2xl
+                           bg-[var(--pdp-hw-coin)] text-[var(--pdp-hw-coin-fg)] font-semibold
+                           text-[13px] sm:text-sm tracking-tight
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.18)]
+                           transition-[filter] duration-200
                            hover:brightness-105 active:brightness-95
                            cursor-pointer
-                           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-hw-accent)]"
+                           focus-visible:outline-2 focus-visible:outline-offset-2
+                           focus-visible:outline-[var(--pdp-hw-accent)]"
               >
+                {/* Glass shine sweep */}
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
                              bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                             -translate-x-full group-hover/btn:translate-x-[320%]
+                             -translate-x-full group-hover/btn:translate-x-[340%]
                              transition-transform duration-700 ease-out
                              z-10"
                 />
@@ -282,11 +323,11 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
               </motion.button>
             </div>
 
-            {/* Little progress hint */}
+            {/* Fraction hint */}
             <span
               aria-hidden
-              className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold
-                         text-[var(--pdp-hw-fg-muted)] tabular-nums"
+              className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium
+                         text-[var(--pdp-hw-fg-muted)] tabular-nums tracking-tight"
             >
               {progress}% / 100%
             </span>

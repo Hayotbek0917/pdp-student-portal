@@ -20,6 +20,8 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import choco from "../../shared/assets/images/asd123.png";
 
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 interface Message {
   id: number;
   sender: "me" | "them";
@@ -131,17 +133,18 @@ const CHATS: Chat[] = [
   },
 ];
 
-// ─── Kichik qismlar ───
 function Shine() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 -left-1/2 z-10 w-1/2 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] motion-reduce:hidden group-hover:translate-x-[320%]"
+      className="pointer-events-none absolute inset-y-0 -left-1/2 z-10 w-1/2 -translate-x-full -skew-x-12
+                 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                 transition-transform duration-[900ms] ease-out
+                 motion-reduce:hidden group-hover:translate-x-[340%]"
     />
   );
 }
 
-// Rasm yuklanmasa, birinchi harf ko'rsatiladi
 function Avatar({
   src,
   name,
@@ -164,7 +167,9 @@ function Avatar({
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      className={`object-cover ring-1 ring-white/20 dark:ring-white/10
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(0,0,0,0.18)]
+                  ${className}`}
     />
   );
 }
@@ -176,7 +181,7 @@ const ChatListSkeleton = () => (
   >
     <div className="space-y-1 p-2">
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="flex items-center gap-3 rounded-xl p-3">
+        <div key={i} className="flex items-center gap-3 rounded-[16px] p-3">
           <Skeleton circle height={48} width={48} />
           <div className="flex-1">
             <Skeleton height={16} width="45%" className="mb-2" />
@@ -206,15 +211,31 @@ function ChatRow({
         type="button"
         onClick={onClick}
         whileTap={{ scale: 0.98 }}
+        transition={SPRING}
         aria-current={active ? "true" : undefined}
-        className="group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-3 text-left transition-colors hover:bg-[var(--settings-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
+        className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[16px]
+                   p-3 text-left transition-colors
+                   hover:bg-[var(--settings-bg)]
+                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
       >
-        <Shine />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+        >
+          <Shine />
+          <span
+            className="absolute inset-0
+                       bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                       opacity-70"
+          />
+        </span>
+
         {active && (
           <motion.span
             layoutId="chat-active-bg"
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className="absolute inset-0 rounded-2xl border border-[#00b533]/20 bg-[#00b533]/10"
+            className="absolute inset-0 rounded-[16px] border border-[#00b533]/20 bg-[#00b533]/10
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
           />
         )}
 
@@ -222,7 +243,7 @@ function ChatRow({
           <Avatar
             src={chat.avatar}
             name={chat.name}
-            className="size-12 rounded-full shadow-sm"
+            className="size-12 rounded-full"
           />
           <AnimatePresence>
             {hasUnread && (
@@ -231,7 +252,10 @@ function ChatRow({
                 animate={{ scale: 1 }}
                 exit={{ scale: 0 }}
                 transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border-2 border-[var(--settings-card)] bg-[#00b533] text-[10px] font-bold tabular-nums text-white"
+                className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full
+                           border-2 border-[var(--settings-card)] bg-[#00b533]
+                           text-[10px] font-bold tabular-nums text-white
+                           shadow-[0_2px_8px_rgba(0,181,51,0.3)]"
               >
                 {chat.unread}
               </motion.span>
@@ -242,7 +266,9 @@ function ChatRow({
         <div className="relative z-20 min-w-0 flex-1">
           <div className="mb-0.5 flex items-baseline justify-between gap-2">
             <h3
-              className={`truncate text-sm ${hasUnread ? "font-extrabold" : "font-semibold"}`}
+              className={`truncate text-sm ${
+                hasUnread ? "font-bold" : "font-semibold"
+              }`}
             >
               {chat.name}
             </h3>
@@ -252,7 +278,9 @@ function ChatRow({
           </div>
           <div className="flex items-center justify-between gap-2">
             <p
-              className={`truncate text-xs ${hasUnread ? "font-medium" : "text-[var(--settings-text-muted)]"}`}
+              className={`truncate text-xs ${
+                hasUnread ? "font-medium" : "text-[var(--settings-text-muted)]"
+              }`}
             >
               {chat.subtitle}
             </p>
@@ -277,17 +305,20 @@ function MessageBubble({ msg, grouped }: { msg: Message; grouped: boolean }) {
       className={`flex ${isMe ? "justify-end" : "justify-start"} ${grouped ? "-mt-1.5" : ""}`}
     >
       <div
-        className={`max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm sm:max-w-[70%] ${
-          isMe
-            ? "rounded-br-md bg-[#00b533] text-white"
-            : "rounded-bl-md border border-[var(--settings-border)] bg-[var(--settings-bg)]"
-        }`}
+        className={`max-w-[85%] rounded-[20px] px-4 py-2.5 sm:max-w-[70%]
+                    ${
+                      isMe
+                        ? "rounded-br-[6px] bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.25)]"
+                        : "rounded-bl-[6px] border border-[var(--settings-border)] bg-[var(--settings-bg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
+                    }`}
       >
         <p className="break-words text-sm leading-relaxed [overflow-wrap:anywhere]">
           {msg.text}
         </p>
         <div
-          className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"}`}
+          className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
+            isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"
+          }`}
         >
           {msg.time}
           {isMe && <CheckCheck className="size-3" />}
@@ -297,7 +328,6 @@ function MessageBubble({ msg, grouped }: { msg: Message; grouped: boolean }) {
   );
 }
 
-// ─── Page ───
 export default function ChatPage() {
   const reduce = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(true);
@@ -372,19 +402,45 @@ export default function ChatPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2 text-[var(--settings-text)] transition-colors duration-300 supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:p-4 md:p-6">
-        <div className="mx-auto flex w-full max-w-[1900px] overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-xl">
-          {/* ─── CHAP: suhbatlar ro'yxati (sokin) ─── */}
+      <div
+        className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2
+                      text-[var(--settings-text)] transition-colors duration-300
+                      supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:p-4 md:p-6"
+      >
+        <div
+          className="mx-auto flex w-full max-w-[1900px] overflow-hidden rounded-[28px]
+                        border border-[var(--settings-border)]
+                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                        bg-[var(--settings-card)]
+                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_40px_-12px_rgba(0,0,0,0.28)]
+                        before:pointer-events-none before:absolute before:inset-0
+                        before:rounded-[inherit]
+                        before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                        relative"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px z-30
+                       bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
+
           <aside
-            className={`min-w-0 flex-col md:w-80 md:shrink-0 md:border-r md:border-[var(--settings-border)] lg:w-96 w-full ${activeChatId ? "hidden md:flex" : "flex"}`}
+            className={`min-w-0 flex-col md:w-80 md:shrink-0
+                        md:border-r md:border-[var(--settings-border)] lg:w-96 w-full
+                        ${activeChatId ? "hidden md:flex" : "flex"}`}
           >
             <div className="px-3 pb-3 pt-4 sm:px-4 sm:pt-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
                   Xabarlar
                 </h1>
                 {totalUnread > 0 && (
-                  <span className="rounded-full bg-[#00b533]/10 px-2.5 py-1 text-[11px] font-bold tabular-nums text-[#00b533]">
+                  <span
+                    className="rounded-full bg-[#00b533]/10 px-2.5 py-1
+                                   text-[11px] font-semibold tabular-nums text-[#00b533]
+                                   ring-1 ring-inset ring-[#00b533]/20
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                  >
                     <NumberFlow value={totalUnread} /> yangi
                   </span>
                 )}
@@ -397,14 +453,22 @@ export default function ChatPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Qidirish..."
                   aria-label="Suhbatlarni qidirish"
-                  className="w-full rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:text-sm"
+                  className="w-full rounded-[14px]
+                             border border-[var(--settings-border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                             bg-[var(--settings-bg)] py-3 pl-10 pr-10 text-base
+                             outline-none transition-all
+                             focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15
+                             sm:text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Tozalash"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] p-1.5
+                               text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                   >
                     <X className="size-4" />
                   </button>
@@ -434,13 +498,15 @@ export default function ChatPage() {
             </div>
           </aside>
 
-          {/* ─── O'NG: suhbat (asosiy karta) ─── */}
           <section
             className={`relative min-w-0 flex-1 flex-col overflow-hidden bg-[var(--settings-bg)]/40 ${
               !activeChatId ? "hidden md:flex" : "flex"
             }`}
           >
-            <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-3xl" />
+            <div
+              className="pointer-events-none absolute -right-20 -top-20 size-64
+                            rounded-full bg-[#00b533]/10 blur-[64px]"
+            />
 
             {!activeChat ? (
               <div className="relative flex flex-1 flex-col items-center justify-center p-8 text-center text-[var(--settings-text-muted)]">
@@ -457,12 +523,15 @@ export default function ChatPage() {
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="flex size-20 items-center justify-center rounded-full border border-[#00b533]/30 bg-[var(--settings-bg)]"
+                    className="flex size-20 items-center justify-center rounded-full
+                               border border-[#00b533]/30 bg-[var(--settings-bg)]
+                               ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                               shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_rgba(0,0,0,0.18)]"
                   >
                     <MessageSquare className="size-9 text-[#00b533]" />
                   </motion.div>
                 </motion.div>
-                <h2 className="mb-1 text-lg font-bold text-[var(--settings-text)]">
+                <h2 className="mb-1 text-lg font-bold tracking-[-0.01em] text-[var(--settings-text)]">
                   Xabarlarni tanlang
                 </h2>
                 <p className="max-w-sm text-sm">
@@ -480,14 +549,19 @@ export default function ChatPage() {
                   transition={{ duration: 0.2 }}
                   className="relative flex min-h-0 flex-1 flex-col"
                 >
-                  <header className="flex items-center justify-between gap-3 border-b border-[var(--settings-border)] px-3 py-3 sm:px-5">
+                  <header
+                    className="flex items-center justify-between gap-3
+                                     border-b border-[var(--settings-border)]
+                                     px-3 py-3 sm:px-5"
+                  >
                     <div className="flex min-w-0 items-center gap-3">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.9 }}
+                        transition={SPRING}
                         onClick={() => setActiveChatId(null)}
                         aria-label="Ro'yxatga qaytish"
-                        className="rounded-xl p-2 hover:bg-[var(--settings-bg)] md:hidden"
+                        className="rounded-[12px] p-2 hover:bg-[var(--settings-bg)] md:hidden"
                       >
                         <ArrowLeft className="size-5" />
                       </motion.button>
@@ -497,11 +571,14 @@ export default function ChatPage() {
                         className="size-11 shrink-0 rounded-full"
                       />
                       <div className="min-w-0">
-                        <h3 className="truncate text-sm font-bold sm:text-base">
+                        <h3 className="truncate text-sm font-bold tracking-[-0.01em] sm:text-base">
                           {activeChat.name}
                         </h3>
                         <p className="flex items-center gap-1.5 text-xs text-[#00b533]">
-                          <span className="size-1.5 animate-pulse rounded-full bg-[#00b533] motion-reduce:animate-none" />
+                          <span
+                            className="size-1.5 animate-pulse rounded-full bg-[#00b533]
+                                           shadow-[0_0_6px_#00b533] motion-reduce:animate-none"
+                          />
                           Online
                         </p>
                       </div>
@@ -509,7 +586,8 @@ export default function ChatPage() {
                     <button
                       type="button"
                       aria-label="Ko'proq"
-                      className="rounded-xl p-2 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
+                      className="rounded-[12px] p-2 text-[var(--settings-text-muted)]
+                                 hover:bg-[var(--settings-bg)]"
                     >
                       <MoreVertical className="size-5" />
                     </button>
@@ -539,10 +617,20 @@ export default function ChatPage() {
                     )}
                   </div>
 
-                  <div className="border-t border-[var(--settings-border)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+                  <div
+                    className="border-t border-[var(--settings-border)] px-3 pt-3
+                                  pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5"
+                  >
                     <form
                       onSubmit={handleSendMessage}
-                      className="group relative flex items-center gap-2 overflow-hidden rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-bg)] p-1.5 transition-all focus-within:border-[#00b533] focus-within:ring-2 focus-within:ring-[#00b533]/20"
+                      className="group relative flex items-center gap-2 overflow-hidden
+                                 rounded-[18px]
+                                 border border-[var(--settings-border)]
+                                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                                 bg-[var(--settings-bg)] p-1.5 transition-all
+                                 focus-within:border-[#00b533]
+                                 focus-within:ring-2 focus-within:ring-[#00b533]/20"
                     >
                       <Shine />
                       <input
@@ -553,15 +641,22 @@ export default function ChatPage() {
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         aria-label="Xabar matni"
-                        className="relative z-20 min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none placeholder:text-[var(--settings-text-muted)] sm:text-sm"
+                        className="relative z-20 min-w-0 flex-1 bg-transparent px-3 py-2
+                                   text-base outline-none placeholder:text-[var(--settings-text-muted)]
+                                   sm:text-sm"
                       />
                       <motion.button
                         type="submit"
                         disabled={!canSend}
                         animate={{ scale: canSend ? 1 : 0.9 }}
                         whileTap={canSend ? { scale: 0.88 } : undefined}
+                        transition={SPRING}
                         aria-label="Yuborish"
-                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#00b533] text-white shadow-md transition-colors hover:bg-[#00992b] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center
+                                   rounded-[12px] bg-[#00b533] text-white
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]
+                                   transition-colors hover:bg-[#00992b]
+                                   disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Send className="size-4" />
                       </motion.button>

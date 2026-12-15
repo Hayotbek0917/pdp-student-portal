@@ -1,3 +1,4 @@
+// DashboardPage.tsx
 import {
   Component,
   lazy,
@@ -67,14 +68,13 @@ const MiniGamesList = lazyWithFallback<{
 
 /* ---------- Скелетоны ---------- */
 
-// База отличается от фона карточки, иначе скелетон почти не виден
 const skeletonTheme = {
   baseColor: "var(--pdp-card-border)",
   highlightColor: "var(--pdp-card-bg)",
 };
 
 const CARD =
-  "min-w-0 rounded-3xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-6";
+  "min-w-0 rounded-3xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-4 sm:p-6";
 
 function Bone({
   h,
@@ -197,7 +197,6 @@ class SectionBoundary extends Component<
     return (
       <button
         type="button"
-        // lazy кэширует неудачный импорт, поэтому нужна перезагрузка
         onClick={() => window.location.reload()}
         className={`${CARD} flex w-full cursor-pointer items-center justify-center gap-2 font-semibold text-[var(--foreground)]`}
       >
@@ -242,7 +241,6 @@ function Reveal({
   );
 }
 
-// Главный блок: вращающаяся рамка + подсветка за курсором
 function HeroFrame({ children }: { children: ReactNode }) {
   const reduce = useReducedMotion();
   const x = useMotionValue(-400);
@@ -354,7 +352,7 @@ export default function DashboardPage() {
 
   return (
     <div className="w-full overflow-x-clip tabular-nums">
-      <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
+      <div className="grid grid-cols-1 items-stretch gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
         {/* LEFT */}
         <div className={`${column} lg:col-span-3 lg:col-start-1 lg:row-span-2`}>
           {student && (
@@ -368,7 +366,7 @@ export default function DashboardPage() {
           {homework && (
             <Reveal
               delay={0.16}
-              className="order-3 h-[330px] max-h-[330px] shrink-0 overflow-hidden lg:order-none"
+              className="order-3 h-[300px] max-h-[300px] shrink-0 overflow-hidden sm:h-[330px] sm:max-h-[330px] lg:order-none"
             >
               <ActiveHomeworkCard homework={homework} />
             </Reveal>
@@ -396,7 +394,7 @@ export default function DashboardPage() {
           {library && (
             <Reveal
               delay={0.24}
-              className="order-6 h-full min-h-0 flex-1 md:col-span-2 lg:order-none"
+              className="order-6 h-full min-h-0 flex-1 md:col-span-2 lg:order-none [&>*]:h-full"
             >
               <SectionBoundary label={retry}>
                 <Suspense fallback={<InlineSkeleton height="100%" />}>
@@ -435,7 +433,7 @@ export default function DashboardPage() {
       </div>
 
       {weeklyActivity && (
-        <Reveal className="mt-4 w-full lg:mt-6">
+        <Reveal className="mt-3 w-full sm:mt-4 lg:mt-6">
           <SectionBoundary label={retry}>
             <Suspense fallback={<InlineSkeleton height="16rem" />}>
               <WeeklyActivityChart data={weeklyActivity} />

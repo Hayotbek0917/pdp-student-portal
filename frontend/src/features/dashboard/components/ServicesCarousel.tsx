@@ -1,15 +1,17 @@
 import {
   ElementType,
   memo,
-  useCallback,
   useEffect,
   useRef,
   useState,
   type MemoExoticComponent,
   type ReactElement,
 } from "react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
-import useEmblaCarousel from "embla-carousel-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Autoplay, Keyboard, Mousewheel } from "swiper/modules";
+import type { Swiper as SwiperType } from "swiper";
+import "swiper/css";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { safeArray } from "../../../shared/utils/safe-array";
@@ -38,21 +40,6 @@ type ServiceWithImage = ServiceItem & { image?: string };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const listVariants: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
-};
-
-const cardVariants: Variants = {
-  hidden: { opacity: 0, y: 28, scale: 0.94 },
-  show: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.6, ease: EASE },
-  },
-};
-
 /* ───────────────────────── Card ───────────────────────── */
 
 function ServiceCard({
@@ -68,152 +55,236 @@ function ServiceCard({
   const hasImage = Boolean(service.image);
   const isLink = Boolean(service.link);
 
-  const dragState = useRef({ x: 0, y: 0, moved: false });
+  const elRef = useRef<HTMLElement | null>(null);
+  const rafRef = useRef<number | null>(null);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    dragState.current = { x: e.clientX, y: e.clientY, moved: false };
+  useEffect(
+    () => () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  // Лёгкий 3D-наклон + прожектор за курсором. Только CSS-переменные, без ререндеров.
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (reduce || e.pointerType !== "mouse") return;
+    const el = elRef.current;
+    if (!el || rafRef.current) return;
+    const { clientX, clientY } = e;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const r = el.getBoundingClientRect();
+      const x = clientX - r.left;
+      const y = clientY - r.top;
+      el.style.setProperty("--mx", `${x}px`);
+      el.style.setProperty("--my", `${y}px`);
+      el.style.setProperty("--ry", `${(x / r.width - 0.5) * 7}deg`);
+      el.style.setProperty("--rx", `${(y / r.height - 0.5) * -7}deg`);
+    });
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    const dx = Math.abs(e.clientX - dragState.current.x);
-    const dy = Math.abs(e.clientY - dragState.current.y);
-    if (dx > 6 || dy > 6) dragState.current.moved = true;
+  const onPointerLeave = () => {
+    const el = elRef.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
   };
 
-  const handleClickCapture = (e: React.MouseEvent) => {
-    if (dragState.current.moved) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-
-  const cardClassName = `relative flex flex-col justify-between overflow-hidden
-    w-[168px] h-[164px] sm:w-[210px] sm:h-[180px] lg:w-[250px] lg:h-[200px]
-    rounded-2xl p-3 sm:p-4 group
-    bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
-    border border-[var(--pdp-card-border)]
-    hover:border-[var(--pdp-card-hover-br)]
-    hover:shadow-[var(--pdp-card-hover-sh)]
-    transition-[border-color,box-shadow] duration-300
-    focus-visible:outline-2 focus-visible:outline-offset-2
+  const outerClass = `group relative block outline-none
+    w-[min(76vw,264px)] h-[196px]
+    sm:w-[250px] sm:h-[212px]
+    lg:w-[290px] lg:h-[236px]
+    rounded-[30px] [perspective:900px]
+    transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]
+    ${reduce ? "" : "hover:-translate-y-1.5 active:scale-[0.985] active:duration-150"}
+    focus-visible:outline-2 focus-visible:outline-offset-4
     focus-visible:outline-[var(--pdp-lib-accent-fg)]
     ${isLink ? "cursor-pointer" : "cursor-default"}`;
 
-  const content = (
-    <>
+  const inner = (
+    <div
+      className={`relative size-full rounded-[30px] p-px overflow-hidden
+        bg-[var(--pdp-card-border)]
+        transition-[transform,box-shadow] duration-300 ease-out
+        [transform-style:preserve-3d]
+        [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]
+        group-hover:shadow-[var(--pdp-card-hover-sh)]`}
+    >
+      {/* вращающаяся светящаяся рамка (крутится только при hover) */}
       {!reduce && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
-        />
+          className="pointer-events-none absolute inset-0 grid place-items-center
+                     opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        >
+          <span
+            className="block size-[230%] shrink-0
+                       bg-[conic-gradient(from_0deg,transparent_0_68%,var(--pdp-lib-accent)_88%,var(--pdp-lib-accent-fg)_100%)]
+                       animate-[spin_4s_linear_infinite]
+                       [animation-play-state:paused] group-hover:[animation-play-state:running]
+                       will-change-transform"
+          />
+        </span>
       )}
 
-      {!reduce && (
-        <motion.span
+      {/* тело карточки */}
+      <div
+        className="relative flex size-full flex-col justify-end overflow-hidden
+                   rounded-[29px] p-4 sm:p-5
+                   bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+      >
+        {/* фон: свечение, прожектор, блик, виньетка */}
+        <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -left-10 size-28 rounded-full blur-2xl
-                     bg-[var(--pdp-lib-accent)] opacity-60"
-          animate={{ x: [0, 40, 10, 0], y: [0, 20, 50, 0] }}
-          transition={{
-            duration: 9 + (index % 3) * 2,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-      )}
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <span
+            className="absolute -top-24 -left-24 size-72 rounded-full opacity-45
+                       bg-[radial-gradient(closest-side,var(--pdp-lib-accent),transparent)]
+                       transition-transform duration-1000 ease-out
+                       group-hover:scale-125 group-hover:translate-x-6 group-hover:translate-y-4"
+          />
+          {!reduce && (
+            <span
+              className="absolute inset-0 opacity-0 transition-opacity duration-500
+                         group-hover:opacity-100
+                         bg-[radial-gradient(220px_circle_at_var(--mx,50%)_var(--my,0%),var(--pdp-shine),transparent_70%)]"
+            />
+          )}
+          {!reduce && (
+            <span
+              className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                         group-hover:translate-x-[380%]
+                         transition-transform duration-[1200ms] ease-out
+                         bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent"
+            />
+          )}
+          <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/25 via-black/5 to-transparent" />
+          <span className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+        </span>
 
-      <div className="relative z-20">
+        {/* водяной знак-иконка */}
         {!hasImage && (
-          <div className="relative mb-2 sm:mb-3 size-9 sm:size-10">
+          <Icon
+            aria-hidden="true"
+            strokeWidth={1.2}
+            className="pointer-events-none absolute -right-5 -top-5
+                       size-28 sm:size-32 lg:size-36 rotate-12
+                       text-[var(--pdp-lib-accent-fg)] opacity-[0.09]
+                       transition-[transform,opacity] duration-700 ease-out
+                       group-hover:rotate-[20deg] group-hover:scale-110 group-hover:opacity-[0.16]"
+          />
+        )}
+
+        {/* иконка-чип или картинка */}
+        {hasImage ? (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-2 sm:right-3 sm:top-3 select-none"
+            animate={reduce ? undefined : { y: [0, -7, 0] }}
+            transition={{
+              duration: 4 + (index % 3) * 0.6,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <img
+              src={service.image}
+              alt={service.title}
+              width={128}
+              height={128}
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
+              draggable={false}
+              className="size-[76px] sm:size-[88px] lg:size-[104px] object-contain
+                         transition-transform duration-500 ease-out
+                         group-hover:scale-110 group-hover:-rotate-6
+                         drop-shadow-[0_12px_20px_rgba(0,0,0,0.28)]"
+            />
+          </motion.div>
+        ) : (
+          <div className="absolute left-4 top-4 sm:left-5 sm:top-5 size-11 sm:size-12">
             {!reduce && (
-              <motion.span
+              <span
                 aria-hidden="true"
-                className="absolute inset-0 rounded-xl bg-[var(--pdp-lib-accent)]"
-                animate={{ scale: [1, 1.55], opacity: [0.28, 0] }}
-                transition={{
-                  duration: 2.4,
-                  repeat: Infinity,
-                  ease: "easeOut",
-                  delay: index * 0.25,
-                }}
+                className="absolute inset-0 rounded-[16px] bg-[var(--pdp-lib-accent)] opacity-0
+                           group-hover:[animation:pdp-ring_1.5s_ease-out_infinite]"
               />
             )}
             <div
-              className="relative grid place-items-center size-full rounded-xl
+              className="relative grid size-full place-items-center rounded-[16px]
                          bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]
-                         transition-transform duration-300 ease-out"
+                         border border-white/10 dark:border-white/15
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_rgba(0,0,0,0.12)]
+                         transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]
+                         group-hover:scale-110 group-hover:-rotate-6"
             >
-              <Icon className="size-4 sm:size-[18px]" aria-hidden="true" />
+              <Icon className="size-5 sm:size-[22px]" aria-hidden="true" />
             </div>
           </div>
         )}
 
-        <h4 className="text-[13px] sm:text-sm lg:text-[15px] font-semibold text-[var(--pdp-lib-fg)] leading-tight line-clamp-2">
-          {service.title}
-        </h4>
-        <p className="text-[11px] sm:text-xs text-[var(--pdp-lib-fg-muted)] mt-1 line-clamp-2 sm:line-clamp-3">
-          {service.description}
-        </p>
-      </div>
-
-      {hasImage ? (
-        <motion.div
+        {/* кнопка-стрелка */}
+        <span
           aria-hidden="true"
-          className="absolute bottom-0 right-0 pointer-events-none select-none z-20"
-          animate={reduce ? undefined : { y: [0, -5, 0] }}
-          transition={{
-            duration: 3.2 + (index % 3) * 0.5,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          <img
-            src={service.image}
-            alt={service.title}
-            width={128}
-            height={128}
-            loading="lazy"
-            decoding="async"
-            fetchPriority="low"
-            draggable={false}
-            className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 object-contain opacity-90
-             transition-transform duration-500 ease-out
-             group-hover:scale-110 group-hover:-rotate-3 group-hover:opacity-100"
-          />
-        </motion.div>
-      ) : (
-        <div
-          className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 grid place-items-center
-                     size-7 sm:size-8 rounded-full overflow-hidden
+          className="absolute right-3.5 bottom-3.5 sm:right-4 sm:bottom-4
+                     grid size-9 sm:size-10 place-items-center rounded-full
                      bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]
-                     transition-colors duration-300 z-20"
-          aria-hidden="true"
+                     border border-white/10 dark:border-white/15
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.10)]
+                     transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]
+                     group-hover:scale-110 group-hover:rotate-45"
         >
-          <ArrowUpRight className="size-4" />
+          <ArrowUpRight className="size-4 sm:size-[18px]" />
+        </span>
+
+        {/* текст */}
+        <div className="relative pr-12 sm:pr-14 transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
+          <h4
+            className="text-[15px] sm:text-base lg:text-[17px] font-semibold leading-[1.15]
+                       tracking-[-0.02em] line-clamp-2 text-[var(--pdp-lib-fg)]"
+          >
+            {service.title}
+          </h4>
+          <p
+            className="mt-1.5 text-[11.5px] sm:text-xs lg:text-[13px] leading-snug tracking-tight
+                       line-clamp-2 text-[var(--pdp-lib-fg-muted)]"
+          >
+            {service.description}
+          </p>
         </div>
-      )}
-    </>
+      </div>
+    </div>
   );
 
   return (
     <motion.div
-      variants={cardVariants}
-      className="snap-start shrink-0 flex-[0_0_auto]"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onClickCapture={handleClickCapture}
+      initial={reduce ? false : { opacity: 0, y: 30, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.7, ease: EASE, delay: 0.08 + index * 0.07 }}
     >
       {isLink ? (
-        <Link to={service.link!} className={cardClassName} draggable={false}>
-          {content}
+        <Link
+          ref={elRef as React.Ref<HTMLAnchorElement>}
+          to={service.link!}
+          draggable={false}
+          className={outerClass}
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
+        >
+          {inner}
         </Link>
       ) : (
-        <div className={cardClassName} tabIndex={0}>
-          {content}
+        <div
+          ref={elRef as React.Ref<HTMLDivElement>}
+          tabIndex={0}
+          className={outerClass}
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
+        >
+          {inner}
         </div>
       )}
     </motion.div>
@@ -230,161 +301,86 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
   const { t } = useTranslation("dashboard");
   const items = safeArray<ServiceWithImage>(services as ServiceWithImage[]);
   const reduce = useReducedMotion() ?? false;
+  const [swiper, setSwiper] = useState<SwiperType | null>(null);
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({
-    align: "start",
-    containScroll: "trimSnaps",
-    dragFree: false,
-    skipSnaps: false,
-    dragThreshold: 8,
-    duration: reduce ? 0 : 22,
-  });
+  // loop включаем только когда карточек достаточно, иначе Swiper «прыгает»
+  const loop = items.length > 5;
 
-  const [edge, setEdge] = useState({ start: true, end: false });
-  const [progress, setProgress] = useState(0);
-  const wheelLock = useRef(false);
-
-  const updateEdges = useCallback(() => {
-    if (!emblaApi) return;
-    setEdge({
-      start: !emblaApi.canScrollPrev(),
-      end: !emblaApi.canScrollNext(),
-    });
-  }, [emblaApi]);
-
-  const updateProgress = useCallback(() => {
-    if (!emblaApi) return;
-    setProgress(emblaApi.scrollProgress());
-  }, [emblaApi]);
-
+  // при изменении числа карточек пересчитываем Swiper
   useEffect(() => {
-    if (!emblaApi) return;
-    updateEdges();
-    updateProgress();
-    emblaApi.on("select", updateEdges);
-    emblaApi.on("scroll", updateProgress);
-    emblaApi.on("reInit", () => {
-      updateEdges();
-      updateProgress();
-    });
-    return () => {
-      emblaApi.off("select", updateEdges);
-      emblaApi.off("scroll", updateProgress);
+    swiper?.update();
+  }, [swiper, items.length]);
+
+  // пауза автоплея, когда вкладка скрыта
+  useEffect(() => {
+    if (!swiper || reduce) return;
+    const onVis = () => {
+      if (document.hidden) swiper.autoplay?.stop();
+      else swiper.autoplay?.start();
     };
-  }, [emblaApi, updateEdges, updateProgress]);
-
-  useEffect(() => {
-    emblaApi?.reInit();
-  }, [emblaApi, items.length]);
-
-  // ─── WHEEL SCROLL ───
-  useEffect(() => {
-    const root = emblaRef.current;
-    if (!root || !emblaApi) return;
-
-    const onWheel = (e: WheelEvent) => {
-      const isHorizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-      const delta = isHorizontal ? e.deltaX : e.deltaY;
-      if (Math.abs(delta) < 1) return;
-
-      const atStart = !emblaApi.canScrollPrev();
-      const atEnd = !emblaApi.canScrollNext();
-
-      // если некуда скроллить по горизонтали — не мешаем странице
-      if ((delta < 0 && atStart) || (delta > 0 && atEnd)) return;
-
-      e.preventDefault();
-
-      if (wheelLock.current) return;
-      wheelLock.current = true;
-
-      if (delta > 0) emblaApi.scrollNext();
-      else emblaApi.scrollPrev();
-
-      window.setTimeout(
-        () => {
-          wheelLock.current = false;
-        },
-        reduce ? 120 : 260,
-      );
-    };
-
-    root.addEventListener("wheel", onWheel, { passive: false });
-    return () => root.removeEventListener("wheel", onWheel);
-  }, [emblaApi, emblaRef, reduce]);
-
-  const scrollByDir = (dir: 1 | -1) => {
-    if (!emblaApi) return;
-    if (dir === 1) emblaApi.scrollNext();
-    else emblaApi.scrollPrev();
-  };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [swiper, reduce]);
 
   if (!items.length) return null;
 
-  const mask = `linear-gradient(to right, ${
-    edge.start ? "#000 0" : "transparent 0, #000 24px"
-  }, ${edge.end ? "#000 100%" : "#000 calc(100% - 32px), transparent 100%"})`;
+  const mask =
+    "linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 36px), transparent 100%)";
 
   return (
     <section className="min-w-0">
-      <div className="flex items-center justify-between mb-3 gap-3">
+      {/* заголовок + навигация */}
+      <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
         <motion.h3
-          initial={reduce ? false : { opacity: 0, x: -14 }}
+          initial={reduce ? false : { opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, ease: EASE }}
-          className="flex items-center gap-2 font-heading font-extrabold text-[var(--pdp-lib-fg)] text-[18px] sm:text-xl"
+          transition={{ duration: 0.6, ease: EASE }}
+          className="flex min-w-0 items-center gap-2.5 font-heading font-bold leading-none
+                     tracking-[-0.02em] text-[var(--pdp-lib-fg)]
+                     text-[18px] sm:text-xl lg:text-[22px]"
         >
           <span
-            className="relative grid place-items-center size-2.5"
+            className="relative grid size-3 shrink-0 place-items-center"
             aria-hidden="true"
           >
             {!reduce && (
               <motion.span
                 className="absolute inset-0 rounded-full bg-[var(--pdp-lib-accent)]"
                 animate={{ scale: [1, 2.4], opacity: [0.5, 0] }}
-                transition={{
-                  duration: 1.8,
-                  repeat: Infinity,
-                  ease: "easeOut",
-                }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
               />
             )}
             <span className="relative size-2 rounded-full bg-[var(--pdp-lib-accent-fg)]" />
           </span>
-          {t("services.title")}
+          <span className="truncate">{t("services.title")}</span>
         </motion.h3>
 
-        <div className="hidden sm:flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {(
             [
-              {
-                dir: -1,
-                Icon: ChevronLeft,
-                disabled: edge.start,
-                label: t("services.prev"),
-              },
-              {
-                dir: 1,
-                Icon: ChevronRight,
-                disabled: edge.end,
-                label: t("services.next"),
-              },
+              { dir: -1, Icon: ChevronLeft, label: t("services.prev") },
+              { dir: 1, Icon: ChevronRight, label: t("services.next") },
             ] as const
-          ).map(({ dir, Icon, disabled, label }) => (
+          ).map(({ dir, Icon, label }) => (
             <motion.button
               key={dir}
               type="button"
               aria-label={label}
-              disabled={disabled}
-              onClick={() => scrollByDir(dir)}
-              className="grid place-items-center size-8 rounded-full
+              onClick={() =>
+                dir === 1 ? swiper?.slideNext() : swiper?.slidePrev()
+              }
+              whileHover={reduce ? undefined : { scale: 1.08 }}
+              whileTap={reduce ? undefined : { scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 420, damping: 24 }}
+              className="grid size-8 place-items-center rounded-full sm:size-9
                          border border-[var(--pdp-card-border)]
                          bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
-                         hover:text-[var(--pdp-lib-accent-fg)]
-                         hover:border-[var(--pdp-card-hover-br)]
-                         disabled:opacity-40 disabled:pointer-events-none
-                         transition-colors
-                         focus-visible:outline-2 focus-visible:outline-[var(--pdp-lib-accent-fg)]"
+                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                         transition-colors duration-300
+                         hover:text-[var(--pdp-lib-accent-fg)] hover:border-[var(--pdp-card-hover-br)]
+                         focus-visible:outline-2 focus-visible:outline-offset-2
+                         focus-visible:outline-[var(--pdp-lib-accent-fg)]"
             >
               <Icon className="size-4" aria-hidden="true" />
             </motion.button>
@@ -392,38 +388,48 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
         </div>
       </div>
 
-      <div
-        ref={emblaRef}
+      {/* лента */}
+      <Swiper
+        modules={[Autoplay, Mousewheel, Keyboard]}
+        onSwiper={setSwiper}
+        slidesPerView="auto"
+        spaceBetween={12}
+        breakpoints={{ 640: { spaceBetween: 16 } }}
+        speed={reduce ? 0 : 750}
+        loop={loop}
+        loopAdditionalSlides={3}
+        rewind={!loop}
+        grabCursor
+        threshold={6}
+        touchStartPreventDefault={false}
+        resistanceRatio={0.6}
+        autoplay={
+          reduce
+            ? false
+            : {
+                delay: 3500,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true,
+              }
+        }
+        mousewheel={{ forceToAxis: true, thresholdDelta: 4, sensitivity: 0.8 }}
+        keyboard={{ enabled: true, onlyInViewport: true }}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
-        className="overflow-hidden pt-2 pb-3 cursor-grab active:cursor-grabbing"
+        className="!overflow-hidden !px-0.5 !pt-3 !pb-4 !-mt-3"
       >
-        <motion.div
-          variants={listVariants}
-          initial={reduce ? false : "hidden"}
-          animate="show"
-          className="flex gap-3 sm:gap-4 touch-pan-y select-none"
-        >
-          {items.map((service, i) => (
-            <ServiceCard
-              key={service.id}
-              service={service}
-              index={i}
-              reduce={reduce}
-            />
-          ))}
-        </motion.div>
-      </div>
+        {items.map((service, i) => (
+          <SwiperSlide key={service.id} className="!h-auto !w-auto">
+            <ServiceCard service={service} index={i} reduce={reduce} />
+          </SwiperSlide>
+        ))}
+      </Swiper>
 
-      <div
-        className="mt-1 h-[3px] w-24 sm:w-32 rounded-full bg-[var(--pdp-card-border)] overflow-hidden"
-        aria-hidden="true"
-      >
-        <motion.div
-          className="h-full w-full origin-left rounded-full bg-[var(--pdp-lib-progress)]"
-          style={{ scaleX: progress }}
-          transition={{ type: "spring", stiffness: 140, damping: 26 }}
-        />
-      </div>
+      <style>{`
+        @keyframes pdp-ring {
+          0%   { transform: scale(1);    opacity: 0.32; }
+          100% { transform: scale(1.6);  opacity: 0; }
+        }
+      `}</style>
     </section>
   );
 }

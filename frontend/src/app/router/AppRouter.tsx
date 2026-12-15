@@ -25,6 +25,7 @@ import PodcastsPage from "../../pages/podcasts/PodcastsPage";
 import VideosPage from "../../pages/videospage/VideosPage";
 import MockPage from "../../pages/mock/MockPage";
 import TrialExam from "../../pages/exam/TrialExam";
+import TypingRace from "../../games/typingrace/TypingRace";
 
 function lazyPage(factory: () => Promise<Record<string, any>>, named: string) {
   return lazy(() =>
@@ -71,6 +72,7 @@ export function AppRouter() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/podcasts" element={<PodcastsPage />} />
           <Route path="/videos" element={<VideosPage />} />
+          <Route path="/typingrace" element={<TypingRace />} />
           <Route path="/mock" element={<MockPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/lessonhistory" element={<LessonHistory />} />

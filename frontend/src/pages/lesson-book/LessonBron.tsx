@@ -7,6 +7,9 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../shared/ui/Button/Button";
 
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 const LessonBronSkeleton = () => (
   <div className="max-w-6xl mx-auto">
     <div className="flex items-center gap-4 mb-6">
@@ -25,7 +28,7 @@ const LessonBronSkeleton = () => (
         highlightColor="var(--border)"
       />
     </div>
-    <div className="bg-[var(--lesson-bron-card)] rounded-2xl p-4 flex items-center gap-4 mb-8 border border-[var(--border)]">
+    <div className="bg-[var(--lesson-bron-card)] rounded-[24px] p-4 flex items-center gap-4 mb-8 border border-[var(--border)]">
       <Skeleton
         circle
         height={48}
@@ -104,7 +107,7 @@ const LessonBronSkeleton = () => (
           ))}
         </div>
       </div>
-      <div className="bg-[var(--lesson-bron-card)] rounded-2xl p-5 border border-[var(--border)] h-fit">
+      <div className="bg-[var(--lesson-bron-card)] rounded-[24px] p-5 border border-[var(--border)] h-fit">
         <Skeleton
           height={28}
           width={180}
@@ -174,30 +177,52 @@ export default function LessonBron() {
             key="content"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
+            transition={{ duration: 0.4, ease: EASE }}
             className="max-w-6xl mx-auto"
           >
             <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              {/* Chap tomon: Orqaga qaytish va Sarlavha */}
               <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
-                <button
+                <motion.button
                   onClick={() => navigate("/dashboard")}
                   aria-label={t("back")}
-                  className="group grid size-10 sm:size-11 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--lesson-bron-card)] text-[var(--lesson-bron-text)] transition-all hover:-translate-x-0.5 hover:border-[#00b533]/40 hover:bg-[#00b533]/10 hover:text-[#00b533] active:scale-95 cursor-pointer"
+                  whileHover={reduce ? undefined : { scale: 1.06, x: -2 }}
+                  whileTap={reduce ? undefined : { scale: 0.94 }}
+                  transition={SPRING}
+                  className="group grid size-10 sm:size-11 shrink-0 place-items-center rounded-[14px]
+                             border border-[var(--border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             bg-[var(--lesson-bron-card)] text-[var(--lesson-bron-text)]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                             transition-colors
+                             hover:border-[#00b533]/40 hover:bg-[#00b533]/10 hover:text-[#00b533]
+                             cursor-pointer"
                 >
-                  <ArrowBigLeft className="size-5 transition-transform group-hover:-translate-x-0.5" />
-                </button>
+                  <ArrowBigLeft className="size-5" />
+                </motion.button>
 
-                <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight sm:text-2xl lg:text-3xl text-[var(--lesson-bron-text)]">
+                <h1
+                  className="min-w-0 flex-1 truncate text-xl font-bold tracking-[-0.02em]
+                               sm:text-2xl lg:text-3xl text-[var(--lesson-bron-text)]"
+                >
                   {t("title")}
                 </h1>
               </div>
 
-              {/* O'ng tomon: faqat History tab */}
               <div className="flex w-full sm:w-auto shrink-0">
-                <div className="flex w-full sm:w-auto bg-[var(--lesson-bron-card)] border border-[var(--border)] rounded-xl p-1.5 shadow-sm">
+                <div
+                  className="flex w-full sm:w-auto bg-[var(--lesson-bron-card)]
+                                border border-[var(--border)]
+                                ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                rounded-[14px] p-1.5
+                                shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]"
+                >
                   <Link to="/lessonhistory">
-                    <button className="flex-1 sm:flex-none rounded-lg px-4 py-2 text-sm font-bold text-[var(--lesson-bron-text-muted)] transition-all hover:text-[var(--lesson-bron-text)] hover:bg-black/[0.03] dark:hover:bg-white/[0.05]">
+                    <button
+                      className="flex-1 sm:flex-none rounded-[10px] px-4 py-2 text-sm font-bold
+                                       text-[var(--lesson-bron-text-muted)] transition-colors
+                                       hover:text-[var(--lesson-bron-text)]
+                                       hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
+                    >
                       {t("History")}
                     </button>
                   </Link>
@@ -205,23 +230,47 @@ export default function LessonBron() {
               </div>
             </div>
 
-            {/* Mentor */}
-            <div className="group relative overflow-hidden bg-[var(--lesson-bron-card)] rounded-2xl p-4 flex items-center gap-4 mb-8 border border-[var(--border)] transition-colors duration-300">
-              {!reduce && (
+            <div
+              className="group relative overflow-hidden bg-[var(--lesson-bron-card)]
+                            rounded-[24px] p-4 flex items-center gap-4 mb-8
+                            border border-[var(--border)]
+                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                            shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                            transition-colors duration-300
+                            before:pointer-events-none before:absolute before:inset-0
+                            before:rounded-[inherit]
+                            before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+              >
+                {!reduce && (
+                  <span
+                    className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                               -translate-x-full group-hover:translate-x-[340%]
+                               transition-transform duration-[900ms] ease-out
+                               bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent"
+                  />
+                )}
                 <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                             -translate-x-full group-hover:translate-x-[320%]
-                             transition-transform duration-[900ms]
-                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                             z-10"
+                  className="absolute inset-0
+                             bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                             opacity-70"
                 />
-              )}
-              <div className="relative z-20 size-12 rounded-full bg-gray-700 overflow-hidden flex items-center justify-center shrink-0">
+              </span>
+              <div
+                className="relative z-20 size-12 rounded-full bg-gray-700 overflow-hidden
+                              flex items-center justify-center shrink-0
+                              ring-1 ring-white/20 dark:ring-white/10
+                              shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(0,0,0,0.18)]"
+              >
                 <User className="size-6 text-gray-400" />
               </div>
               <div className="relative z-20">
-                <h3 className="font-semibold">{t("mentor.name")}</h3>
+                <h3 className="font-semibold tracking-[-0.01em]">
+                  {t("mentor.name")}
+                </h3>
                 <p className="text-sm text-[var(--lesson-bron-text-muted)]">
                   {t("mentor.role")}
                 </p>
@@ -229,25 +278,47 @@ export default function LessonBron() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-              {/* Kalendar */}
               <div className="lg:col-span-2">
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="bg-[var(--lesson-bron-card)] text-[var(--pdp-stat-success)] text-xs font-bold px-3 py-1.5 rounded-lg border border-[var(--pdp-stat-success)]/30">
+                  <span
+                    className="bg-[var(--lesson-bron-card)] text-[var(--pdp-stat-success)]
+                                   text-xs font-semibold uppercase tracking-[0.12em]
+                                   px-3 py-1.5 rounded-full
+                                   border border-[var(--pdp-stat-success)]/30
+                                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.10)]"
+                  >
                     {t("step")}
                   </span>
                 </div>
 
                 <div className="flex justify-between items-center mb-6">
-                  <button className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg transition-colors cursor-pointer">
+                  <motion.button
+                    whileHover={reduce ? undefined : { scale: 1.06 }}
+                    whileTap={reduce ? undefined : { scale: 0.94 }}
+                    transition={SPRING}
+                    className="p-2 rounded-[12px] transition-colors cursor-pointer
+                               hover:bg-black/5 dark:hover:bg-white/5
+                               ring-1 ring-inset ring-transparent hover:ring-white/10"
+                  >
                     <ChevronLeft className="size-5" />
-                  </button>
-                  <h2 className="text-xl font-bold">{t("month")}</h2>
-                  <button className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg transition-colors cursor-pointer">
+                  </motion.button>
+                  <h2 className="text-xl font-bold tracking-[-0.02em]">
+                    {t("month")}
+                  </h2>
+                  <motion.button
+                    whileHover={reduce ? undefined : { scale: 1.06 }}
+                    whileTap={reduce ? undefined : { scale: 0.94 }}
+                    transition={SPRING}
+                    className="p-2 rounded-[12px] transition-colors cursor-pointer
+                               hover:bg-black/5 dark:hover:bg-white/5
+                               ring-1 ring-inset ring-transparent hover:ring-white/10"
+                  >
                     <ChevronRight className="size-5" />
-                  </button>
+                  </motion.button>
                 </div>
 
-                <div className="grid grid-cols-7 text-center text-sm text-[var(--lesson-bron-text-muted)] font-medium mb-2">
+                <div className="grid grid-cols-7 text-center text-sm text-[var(--lesson-bron-text-muted)] font-semibold mb-2 tracking-[-0.01em]">
                   <span>{t("weekdays.mon")}</span>
                   <span>{t("weekdays.tue")}</span>
                   <span>{t("weekdays.wed")}</span>
@@ -269,9 +340,20 @@ export default function LessonBron() {
                         key={day}
                         onClick={() => setSelectedDate(day)}
                         disabled={isPast}
-                        className={`group relative overflow-hidden aspect-square flex items-center justify-center rounded-full text-sm font-semibold transition-all cursor-pointer
-                          ${isPast ? "opacity-30 cursor-not-allowed text-[var(--lesson-bron-text-muted)]" : "hover:bg-black/5 dark:hover:bg-white/10"}
-                          ${isSelected ? "bg-[#00b533] text-white shadow-[0_0_15px_rgba(0,181,51,0.4)]" : "bg-[var(--lesson-bron-card)] border border-transparent"}
+                        className={`group relative overflow-hidden aspect-square
+                          flex items-center justify-center rounded-full text-sm font-semibold
+                          transition-all cursor-pointer
+                          ring-1 ring-inset
+                          ${
+                            isPast
+                              ? "opacity-30 cursor-not-allowed text-[var(--lesson-bron-text-muted)] ring-transparent"
+                              : "hover:bg-black/5 dark:hover:bg-white/10 ring-white/10 dark:ring-white/[0.06]"
+                          }
+                          ${
+                            isSelected
+                              ? "bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,181,51,0.4)]"
+                              : "bg-[var(--lesson-bron-card)] border border-transparent"
+                          }
                           ${day === 24 ? "border-2 border-[#3b82f6]" : ""}
                         `}
                       >
@@ -279,8 +361,8 @@ export default function LessonBron() {
                           <span
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                       -translate-x-full group-hover:translate-x-[320%]
-                                       transition-transform duration-[900ms]
+                                       -translate-x-full group-hover:translate-x-[340%]
+                                       transition-transform duration-[900ms] ease-out
                                        bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
                                        z-10"
                           />
@@ -292,11 +374,16 @@ export default function LessonBron() {
                 </div>
               </div>
 
-              {/* Vaqt tanlash */}
               <div className="flex flex-col h-full">
-                <div className="bg-[var(--lesson-bron-card)] rounded-2xl p-5 border border-[var(--border)] h-full flex flex-col transition-colors duration-300">
+                <div
+                  className="bg-[var(--lesson-bron-card)] rounded-[24px] p-5
+                                border border-[var(--border)]
+                                ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                                h-full flex flex-col transition-colors duration-300"
+                >
                   <div>
-                    <h3 className="text-lg font-bold mb-1">
+                    <h3 className="text-lg font-bold mb-1 tracking-[-0.01em]">
                       {t("dateLabel", { day: selectedDate })}
                     </h3>
                     <p className="text-sm text-[var(--lesson-bron-text-muted)] mb-5">
@@ -325,18 +412,33 @@ export default function LessonBron() {
                                 key={timeStr}
                                 disabled={isBusy}
                                 onClick={() => setSelectedTime(timeStr)}
-                                className={`group relative overflow-hidden flex items-center justify-center py-3 rounded-xl text-sm font-medium transition-colors border cursor-pointer
-                                  ${isBusy ? "bg-red-500/10 text-red-500/50 border-red-500/20 cursor-not-allowed" : ""}
-                                  ${!isBusy && !isSelected ? "border-transparent hover:bg-black/5 dark:hover:bg-white/5 text-[var(--lesson-bron-text)]" : ""}
-                                  ${isSelected ? "border-[#00b533] bg-[#00b533]/10 text-[#00b533]" : ""}
+                                className={`group relative overflow-hidden flex items-center justify-center
+                                  py-3 rounded-[14px] text-sm font-medium
+                                  transition-colors border cursor-pointer
+                                  ring-1 ring-inset
+                                  ${
+                                    isBusy
+                                      ? "bg-red-500/10 text-red-500/50 border-red-500/20 cursor-not-allowed ring-transparent"
+                                      : ""
+                                  }
+                                  ${
+                                    !isBusy && !isSelected
+                                      ? "border-transparent ring-white/10 dark:ring-white/[0.06] hover:bg-black/5 dark:hover:bg-white/5 text-[var(--lesson-bron-text)]"
+                                      : ""
+                                  }
+                                  ${
+                                    isSelected
+                                      ? "border-[#00b533] bg-[#00b533]/10 text-[#00b533] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                                      : ""
+                                  }
                                 `}
                               >
                                 {!isBusy && !reduce && (
                                   <span
                                     aria-hidden="true"
                                     className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                               -translate-x-full group-hover:translate-x-[320%]
-                                               transition-transform duration-[900ms]
+                                               -translate-x-full group-hover:translate-x-[340%]
+                                               transition-transform duration-[900ms] ease-out
                                                bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
                                                z-10"
                                   />
@@ -360,7 +462,8 @@ export default function LessonBron() {
                   <div className="mt-6 pt-4 border-t border-[var(--border)]">
                     <Button
                       onClick={() => alert(t("success"))}
-                      className="w-full py-3"
+                      className="w-full py-3 rounded-[16px]
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
                     >
                       {t("continue")}
                     </Button>
@@ -369,10 +472,17 @@ export default function LessonBron() {
               </div>
             </div>
 
-            {/* Upcoming уроклар рўйхати */}
             <div className="mt-8">
-              <h2 className="text-lg font-bold mb-4">{t("title")}</h2>
-              <div className="bg-[var(--lesson-bron-card)] rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
+              <h2 className="text-lg font-bold mb-4 tracking-[-0.01em]">
+                {t("title")}
+              </h2>
+              <div
+                className="bg-[var(--lesson-bron-card)] rounded-[24px]
+                              border border-[var(--border)]
+                              ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                              shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                              divide-y divide-[var(--border)]"
+              >
                 {[
                   { date: "28", time: "16:00" },
                   { date: "30", time: "10:00" },
@@ -380,20 +490,28 @@ export default function LessonBron() {
                 ].map((lesson, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between p-4 first:rounded-t-2xl last:rounded-b-2xl hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
+                    className="flex items-center justify-between p-4 first:rounded-t-[24px] last:rounded-b-[24px]
+                               hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-full bg-[#00b533]/10 text-[#00b533] flex items-center justify-center font-bold text-sm">
+                      <div
+                        className="size-10 rounded-full bg-[#00b533]/10 text-[#00b533]
+                                      flex items-center justify-center font-bold text-sm
+                                      ring-1 ring-inset ring-[#00b533]/20
+                                      shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                      >
                         {lesson.date}
                       </div>
                       <div>
-                        <p className="font-semibold text-sm">{t("lesson")}</p>
+                        <p className="font-semibold text-sm tracking-[-0.01em]">
+                          {t("lesson")}
+                        </p>
                         <p className="text-xs text-[var(--lesson-bron-text-muted)]">
                           {t("mentor.name")}
                         </p>
                       </div>
                     </div>
-                    <div className="text-sm font-medium text-[var(--lesson-bron-text-muted)]">
+                    <div className="text-sm font-medium text-[var(--lesson-bron-text-muted)] tabular-nums">
                       {lesson.time}
                     </div>
                   </div>

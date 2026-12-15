@@ -17,9 +17,10 @@ import {
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { Button } from "../../shared/ui/Button/Button"; // Yo'lni tekshiring
+import { Button } from "../../shared/ui/Button/Button";
 
-// ─── Namuna ma'lumotlar ───
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 const HOMEWORKS = [
   {
     id: 1,
@@ -27,7 +28,7 @@ const HOMEWORKS = [
     description:
       "JWT authentication va foydalanuvchi rollari (Admin, Student, Teacher)",
     deadline: "15-dekabr, 23:59",
-    status: "pending", // pending | checked
+    status: "pending",
     score: null,
   },
   {
@@ -102,16 +103,21 @@ const TasksSkeleton = () => (
     highlightColor="var(--settings-card)"
   >
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-      <div className="space-y-3 rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-4 sm:p-6">
+      <div
+        className="space-y-3 rounded-[28px] border border-[var(--settings-border)]
+                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                      bg-[var(--settings-card)] p-4 sm:p-6
+                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
+      >
         <Skeleton height={32} width={200} />
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} height={150} borderRadius={16} />
+          <Skeleton key={i} height={150} borderRadius={20} />
         ))}
       </div>
       <div className="space-y-4 p-2">
         <Skeleton height={32} width={240} />
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} height={96} borderRadius={16} />
+          <Skeleton key={i} height={96} borderRadius={20} />
         ))}
       </div>
     </div>
@@ -130,19 +136,24 @@ function Heading({
   const Icon = icon;
   return (
     <div className="flex items-center gap-3">
-      <span className="rounded-xl border border-[var(--settings-border)] bg-[var(--settings-bg)] p-2">
+      <span
+        className="rounded-[14px] border border-[var(--settings-border)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       bg-[var(--settings-bg)] p-2
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
+      >
         <Icon className={`size-5 ${color}`} />
       </span>
-      <h2 className="min-w-0 break-words text-lg font-bold">{children}</h2>
+      <h2 className="min-w-0 break-words text-lg font-bold tracking-[-0.01em]">
+        {children}
+      </h2>
     </div>
   );
 }
 
-// ─── Отдельный компонент карточки: useState вынесен сюда ───
 type Homework = (typeof HOMEWORKS)[number];
 
 function HomeworkCard({ task, index }: { task: Homework; index: number }) {
-  // ✅ Начальное состояние берется из данных, но теперь его можно менять
   const [checked, setChecked] = useState(task.status === "checked");
 
   return (
@@ -157,33 +168,59 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
         delay: index * 0.08,
       }}
       whileHover={{ y: -3 }}
-      className={`relative min-w-0 overflow-hidden rounded-2xl border bg-[var(--settings-bg)]/60 p-4 transition-colors sm:p-5 ${
-        checked
-          ? "border-[#00b533]/30"
-          : "border-[var(--settings-border)] hover:border-[#00b533]/30"
-      }`}
+      className={`group relative min-w-0 overflow-hidden rounded-[20px]
+                  border bg-[var(--settings-bg)]/60 p-4
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                  transition-[border-color,box-shadow,transform] duration-300
+                  sm:p-5
+                  ${
+                    checked
+                      ? "border-[#00b533]/30"
+                      : "border-[var(--settings-border)] hover:border-[#00b533]/30"
+                  }`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        <span
+          className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12
+                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                     transition-transform duration-[900ms] ease-out
+                     group-hover:translate-x-[340%] motion-reduce:hidden"
+        />
+        <span
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
+        />
+      </span>
+
       {checked && (
         <motion.span
           initial={{ scaleY: 0 }}
           animate={{ scaleY: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
           style={{ originY: 0 }}
-          className="absolute inset-y-0 left-0 w-1 bg-[#00b533]"
+          className="absolute inset-y-0 left-0 w-1 bg-[#00b533] z-20
+                     shadow-[0_0_8px_#00b533]"
         />
       )}
 
-      <div className="mb-3 flex items-start gap-3">
-        {/* ✅ Чекбокс: теперь кликабельный всегда (вкл/выкл) */}
+      <div className="relative z-20 mb-3 flex items-start gap-3">
         <motion.button
           type="button"
           onClick={() => setChecked((prev) => !prev)}
           whileTap={{ scale: 0.85 }}
-          className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors cursor-pointer ${
-            checked
-              ? "border-[#00b533] bg-[#00b533] text-white"
-              : "border-[var(--settings-text-muted)]"
-          }`}
+          transition={SPRING}
+          className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-md border-2
+                      transition-colors cursor-pointer
+                      ${
+                        checked
+                          ? "border-[#00b533] bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_2px_8px_rgba(0,181,51,0.3)]"
+                          : "border-[var(--settings-text-muted)]"
+                      }`}
         >
           {checked && (
             <motion.span
@@ -202,9 +239,8 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
         </motion.button>
 
         <div className="min-w-0 flex-1">
-          {/* ✅ Анимация "прочтения" оставлена ТОЛЬКО у заголовка */}
           <div className="relative mb-1 inline-block max-w-full">
-            <h3 className="break-words text-sm font-bold leading-snug sm:text-base">
+            <h3 className="break-words text-sm font-bold leading-snug tracking-[-0.01em] sm:text-base">
               {task.title}
             </h3>
             <motion.span
@@ -212,10 +248,10 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
               animate={{ scaleX: checked ? 1 : 0 }}
               transition={{ duration: 0.45, ease: "easeInOut" }}
               style={{ originX: 0 }}
-              className="pointer-events-none absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current opacity-70"
+              className="pointer-events-none absolute left-0 top-1/2 h-[2px] w-full
+                         -translate-y-1/2 rounded-full bg-current opacity-70"
             />
           </div>
-          {/* Описание без линии */}
           <p className="break-words text-xs leading-relaxed text-[var(--settings-text-muted)] sm:text-sm">
             {task.description}
           </p>
@@ -223,11 +259,17 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
       </div>
 
       {task.file && (
-        <div className="mb-4 ml-8">
+        <div className="relative z-20 mb-4 ml-8">
           <motion.button
             type="button"
             whileTap={{ scale: 0.97 }}
-            className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1.5 text-xs font-medium transition-colors hover:border-[#00b533]/50"
+            transition={SPRING}
+            className="inline-flex max-w-full items-center gap-2 rounded-[12px]
+                       border border-[var(--settings-border)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       bg-[var(--settings-card)] px-3 py-1.5 text-xs font-medium
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                       transition-colors hover:border-[#00b533]/50"
           >
             <FileText className="size-4 shrink-0 text-red-500" />
             <span className="shrink-0 text-[var(--settings-text-muted)]"></span>
@@ -248,15 +290,17 @@ export default function TasksPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
+      <div
+        className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)]
+                      transition-colors duration-300 sm:p-8"
+      >
         <div className="mx-auto max-w-7xl">
-          {/* Sarlavha */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-8 border-b border-white/20 pb-4"
           >
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
               Vazifalar
             </h1>
           </motion.div>
@@ -279,12 +323,24 @@ export default function TasksPage() {
                 animate="show"
                 className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"
               >
-                {/* ─── CHAP: UYGA VAZIFALAR (asosiy blok) ─── */}
                 <motion.section
                   variants={rise}
-                  className="relative min-w-0 overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-lg"
+                  className="relative min-w-0 overflow-hidden rounded-[28px]
+                             border border-[var(--settings-border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             bg-[var(--settings-card)]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                             before:pointer-events-none before:absolute before:inset-0
+                             before:rounded-[inherit]
+                             before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                             after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                             after:h-px after:bg-gradient-to-r after:from-transparent
+                             after:via-white/25 after:to-transparent"
                 >
-                  <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-3xl" />
+                  <div
+                    className="pointer-events-none absolute -right-20 -top-20 size-64
+                                  rounded-full bg-[#00b533]/10 blur-[64px]"
+                  />
                   <div className="relative border-b border-[var(--settings-border)] p-5 sm:p-6">
                     <Heading icon={ClipboardList} color="text-[#00b533]">
                       Uyga vazifalar
@@ -298,10 +354,20 @@ export default function TasksPage() {
                   </div>
                 </motion.section>
 
-                {/* ─── O'NG: LEETCODE VA KEP.UZ (sokinroq) ─── */}
                 <motion.section
                   variants={rise}
-                  className="min-w-0 rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-lg"
+                  className="min-w-0 rounded-[28px]
+                             border border-[var(--settings-border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             bg-[var(--settings-card)]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                             before:pointer-events-none before:absolute before:inset-0
+                             before:rounded-[inherit]
+                             before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                             after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                             after:h-px after:bg-gradient-to-r after:from-transparent
+                             after:via-white/25 after:to-transparent
+                             relative overflow-hidden"
                 >
                   <div className="border-b border-[var(--settings-border)] p-5 sm:p-6">
                     <Heading icon={Code2} color="text-blue-500">
@@ -319,13 +385,20 @@ export default function TasksPage() {
                         transition={{ delay: index * 0.08 }}
                         className="group p-5 transition-colors hover:bg-[var(--settings-bg)]/50 sm:p-6"
                       >
-                        <h3 className="mb-2 break-words text-sm font-bold sm:text-base">
+                        <h3 className="mb-2 break-words text-sm font-bold tracking-[-0.01em] sm:text-base">
                           {task.title}
                         </h3>
                         <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--settings-text-muted)]"></p>
 
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-2 text-xs font-medium text-[var(--settings-text-muted)]">
+                          <div
+                            className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px]
+                                          border border-[var(--settings-border)]
+                                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                          bg-[var(--settings-bg)] px-3 py-2
+                                          text-xs font-medium text-[var(--settings-text-muted)]
+                                          shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                          >
                             <Paperclip className="size-4 shrink-0" />
                             <span className="truncate">{task.link}</span>
                             <ExternalLink className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -333,6 +406,7 @@ export default function TasksPage() {
 
                           <motion.div
                             whileTap={{ scale: 0.96 }}
+                            transition={SPRING}
                             className="shrink-0"
                           ></motion.div>
                         </div>

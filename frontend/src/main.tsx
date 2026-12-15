@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./app/App";
 import "./app/styles/index.css";
+import "./games/typingrace/Typing-style.css";
 import { useThemeStore } from "./shared/store/theme/useThemeStore";
 import "./shared/config/i18n/i18n";
 import { BrowserRouter } from "react-router-dom";

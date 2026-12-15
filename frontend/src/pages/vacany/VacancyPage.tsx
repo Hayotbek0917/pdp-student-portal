@@ -17,7 +17,8 @@ import {
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
-// ─── Mock data (real API'ga almashtirish uchun pastdagi izohga qarang) ───
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 const PAGE_SIZE = 5;
 
 interface Vacancy {
@@ -115,7 +116,6 @@ const MOCK_VACANCIES: Vacancy[] = [
   },
 ];
 
-// ─── Variants ───
 const listVariants: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
@@ -129,13 +129,15 @@ const itemVariants: Variants = {
   },
 };
 
-// ─── Skeleton ───
 const ListSkeleton = () => (
   <div className="space-y-3">
     {Array.from({ length: PAGE_SIZE }).map((_, i) => (
       <div
         key={i}
-        className="rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5"
+        className="rounded-[20px] border border-[var(--settings-border)]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   bg-[var(--settings-card)] p-5
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]"
       >
         <Skeleton
           height={20}
@@ -162,7 +164,6 @@ const ListSkeleton = () => (
   </div>
 );
 
-// ─── Vacancy card ───
 function VacancyCard({ v }: { v: Vacancy }) {
   return (
     <motion.li
@@ -170,16 +171,51 @@ function VacancyCard({ v }: { v: Vacancy }) {
       layout
       whileHover={{ y: -3 }}
       transition={{ type: "spring", stiffness: 300, damping: 26 }}
-      className="group relative overflow-hidden rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5 transition-colors hover:border-[#00b533]/40 hover:shadow-lg"
+      className="group relative overflow-hidden rounded-[20px]
+                 border border-[var(--settings-border)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 bg-[var(--settings-card)] p-5
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                 transition-[border-color,box-shadow,transform] duration-300
+                 hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]
+                 before:pointer-events-none before:absolute before:inset-0
+                 before:rounded-[inherit]
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                 after:pointer-events-none after:absolute after:inset-x-4 after:top-0
+                 after:h-px after:bg-gradient-to-r after:from-transparent
+                 after:via-white/25 after:to-transparent"
     >
-      <div className="flex items-start justify-between gap-4">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        <span
+          className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                     transition-transform duration-[900ms] ease-out
+                     group-hover:translate-x-[340%] motion-reduce:hidden"
+        />
+        <span
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
+        />
+      </span>
+
+      <div className="relative z-20 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-2 flex items-center gap-2">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#00b533]/10 text-[#00b533]">
+            <span
+              className="inline-flex size-9 shrink-0 items-center justify-center
+                             rounded-[12px] bg-[#00b533]/10 text-[#00b533]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+            >
               <Briefcase className="size-4" />
             </span>
             <h3
-              className="line-clamp-2 text-base font-bold text-[var(--settings-text)] sm:text-lg"
+              className="line-clamp-2 text-base font-bold tracking-[-0.01em]
+                         text-[var(--settings-text)] sm:text-lg"
               title={v.title}
             >
               {v.title}
@@ -205,28 +241,35 @@ function VacancyCard({ v }: { v: Vacancy }) {
         </div>
 
         {v.link && (
-          <a
+          <motion.a
             href={v.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-2 text-xs font-bold text-[var(--settings-text)] transition-colors hover:border-[#00b533] hover:text-[#00b533] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.97 }}
+            transition={SPRING}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[14px]
+                       border border-[var(--settings-border)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       bg-[var(--settings-bg)] px-3 py-2
+                       text-xs font-bold text-[var(--settings-text)]
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                       transition-colors hover:border-[#00b533] hover:text-[#00b533]
+                       focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
             aria-label={`${v.title} — hh.ru'da ochish`}
           >
             Ochish
             <ExternalLink className="size-3.5" />
-          </a>
+          </motion.a>
         )}
       </div>
     </motion.li>
   );
 }
 
-// ─── Page ───
 export default function VacancyPage() {
-
-
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
-  const [page, setPage] = useState(0); // 0 = hali yuklanmagan
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -235,7 +278,6 @@ export default function VacancyPage() {
 
   const totalPages = Math.ceil(MOCK_VACANCIES.length / PAGE_SIZE);
 
-  // ─── Mock "fetch" (keyin real API bilan almashtiring) ───
   const fetchPage = useCallback(
     (pageToLoad: number) => {
       if (isFetchingRef.current) return;
@@ -243,7 +285,6 @@ export default function VacancyPage() {
       setLoading(true);
       setError(null);
 
-      // Imitation: real fetch() o'rniga setTimeout
       const timer = setTimeout(() => {
         try {
           const start = (pageToLoad - 1) * PAGE_SIZE;
@@ -251,7 +292,6 @@ export default function VacancyPage() {
           const results = MOCK_VACANCIES.slice(start, end);
 
           setVacancies((prev) => {
-            // himoya: dublikatlarni olib tashlash (strict mode double-invoke)
             const seen = new Set(prev.map((v) => v.id));
             const fresh = results.filter((v) => !seen.has(v.id));
             return [...prev, ...fresh];
@@ -272,13 +312,11 @@ export default function VacancyPage() {
     [totalPages],
   );
 
-  // Birinchi sahifa
   useEffect(() => {
     if (page === 0) fetchPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // IntersectionObserver — pastdagi sentinel ko'ringanda keyingi sahifani yuklash
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
@@ -303,34 +341,44 @@ export default function VacancyPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
+      <div
+        className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)]
+                      transition-colors duration-300 sm:p-8"
+      >
         <div className="mx-auto w-full max-w-3xl">
-          {/* ── Header ── */}
           <motion.header
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 24 }}
             className="mb-8"
           >
-            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--settings-text-muted)]">
+            <p
+              className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]
+                          text-[var(--settings-text-muted)]"
+            >
               Ish o'rinlari
             </p>
             <div className="flex items-end justify-between gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
                 Vakansiyalar
               </h1>
               {totalPages > 1 && (
-                <span className="shrink-0 rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1 text-xs font-bold text-[var(--settings-text-muted)] tabular-nums">
+                <span
+                  className="shrink-0 rounded-full
+                                 border border-[var(--settings-border)]
+                                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                 bg-[var(--settings-card)] px-3 py-1
+                                 text-xs font-semibold text-[var(--settings-text-muted)] tabular-nums
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
+                >
                   {Math.max(1, page)} / {totalPages}
                 </span>
               )}
             </div>
           </motion.header>
 
-          {/* ── Birinchi yuklash ── */}
           {showFirstLoader && <ListSkeleton />}
 
-          {/* ── Xatolik ── */}
           <AnimatePresence>
             {error && (
               <motion.div
@@ -338,7 +386,10 @@ export default function VacancyPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mb-4 flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 text-sm"
+                className="mb-4 flex items-start gap-3 rounded-[20px]
+                           border border-red-500/30 bg-red-500/5 p-4 text-sm
+                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
                 role="alert"
               >
                 <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-500" />
@@ -350,19 +401,27 @@ export default function VacancyPage() {
                     {error}
                   </p>
                 </div>
-                <button
+                <motion.button
                   type="button"
                   onClick={() => fetchPage(Math.max(1, page))}
-                  className="shrink-0 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1.5 text-xs font-bold transition-colors hover:border-[#00b533] hover:text-[#00b533]"
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING}
+                  className="shrink-0 rounded-[12px]
+                             border border-[var(--settings-border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             bg-[var(--settings-card)] px-3 py-1.5
+                             text-xs font-bold
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                             transition-colors hover:border-[#00b533] hover:text-[#00b533]"
                 >
                   <RefreshCw className="mr-1 inline size-3.5" />
                   Qayta
-                </button>
+                </motion.button>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* ── Ro'yxat ── */}
           {vacancies.length > 0 && (
             <motion.ul
               variants={listVariants}
@@ -376,10 +435,8 @@ export default function VacancyPage() {
             </motion.ul>
           )}
 
-          {/* ── Sentinel (infinite scroll) ── */}
           <div ref={sentinelRef} style={{ height: 1 }} aria-hidden />
 
-          {/* ── Pastki holatlar ── */}
           <div className="mt-6 text-center">
             {loading && vacancies.length > 0 && (
               <motion.p
@@ -399,11 +456,24 @@ export default function VacancyPage() {
             )}
 
             {!hasMore && vacancies.length === 0 && !loading && !error && (
-              <div className="mx-auto flex max-w-sm flex-col items-center rounded-3xl border border-dashed border-[var(--settings-border)] bg-[var(--settings-card)] px-6 py-12">
-                <span className="mb-3 inline-flex size-14 items-center justify-center rounded-2xl bg-[var(--settings-bg)] text-[var(--settings-text-muted)]">
+              <div
+                className="mx-auto flex max-w-sm flex-col items-center
+                              rounded-[28px] border border-dashed border-[var(--settings-border)]
+                              ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                              bg-[var(--settings-card)] px-6 py-12
+                              shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+              >
+                <span
+                  className="mb-3 inline-flex size-14 items-center justify-center
+                                 rounded-[16px] bg-[var(--settings-bg)] text-[var(--settings-text-muted)]
+                                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                >
                   <Inbox className="size-7" />
                 </span>
-                <p className="font-bold">Vakansiyalar topilmadi</p>
+                <p className="font-bold tracking-[-0.01em]">
+                  Vakansiyalar topilmadi
+                </p>
                 <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
                   Hozircha faol vakansiyalar yo'q. Keyinroq qayta urinib
                   ko'ring.

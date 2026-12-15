@@ -23,7 +23,6 @@ import { Button } from "../../shared/ui/Button/Button";
 // ─── Namuna ma'lumotlar ───
 const USER_INFO = {
   role: "Frontend Developer (React / JavaScript)",
-  level: "Junior → Middle",
   course: "Frontend N32",
   progress: 42,
   totalProgress: 140,
@@ -34,14 +33,23 @@ const STATS = {
   middle: { learned: 12, total: 65 },
   senior: { learned: 2, total: 30 },
 };
-
-const QUESTIONS = [
+type Question = {
+  id: number;
+  title: string;
+  level: string;
+  stat?: string;
+  shortAnswer: string;
+  codeExample: string | null;
+  tip: string;
+  isLearned: boolean;
+};
+const QUESTIONS: Question[] = [
   {
     id: 1,
     title:
       "1. React-da Virtual DOM nima, u qanday ishlaydi va haqiqiy DOM-dan farqi nimada?",
     level: "Middle · React",
-    stat: "Suhbatlarda uchrashi: 88% 🔥",
+
     shortAnswer:
       "Virtual DOM — haqiqiy DOM-ning xotiradagi (in-memory) yengil JavaScript nusxasi (copy). React har safar state o'zgarganda Virtual DOM-ni yangilaydi va eski Virtual DOM bilan solishtiradi (Diffing algoritmi).",
     codeExample:
@@ -54,7 +62,7 @@ const QUESTIONS = [
     title:
       "2. Closure (Yopiq muhit) nima va JavaScript-da qachon qo'llaniladi?",
     level: "Junior / Middle · JavaScript Core",
-    stat: "Suhbatlarda uchrashi: 85% 🔥",
+
     shortAnswer:
       "Closure — funksiya o'zining tashqi muhitidagi o'zgaruvchilarga murojaat qila olishidir. U funksiya yaratilgan paytda hosil bo'ladi va funksiya tugagandan keyin ham saqlanib qoladi.",
     codeExample:
@@ -67,7 +75,7 @@ const QUESTIONS = [
     title:
       "3. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
     level: "Middle / Senior · React",
-    stat: "Suhbatlarda uchrashi: 74%",
+
     shortAnswer:
       "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
     codeExample: null,
@@ -223,12 +231,6 @@ export default function TrialExam() {
                   <h2 className="text-xl sm:text-2xl font-bold mb-2 break-words">
                     {USER_INFO.role}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-[var(--settings-text-muted)] tabular-nums">
-                    <span className="px-2 py-1 rounded bg-[var(--settings-card)]">
-                      {USER_INFO.level}
-                    </span>
-                    <span>O'quv kursi: {USER_INFO.course}</span>
-                  </div>
                 </motion.section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -277,9 +279,11 @@ export default function TrialExam() {
                                   <span className="text-[11px] font-semibold text-[var(--settings-text-muted)]">
                                     {q.level}
                                   </span>
-                                  <span className="text-[11px] font-bold text-orange-500 tabular-nums">
-                                    {q.stat}
-                                  </span>
+                                  {q.stat && (
+                                    <span className="text-[11px] font-bold text-orange-500 tabular-nums">
+                                      {q.stat}
+                                    </span>
+                                  )}
                                   {isLearned && (
                                     <CheckCircle2 className="size-3.5 text-[#00b533]" />
                                   )}
@@ -333,16 +337,6 @@ export default function TrialExam() {
                                         </pre>
                                       </div>
                                     )}
-
-                                    <div className="border-l-2 border-yellow-500 pl-3">
-                                      <h4 className="text-xs font-bold mb-1 flex items-center gap-1.5">
-                                        <Sparkles className="size-3.5 text-yellow-500" />
-                                        Suhbat uchun tavsiya (Pro Tip):
-                                      </h4>
-                                      <p className="text-xs text-[var(--settings-text-muted)] leading-relaxed">
-                                        {q.tip}
-                                      </p>
-                                    </div>
 
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                       <motion.div

@@ -11,7 +11,6 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import ItemDetailModal from "./ItemDetailModal";
 
-// Rasmlar (o'zgartirilmagan)
 import hoodieImg from "../../shared/assets/images/huddie.png";
 import headcap from "../../shared/assets/images/headcap.png";
 import airpods from "../../shared/assets/images/airpods.png";
@@ -22,6 +21,8 @@ import short from "../../shared/assets/images/short.png";
 import mouse from "../../shared/assets/images/mouse.png";
 import watch from "../../shared/assets/images/watch.png";
 import termiz from "../../shared/assets/images/termiz.png";
+
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 const CATEGORIES = ["Barchasi", "Kiyimlar", "Aksessuarlar", "Texnika"];
 
@@ -106,7 +107,6 @@ const PRODUCTS: Product[] = [
   },
 ];
 
-// ─── Variants ───
 const gridVariants: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
@@ -122,13 +122,16 @@ const cardVariants: Variants = {
   exit: { opacity: 0, y: -8, transition: { duration: 0.15 } },
 };
 
-// ─── Skeleton ───
 const ShopSkeleton = () => (
   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
     {Array.from({ length: 6 }).map((_, i) => (
       <div
         key={i}
-        className="flex flex-col rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-4"
+        className="flex flex-col rounded-[24px]
+                   border border-[var(--settings-border)]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   bg-[var(--settings-card)] p-4
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
       >
         <Skeleton
           height={220}
@@ -153,7 +156,7 @@ const ShopSkeleton = () => (
         />
         <Skeleton
           height={44}
-          borderRadius={12}
+          borderRadius={14}
           baseColor="var(--settings-border)"
           highlightColor="var(--settings-card)"
         />
@@ -162,7 +165,6 @@ const ShopSkeleton = () => (
   </div>
 );
 
-// ─── Product card ───
 function ProductCard({
   product,
   onClick,
@@ -184,65 +186,112 @@ function ProductCard({
       tabIndex={0}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onClick()}
       aria-label={`${product.title}, ${product.price} tanga`}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors duration-300 hover:border-[#00b533]/40 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#00b533]/30 dark:border-white/5 dark:bg-[#1A2235]"
+      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[24px]
+                 border border-gray-100 bg-white p-4
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 transition-[border-color,box-shadow,transform] duration-300
+                 hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]
+                 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#00b533]/30
+                 dark:border-white/5 dark:bg-[#1A2235]
+                 before:pointer-events-none before:absolute before:inset-0
+                 before:rounded-[inherit]
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                 after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                 after:h-px after:bg-gradient-to-r after:from-transparent
+                 after:via-white/25 after:to-transparent"
     >
-      {/* Shine hover */}
-      {!reduce && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        {!reduce && (
+          <span
+            className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                       bg-gradient-to-r from-transparent via-white/25 dark:via-white/10 to-transparent
+                       transition-transform duration-[900ms] ease-out
+                       group-hover:translate-x-[340%]"
+          />
+        )}
         <span
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 -left-1/2 z-20 w-1/2 -skew-x-12 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-[900ms] group-hover:translate-x-[320%] dark:via-white/10"
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
         />
-      )}
+      </span>
 
-      {/* Muqova */}
-      <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-xl bg-gray-50 dark:bg-black/20 flex items-center justify-center">
+      <div
+        className="relative z-20 mb-4 aspect-[4/3] overflow-hidden rounded-[16px]
+                      bg-gray-50 dark:bg-black/20 flex items-center justify-center
+                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+      >
         <img
           src={product.image}
           alt={product.title}
-          className="h-full w-full object-contain p-4 mix-blend-multiply transition-transform duration-500 group-hover:scale-105 dark:mix-blend-normal"
+          className="h-full w-full object-contain p-4 mix-blend-multiply
+                     transition-transform duration-500 group-hover:scale-105
+                     dark:mix-blend-normal"
           loading="lazy"
         />
-        {/* Kategoriya badge */}
-        <span className="absolute left-2 top-2 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-600 backdrop-blur-sm dark:bg-black/50 dark:text-gray-300">
+        <span
+          className="absolute left-2 top-2 rounded-full
+                         bg-white/80 px-2.5 py-1
+                         text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-600
+                         backdrop-blur-xl
+                         ring-1 ring-inset ring-white/20
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,0,0,0.10)]
+                         dark:bg-black/50 dark:text-gray-300"
+        >
           {product.category}
         </span>
       </div>
 
-      {/* Ma'lumotlar */}
-      <div className="flex flex-1 flex-col">
+      <div className="relative z-20 flex flex-1 flex-col">
         <h3
-          className="line-clamp-2 text-base font-bold leading-snug text-gray-900 transition-colors group-hover:text-[#00b533] dark:text-white"
+          className="line-clamp-2 text-base font-bold leading-[1.15] tracking-[-0.01em]
+                     text-gray-900 transition-colors group-hover:text-[#00b533]
+                     dark:text-white"
           title={product.title}
         >
           {product.title}
         </h3>
 
-        {/* Narx + CTA */}
         <div className="mt-4 flex items-stretch gap-2">
-          <div className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#00b533] px-3 py-2.5 font-extrabold text-white tabular-nums">
+          <div
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-[14px]
+                          bg-[#00b533] px-3 py-2.5 font-bold text-white tabular-nums
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]"
+          >
             <Coins className="size-4" />
             <span className="text-sm sm:text-base">
               {product.price.toLocaleString()}
             </span>
           </div>
-          <button
+          <motion.button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onClick();
             }}
-            className="inline-flex items-center justify-center rounded-xl border border-[#00b533] bg-[#00b533]/10 px-3 py-2.5 text-sm font-bold text-[#00b533] transition-colors hover:bg-[#00b533] hover:text-white"
+            whileHover={reduce ? undefined : { scale: 1.05 }}
+            whileTap={reduce ? undefined : { scale: 0.95 }}
+            transition={SPRING}
+            className="inline-flex items-center justify-center rounded-[14px]
+                       border border-[#00b533] bg-[#00b533]/10 px-3 py-2.5
+                       text-sm font-bold text-[#00b533]
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                       transition-colors hover:bg-[#00b533] hover:text-white"
             aria-label={`${product.title} — sotib olish`}
           >
             <ShoppingBag className="size-4" />
-          </button>
+          </motion.button>
         </div>
       </div>
     </motion.article>
   );
 }
 
-// ─── Sahifa ───
 export default function ShopPage() {
   const reduce = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(true);
@@ -271,20 +320,25 @@ export default function ShopPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#f8fafc] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8 dark:bg-[#0B0F19]">
+      <div
+        className="min-h-screen bg-[#f8fafc] p-4 text-[var(--settings-text)]
+                      transition-colors duration-300 sm:p-8 dark:bg-[#0B0F19]"
+      >
         <div className="mx-auto max-w-7xl">
-          {/* ── Header ── */}
           <motion.header
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 24 }}
             className="mb-8"
           >
-            <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+            <div
+              className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em]
+                            text-gray-500 dark:text-gray-400"
+            >
               <Sparkles className="size-3.5 text-[#00b533]" />
               Sovg'alar do'koni
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#0e1316] sm:text-4xl dark:text-white">
+            <h1 className="text-3xl font-bold tracking-[-0.02em] text-[#0e1316] sm:text-4xl dark:text-white">
               PDP Do'koni
             </h1>
             <p className="mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">
@@ -293,18 +347,21 @@ export default function ShopPage() {
             </p>
           </motion.header>
 
-          {/* ── Toolbar: категории + поиск ── */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05, duration: 0.35 }}
             className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
           >
-            {/* Tabs со скользящим индикатором */}
             <div
               role="tablist"
               aria-label="Kategoriyalar"
-              className="relative flex w-full items-center gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1 shadow-sm [scrollbar-width:none] dark:border-white/10 dark:bg-[#1A2235] lg:w-auto"
+              className="relative flex w-full items-center gap-1 overflow-x-auto rounded-[16px]
+                         border border-gray-200 bg-white p-1
+                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                         [scrollbar-width:none] lg:w-auto
+                         dark:border-white/10 dark:bg-[#1A2235]"
             >
               {CATEGORIES.map((cat) => {
                 const active = activeCategory === cat;
@@ -314,7 +371,9 @@ export default function ShopPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveCategory(cat)}
-                    className="relative z-10 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
+                    className="relative z-10 whitespace-nowrap rounded-[12px] px-4 py-2
+                               text-sm font-semibold transition-colors
+                               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
                     style={{
                       color: active ? "#fff" : undefined,
                     }}
@@ -322,7 +381,8 @@ export default function ShopPage() {
                     {active && (
                       <motion.span
                         layoutId="shop-tab-pill"
-                        className="absolute inset-0 -z-10 rounded-xl bg-[#00b533] shadow-md"
+                        className="absolute inset-0 -z-10 rounded-[12px] bg-[#00b533]
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,181,51,0.3)]"
                         transition={{
                           type: "spring",
                           stiffness: 380,
@@ -344,7 +404,6 @@ export default function ShopPage() {
               })}
             </div>
 
-            {/* Поиск */}
             <div className="relative w-full shrink-0 lg:w-72">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
               <input
@@ -354,7 +413,14 @@ export default function ShopPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Mahsulot qidirish"
-                className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-900 outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 dark:border-white/10 dark:bg-[#1A2235] dark:text-white"
+                className="w-full rounded-[14px]
+                           border border-gray-200 bg-white
+                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                           py-2.5 pl-10 pr-10 text-sm text-gray-900
+                           outline-none transition-all
+                           focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15
+                           dark:border-white/10 dark:bg-[#1A2235] dark:text-white"
               />
               {searchQuery && (
                 <button
@@ -364,7 +430,10 @@ export default function ShopPage() {
                     inputRef.current?.focus();
                   }}
                   aria-label="Qidiruvni tozalash"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1
+                             text-gray-400 transition-colors
+                             hover:bg-gray-100 hover:text-gray-700
+                             dark:hover:bg-white/10 dark:hover:text-white"
                 >
                   <X className="size-4" />
                 </button>
@@ -372,7 +441,6 @@ export default function ShopPage() {
             </div>
           </motion.div>
 
-          {/* ── Mahsulotlar ── */}
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div
@@ -390,28 +458,45 @@ export default function ShopPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mx-auto flex max-w-md flex-col items-center rounded-3xl border border-dashed border-gray-200 bg-white/60 px-6 py-16 text-center dark:border-white/10 dark:bg-white/5"
+                className="mx-auto flex max-w-md flex-col items-center rounded-[28px]
+                           border border-dashed border-gray-200
+                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                           bg-white/60 px-6 py-16 text-center
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                           dark:border-white/10 dark:bg-white/5"
               >
-                <span className="mb-3 inline-flex size-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/10">
+                <span
+                  className="mb-3 inline-flex size-14 items-center justify-center
+                                 rounded-[16px] bg-gray-100 text-gray-400
+                                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                                 dark:bg-white/10"
+                >
                   <ShoppingBag className="size-7" />
                 </span>
-                <p className="text-lg font-bold text-gray-900 dark:text-white">
+                <p className="text-lg font-bold tracking-[-0.01em] text-gray-900 dark:text-white">
                   Hech narsa topilmadi
                 </p>
                 <p className="mt-1 max-w-xs text-sm text-gray-500 dark:text-gray-400">
                   «{searchQuery || activeCategory}» bo'yicha natija yo'q.
                   Filtrni o'zgartirib ko'ring.
                 </p>
-                <button
+                <motion.button
                   type="button"
                   onClick={() => {
                     setSearchQuery("");
                     setActiveCategory("Barchasi");
                   }}
-                  className="mt-5 rounded-xl bg-[#00b533] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#00992b]"
+                  whileHover={reduce ? undefined : { scale: 1.03, y: -1 }}
+                  whileTap={reduce ? undefined : { scale: 0.97 }}
+                  transition={SPRING}
+                  className="mt-5 rounded-[14px] bg-[#00b533] px-4 py-2.5
+                             text-sm font-bold text-white
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]
+                             transition-colors hover:bg-[#00992b]"
                 >
                   Filtrni tozalash
-                </button>
+                </motion.button>
               </motion.div>
             ) : (
               <motion.div
@@ -435,7 +520,6 @@ export default function ShopPage() {
             )}
           </AnimatePresence>
 
-          {/* Modal — o'zgartirilmagan */}
           <ItemDetailModal
             isOpen={!!selectedProduct}
             onClose={() => setSelectedProduct(null)}

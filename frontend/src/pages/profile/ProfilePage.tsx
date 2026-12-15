@@ -70,11 +70,10 @@ const STUDENT_DATA = {
 
 const USER_BALANCE = 400000;
 
-// Namuna sertifikatlar: backenddan kelgan ma'lumot bilan almashtiring
 interface Certificate {
   id: number;
   title: string;
-  progress: number; // 100 = ochiq
+  progress: number;
 }
 
 const CERTIFICATES: Certificate[] = [
@@ -130,7 +129,9 @@ const rise: Variants = {
   },
 };
 
-// ─── Umumiy karta (hover shine bilan) ───
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
+// ─── Umumiy karta (Apple glass) ───
 function Card({
   children,
   className = "",
@@ -144,18 +145,40 @@ function Card({
       whileInView="show"
       viewport={{ once: true, amount: 0.15 }}
       variants={rise}
-      className={`group relative min-w-0 overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-5 sm:p-6 ${className}`}
+      className={`group relative min-w-0 overflow-hidden rounded-[28px]
+                  border border-[var(--settings-border)]
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  bg-[var(--settings-card)] p-5 sm:p-6
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                  before:pointer-events-none before:absolute before:inset-0
+                  before:rounded-[inherit]
+                  before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                  after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                  after:h-px after:bg-gradient-to-r after:from-transparent
+                  after:via-white/25 after:to-transparent
+                  ${className}`}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] group-hover:translate-x-[320%] motion-reduce:hidden"
-      />
-      <div className="relative">{children}</div>
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        <span
+          className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12
+                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                     transition-transform duration-[900ms] ease-out
+                     group-hover:translate-x-[340%] motion-reduce:hidden"
+        />
+        <span
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
+        />
+      </span>
+      <div className="relative z-20">{children}</div>
     </motion.section>
   );
 }
 
-// ─── Billing bloki (HeroCard ichida ishlatiladi) ───
 function BillingBlock() {
   const [balance, setBalance] = useState(0);
 
@@ -167,11 +190,15 @@ function BillingBlock() {
   return (
     <div className="mt-6 border-t border-[var(--settings-border)] pt-6">
       <Link to="/payment">
-        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
           <CreditCard className="size-5 text-[#00b533]" /> Balans
         </h3>
 
-        <p className="mt-1 text-[clamp(1.5rem,7vw,3rem)] font-extrabold tabular-nums tracking-tight text-[#00b533]">
+        <p
+          className="mt-1 text-[clamp(1.5rem,7vw,3rem)] font-bold tabular-nums
+                      tracking-[-0.03em] text-[#00b533]
+                      [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.16)]"
+        >
           <NumberFlow
             value={balance}
             format={{ style: "currency", currency: "UZS" }}
@@ -185,11 +212,20 @@ function BillingBlock() {
 function HeroCard() {
   return (
     <Card className="shadow-lg">
-      <div className="-mx-5 -mt-5 h-28 bg-gradient-to-br from-[#00b533]/30 via-[#00b533]/10 to-transparent sm:-mx-6 sm:-mt-6 sm:h-36" />
+      <div
+        className="-mx-5 -mt-5 h-28 bg-gradient-to-br from-[#00b533]/30 via-[#00b533]/10 to-transparent
+                      sm:-mx-6 sm:-mt-6 sm:h-36"
+      />
 
       <div className="-mt-14 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:text-left">
         <div className="relative shrink-0">
-          <div className="flex size-28 items-center justify-center rounded-full border-4 border-[#00b533] bg-[var(--settings-card)] shadow-lg sm:size-32">
+          <div
+            className="flex size-28 items-center justify-center rounded-full
+                          border-4 border-[#00b533] bg-[var(--settings-card)]
+                          ring-1 ring-white/20 dark:ring-white/10
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_14px_rgba(0,0,0,0.18)]
+                          sm:size-32"
+          >
             <User className="size-14 text-gray-400" />
           </div>
           <motion.button
@@ -197,41 +233,45 @@ function HeroCard() {
             aria-label="Rasmni o'zgartirish"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2.5 text-white shadow-lg hover:bg-[#00992b]"
+            transition={SPRING}
+            className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2.5 text-white
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)]
+                       hover:bg-[#00992b]"
           >
             <Camera className="size-4" />
           </motion.button>
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">
+          <h2 className="break-words text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
             {STUDENT_DATA.name}
           </h2>
           <p className="font-semibold text-[#00b533]">{STUDENT_DATA.role}</p>
         </div>
         <Button
           variant="secondary"
-          className="shrink-0 gap-2 rounded-xl px-4 py-2.5"
+          className="shrink-0 gap-2 rounded-[14px] px-4 py-2.5
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
         >
           <Edit3 className="size-4" /> Tahrirlash
         </Button>
       </div>
 
-      <p className="mt-4 break-words text-center text-sm leading-relaxed text-[var(--settings-text-muted)] sm:text-left">
+      <p
+        className="mt-4 break-words text-center text-sm leading-relaxed
+                    text-[var(--settings-text-muted)] sm:text-left"
+      >
         {STUDENT_DATA.bio}
       </p>
 
-      {/* ⬇️ Billing bloki — HeroCard ICHIDA, statistika ostida */}
       <BillingBlock />
     </Card>
   );
 }
 
-// ─── Sertifikatlar ───
 function CertificatesSection() {
   const [selected, setSelected] = useState<Certificate | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  // ⚠️ parametr nomi `cert` — import qilingan `certificate` bilan to'qnashmasligi uchun
   const open = (cert: Certificate) => {
     setSelected(cert);
     dialog.current?.showModal();
@@ -239,7 +279,7 @@ function CertificatesSection() {
 
   return (
     <Card>
-      <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+      <h3 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
         <Award className="size-5 text-[#00b533]" /> Sertifikatlar
       </h3>
 
@@ -259,30 +299,47 @@ function CertificatesSection() {
               whileTap={
                 unlocked ? { scale: 0.97 } : { x: [0, -6, 6, -4, 4, 0] }
               }
-              className={`relative min-w-0 overflow-hidden rounded-2xl border-2 bg-[var(--settings-bg)] p-2 ${
-                unlocked
-                  ? "border-[#00b533]"
-                  : "cursor-not-allowed border-[var(--settings-border)]"
-              }`}
+              transition={SPRING}
+              className={`relative min-w-0 overflow-hidden rounded-[20px] border-2
+                          bg-[var(--settings-bg)] p-2
+                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.08)]
+                          ${
+                            unlocked
+                              ? "border-[#00b533]"
+                              : "cursor-not-allowed border-[var(--settings-border)]"
+                          }`}
             >
-              {/* Sertifikat rasmi */}
-              <div className="relative flex h-full min-h-52 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--settings-border)] bg-[var(--settings-card)] p-3">
+              <div
+                className="relative flex h-full min-h-52 items-center justify-center
+                              overflow-hidden rounded-[14px]
+                              border border-dashed border-[var(--settings-border)]
+                              bg-[var(--settings-card)] p-3"
+              >
                 <img
                   src={certificate}
                   alt={c.title}
                   loading="lazy"
                   draggable={false}
-                  className={`h-full max-h-44 w-full object-contain transition-all duration-500 ${
-                    unlocked
-                      ? "opacity-100"
-                      : "select-none opacity-40 blur-[6px] grayscale"
-                  }`}
+                  className={`h-full max-h-44 w-full object-contain transition-all duration-500
+                    ${
+                      unlocked
+                        ? "opacity-100 drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
+                        : "select-none opacity-40 blur-[6px] grayscale"
+                    }`}
                 />
 
-                {/* Yopiq holat: qulf va matn */}
                 {!unlocked && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--settings-card)]/40 p-4 text-center">
-                    <span className="rounded-full border border-[var(--settings-border)] bg-[var(--settings-card)] p-3 shadow-lg">
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-2
+                                  bg-[var(--settings-card)]/40 p-4 text-center"
+                  >
+                    <span
+                      className="rounded-full border border-[var(--settings-border)]
+                                     bg-[var(--settings-card)] p-3
+                                     ring-1 ring-white/10 dark:ring-white/[0.06]
+                                     shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_rgba(0,0,0,0.16)]"
+                    >
                       <Lock className="size-5" />
                     </span>
                     <p className="break-words text-sm font-bold">{c.title}</p>
@@ -292,16 +349,21 @@ function CertificatesSection() {
                   </div>
                 )}
 
-                {/* Ochiq holat: "Ko'rish" belgisi */}
                 {unlocked && (
-                  <span className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[var(--settings-card)]/90 px-3 py-1 text-xs font-semibold text-[#00b533] shadow">
+                  <span
+                    className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2
+                                   items-center gap-1.5 rounded-full
+                                   bg-[var(--settings-card)]/90 px-3 py-1
+                                   text-xs font-semibold text-[#00b533]
+                                   ring-1 ring-white/20 backdrop-blur-md
+                                   shadow-[0_2px_8px_rgba(0,0,0,0.16)]"
+                  >
                     <Eye className="size-3.5" /> Ko'rish
                   </span>
                 )}
               </div>
 
-              {/* Sertifikat nomi */}
-              <p className="mt-2 truncate px-1 text-left text-sm font-bold">
+              <p className="mt-2 truncate px-1 text-left text-sm font-bold tracking-[-0.01em]">
                 {c.title}
               </p>
             </motion.button>
@@ -311,7 +373,12 @@ function CertificatesSection() {
 
       <dialog
         ref={dialog}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-4 border-[#00b533] bg-[var(--settings-card)] p-6 text-center text-[var(--settings-text)] backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[28px]
+                   border-4 border-[#00b533] bg-[var(--settings-card)] p-6
+                   text-center text-[var(--settings-text)]
+                   ring-1 ring-inset ring-white/20
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_20px_60px_rgba(0,0,0,0.35)]
+                   backdrop:bg-black/60 backdrop:backdrop-blur-md"
       >
         <button
           type="button"
@@ -324,9 +391,12 @@ function CertificatesSection() {
         <img
           src={certificate}
           alt={selected?.title ?? "Sertifikat"}
-          className="mx-auto max-h-56 w-full object-contain"
+          className="mx-auto max-h-56 w-full object-contain
+                     drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
         />
-        <p className="mt-4 text-2xl font-extrabold">{selected?.title}</p>
+        <p className="mt-4 text-2xl font-bold tracking-[-0.02em]">
+          {selected?.title}
+        </p>
         <p className="mt-2 text-[var(--settings-text-muted)]">
           {STUDENT_DATA.name}
         </p>
@@ -338,7 +408,7 @@ function CertificatesSection() {
 function SkillsSection() {
   return (
     <Card>
-      <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+      <h3 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
         <Briefcase className="size-5 text-[#00b533]" /> Ko'nikmalar
       </h3>
       <div className="flex flex-wrap gap-2">
@@ -346,7 +416,11 @@ function SkillsSection() {
           <motion.span
             key={skill}
             whileHover={{ y: -3 }}
-            className="rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-1.5 text-sm font-medium"
+            transition={SPRING}
+            className="rounded-[12px] border border-[var(--settings-border)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       bg-[var(--settings-bg)] px-3 py-1.5 text-sm font-medium
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.08)]"
           >
             {skill}
           </motion.span>
@@ -359,21 +433,32 @@ function SkillsSection() {
 function ContactSection() {
   return (
     <Card>
-      <h3 className="mb-4 text-lg font-bold">Aloqa ma'lumotlari</h3>
+      <h3 className="mb-4 text-lg font-bold tracking-[-0.01em]">
+        Aloqa ma'lumotlari
+      </h3>
       <ul className="space-y-2">
         {CONTACTS.map(({ label, value, icon: Icon }) => (
           <li
             key={label}
-            className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[var(--settings-bg)]"
+            className="flex items-center gap-3 rounded-[14px] p-2
+                       transition-colors hover:bg-[var(--settings-bg)]"
           >
-            <span className="shrink-0 rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] p-2.5 text-[var(--settings-text-muted)]">
+            <span
+              className="shrink-0 rounded-[12px] border border-[var(--settings-border)]
+                             bg-[var(--settings-bg)] p-2.5 text-[var(--settings-text-muted)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
               <Icon className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--settings-text-muted)]">
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.12em]
+                            text-[var(--settings-text-muted)]"
+              >
                 {label}
               </p>
-              <p className="text-sm font-semibold [overflow-wrap:anywhere]">
+              <p className="text-sm font-semibold [overflow-wrap:anywhere] tracking-[-0.01em]">
                 {value}
               </p>
             </div>
@@ -407,7 +492,14 @@ function LogoutSection() {
         disabled={loggingOut}
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.98 }}
-        className="flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-red-500/60 bg-[var(--settings-card)] px-5 py-4 text-sm font-bold text-red-500 transition-colors hover:border-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+        transition={SPRING}
+        className="flex w-full items-center justify-center gap-2.5 rounded-[20px]
+                   border-2 border-red-500/60 bg-[var(--settings-card)] px-5 py-4
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                   text-sm font-bold text-red-500 transition-colors
+                   hover:border-red-500 hover:bg-red-500/10
+                   disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loggingOut ? (
           <Loader2 className="size-4 animate-spin" />
@@ -427,10 +519,10 @@ const ProfileSkeleton = () => (
   >
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
-        <Skeleton height={360} borderRadius={24} />
-        <Skeleton height={240} borderRadius={24} />
+        <Skeleton height={360} borderRadius={28} />
+        <Skeleton height={240} borderRadius={28} />
       </div>
-      <Skeleton height={320} borderRadius={24} />
+      <Skeleton height={320} borderRadius={28} />
     </div>
   </SkeletonTheme>
 );
@@ -445,9 +537,12 @@ export default function ProfilePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen w-full bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
+      <div
+        className="min-h-screen w-full bg-[var(--settings-bg)] p-4
+                      text-[var(--settings-text)] transition-colors duration-300 sm:p-8"
+      >
         <div className="mx-auto max-w-6xl">
-          <h1 className="mb-6 text-2xl font-extrabold tracking-tight sm:text-3xl">
+          <h1 className="mb-6 text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
             Profil
           </h1>
           <AnimatePresence mode="wait">

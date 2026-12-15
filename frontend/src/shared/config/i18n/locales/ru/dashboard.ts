@@ -77,7 +77,7 @@ export const dashboard = {
     coinsLabel: "Монеты",
     pointsAlt: "Баллы",
     pointsLabel: "Баллы",
-    branchRating: "Рейтинг филиала",
+    branchRating: "Рейтинг",
     placesUp: "+{{delta}} позиции",
   },
   library2: {

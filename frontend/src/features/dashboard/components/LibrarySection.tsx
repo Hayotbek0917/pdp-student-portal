@@ -7,7 +7,7 @@ import { Play, Headphones, BookOpen } from "lucide-react";
 
 import youtube from "../../../shared/assets/images/services-youtube.png";
 import books from "../../../shared/assets/images/services-book.png";
-import headphones from "../../../shared/assets/images/headphones.png";
+import headphones from "../../../shared/assets/images/services-micro.png";
 import { Link } from "react-router-dom";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -47,7 +47,6 @@ function LibraryCard({
                   transition-[border-color,box-shadow] duration-300
                   ${className}`}
     >
-      {/* ✨ Hover shine-эффект */}
       {!reduce && (
         <span
           aria-hidden="true"
@@ -144,7 +143,7 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
         className="grid grid-cols-2 gap-3 sm:gap-4"
       >
         {/* Podcast */}
-        <Link to="/podcasts">
+        <Link to="/podcasts" className="block">
           <LibraryCard
             reduce={reduce}
             className="p-4 sm:p-5 flex flex-col justify-between
@@ -216,10 +215,10 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
           </LibraryCard>
         </Link>
 
-        {/* Video + Book */}
-        <Link to="/videos">
-          <div className="flex flex-col gap-3 sm:gap-4 col-span-2 sm:col-span-1">
-            {video && (
+        {/* Video + Book — БЕЗ внешнего <Link> */}
+        <div className="flex flex-col gap-3 sm:gap-4 col-span-2 sm:col-span-1">
+          {video && (
+            <Link to="/videos" className="block">
               <LibraryCard
                 reduce={reduce}
                 className="p-3 sm:p-4 flex items-center justify-between gap-3
@@ -255,65 +254,65 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
                   />
                 </div>
               </LibraryCard>
-            )}
+            </Link>
+          )}
 
-            <Link to="/library">
-              {book && (
-                <LibraryCard
-                  reduce={reduce}
-                  className="p-3 sm:p-4 flex items-center justify-between gap-3
+          {book && (
+            <Link to="/library" className="block">
+              <LibraryCard
+                reduce={reduce}
+                className="p-3 sm:p-4 flex items-center justify-between gap-3
                          h-[109px] lg:h-[117px]"
-                >
-                  <div className="relative z-20 min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-[var(--pdp-lib-accent-fg)] mb-1">
-                      <BookOpen className="size-3" aria-hidden="true" />
-                      <span className="text-[10px] font-semibold uppercase tracking-wide">
-                        {t("library2.book")}
-                      </span>
-                    </div>
-                    <h4 className="font-bold text-[var(--pdp-lib-fg)] line-clamp-1 text-[13px] sm:text-sm">
-                      {book.title}
-                    </h4>
-                    <p className="text-[11px] sm:text-xs text-[var(--pdp-lib-fg-muted)] line-clamp-1 mt-0.5">
-                      {book.meta}
-                    </p>
+              >
+                <div className="relative z-20 min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[var(--pdp-lib-accent-fg)] mb-1">
+                    <BookOpen className="size-3" aria-hidden="true" />
+                    <span className="text-[10px] font-semibold uppercase tracking-wide">
+                      {t("library2.book")}
+                    </span>
                   </div>
+                  <h4 className="font-bold text-[var(--pdp-lib-fg)] line-clamp-1 text-[13px] sm:text-sm">
+                    {book.title}
+                  </h4>
+                  <p className="text-[11px] sm:text-xs text-[var(--pdp-lib-fg-muted)] line-clamp-1 mt-0.5">
+                    {book.meta}
+                  </p>
+                </div>
 
-                  <motion.div
-                    className="relative z-20 shrink-0 rounded-xl overflow-hidden
+                <motion.div
+                  className="relative z-20 shrink-0 rounded-xl overflow-hidden
                            bg-white/40 dark:bg-black/20 p-1.5
                            shadow-[0_6px_16px_-6px_rgba(0,0,0,0.15)] dark:shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)]
                            border border-white/50 dark:border-white/10
                            backdrop-blur-md group/img
                            size-16 sm:size-20"
-                    animate={reduce ? undefined : { y: [0, -3, 0] }}
-                    transition={{
-                      duration: 3.8,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/10 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-500" />
-                    <img
-                      src={books}
-                      alt=""
-                      aria-hidden="true"
-                      width={64}
-                      height={64}
-                      loading="lazy"
-                      decoding="async"
-                      fetchPriority="low"
-                      referrerPolicy="no-referrer"
-                      className="relative z-10 size-full object-contain scale-165 rounded-lg drop-shadow-sm select-none pointer-events-none
+                  animate={reduce ? undefined : { y: [0, -3, 0] }}
+                  transition={{
+                    duration: 3.8,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/10 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-500" />
+                  <img
+                    src={books}
+                    alt=""
+                    aria-hidden="true"
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
+                    referrerPolicy="no-referrer"
+                    className="relative z-10 size-full object-contain scale-165 rounded-lg drop-shadow-sm select-none pointer-events-none
                              transition-transform duration-500 ease-out
                              group-hover:scale-[1.35] group-hover:rotate-3"
-                    />
-                  </motion.div>
-                </LibraryCard>
-              )}
+                  />
+                </motion.div>
+              </LibraryCard>
             </Link>
-          </div>
-        </Link>
+          )}
+        </div>
       </motion.div>
     </section>
   );

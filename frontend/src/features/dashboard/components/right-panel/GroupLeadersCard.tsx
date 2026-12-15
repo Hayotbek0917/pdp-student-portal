@@ -54,13 +54,22 @@ function LeaderRow({
   const pointsRef = useRef<HTMLSpanElement>(null);
   useCountUp(pointsRef, leader.points, reduce);
 
+  const medal =
+    index === 0
+      ? "from-amber-400/90 to-amber-600/90"
+      : index === 1
+        ? "from-slate-300/90 to-slate-500/90"
+        : index === 2
+          ? "from-orange-400/90 to-orange-600/90"
+          : "";
+
   return (
     <motion.li
       layout="position"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.4,
+        duration: 0.45,
         ease: EASE,
         delay: 0.05 * Math.min(index, 6),
         layout: { duration: 0.35, ease: EASE },
@@ -68,31 +77,53 @@ function LeaderRow({
       aria-label={rowAria}
       className="group/row relative isolate overflow-hidden
                  flex items-center gap-2.5
-                 rounded-xl
-                 px-[clamp(0.4rem,0.3vw+0.3rem,0.6rem)]
-                 py-[clamp(0.3rem,0.2vw+0.25rem,0.45rem)]
-                 transition-colors duration-300"
+                 rounded-[16px]
+                 px-[clamp(0.5rem,0.3vw+0.35rem,0.7rem)]
+                 py-[clamp(0.35rem,0.2vw+0.3rem,0.55rem)]
+                 border border-transparent
+                 bg-[var(--pdp-card-bg)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 transition-[border-color,box-shadow,transform] duration-300
+                 hover:border-[var(--pdp-card-hover-br)]
+                 hover:shadow-[var(--pdp-card-hover-sh)]"
     >
-      {/* ✨ Hover shine-эффект для строки */}
-      {!reduce && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        {!reduce && (
+          <span
+            className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                       -translate-x-full group-hover/row:translate-x-[340%]
+                       transition-transform duration-[900ms] ease-out
+                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent"
+          />
+        )}
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover/row:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
         />
-      )}
+      </span>
 
       <div className="relative z-20 flex items-center gap-2 min-w-0 flex-1">
-        <img
-          src={asdImage}
-          alt={leader.name}
-          className="size-[clamp(1.5rem,0.9vw+1rem,1.85rem)] rounded-full object-cover shrink-0"
-        />
+        <div className="relative shrink-0">
+          {isTop3 && (
+            <span
+              aria-hidden="true"
+              className={`absolute -inset-[2px] rounded-full bg-gradient-to-br ${medal} blur-[2px] opacity-80`}
+            />
+          )}
+          <img
+            src={asdImage}
+            alt={leader.name}
+            className="relative size-[clamp(1.5rem,0.9vw+1rem,1.85rem)] rounded-full object-cover
+                       ring-1 ring-white/20 dark:ring-white/10
+                       shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
+          />
+        </div>
 
-        <span className="min-w-0 flex-1 text-[clamp(0.72rem,0.4vw+0.6rem,0.85rem)] font-semibold text-[var(--pdp-lib-fg)] truncate">
+        <span className="min-w-0 flex-1 text-[clamp(0.72rem,0.4vw+0.6rem,0.85rem)] font-semibold text-[var(--pdp-lib-fg)] truncate tracking-[-0.01em]">
           {leader.name}
         </span>
       </div>
@@ -129,35 +160,51 @@ export const GroupLeadersCard = memo(function GroupLeadersCard({
 
   return (
     <motion.section
-      initial={reduce ? false : { opacity: 0, y: 8 }}
+      initial={reduce ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: EASE }}
+      transition={{ duration: 0.55, ease: EASE }}
       aria-labelledby="group-leaders-heading"
-      className="group/card relative isolate overflow-hidden
+      className={`group/card relative isolate overflow-hidden
                  bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
-                 border border-[var(--pdp-card-border)] rounded-2xl
+                 border border-[var(--pdp-card-border)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 rounded-[28px]
                  p-[clamp(0.8rem,0.6vw+0.5rem,1.05rem)]
-                 transition-[border-color,box-shadow] duration-300
-                 hover:border-[var(--pdp-card-hover-br)]
-                 hover:shadow-[var(--pdp-card-hover-sh)]"
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 transition-[border-color,box-shadow,transform] duration-300
+                 ${reduce ? "" : "hover:border-[var(--pdp-card-hover-br)] hover:shadow-[var(--pdp-card-hover-sh)]"}
+                 before:pointer-events-none before:absolute before:inset-0
+                 before:rounded-[inherit]
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                 after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                 after:h-px after:bg-gradient-to-r after:from-transparent
+                 after:via-white/25 after:to-transparent`}
     >
-      {/* ✨ Hover shine-эффект для всей карточки */}
-      {!reduce && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        {!reduce && (
+          <span
+            className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                       -translate-x-full group-hover/card:translate-x-[340%]
+                       transition-transform duration-[900ms] ease-out
+                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent"
+          />
+        )}
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover/card:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
         />
-      )}
+      </span>
 
-      <div className="relative z-20 flex items-center justify-between gap-2 mb-3">
+      <div className="relative z-20 flex items-center justify-between gap-2 mb-3.5">
         <h3
           id="group-leaders-heading"
-          className="font-heading font-extrabold text-[var(--pdp-lib-fg)]
-                     text-[clamp(0.88rem,0.5vw+0.72rem,1.02rem)] tracking-tight"
+          className="font-heading font-bold text-[var(--pdp-lib-fg)]
+                     text-[clamp(0.88rem,0.5vw+0.72rem,1.02rem)]
+                     tracking-[-0.02em] leading-none"
         >
           {t("groupLeaders.title")}
         </h3>
@@ -166,8 +213,9 @@ export const GroupLeadersCard = memo(function GroupLeadersCard({
                      text-[var(--pdp-lib-accent-fg)]
                      bg-[var(--pdp-lib-accent-soft)]
                      ring-1 ring-inset ring-[var(--pdp-card-border)]
-                     px-2 py-[0.15rem] rounded-full
-                     font-semibold whitespace-nowrap"
+                     px-2.5 py-[0.2rem] rounded-full
+                     font-semibold whitespace-nowrap
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.10)]"
         >
           {t("groupLeaders.count", { count: items.length })}
         </span>

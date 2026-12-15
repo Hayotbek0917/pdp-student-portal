@@ -18,7 +18,8 @@ import { useNavigate } from "react-router-dom";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
-// ─── Ma'lumotlar (o'zgartirilmagan) ───
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 const MOCK_BOOKS = [
   {
     id: 1,
@@ -118,14 +119,13 @@ const MOCK_BOOKS = [
   },
 ];
 
-// ─── Variants ───
 const gridVariants: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
 };
 
 const cardVariants: Variants = {
-  hidden: { opacity: 0, y: 24, scale: 0.97 },
+  hidden: { opacity: 0, y: 22, scale: 0.97 },
   show: {
     opacity: 1,
     y: 0,
@@ -135,17 +135,18 @@ const cardVariants: Variants = {
   exit: { opacity: 0, y: -8, transition: { duration: 0.15 } },
 };
 
-// ─── Skeleton ───
 const LibrarySkeleton = () => (
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
     {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
       <div
         key={i}
-        className="bg-white dark:bg-[#1A2235] rounded-2xl p-4 border border-gray-100 dark:border-white/5 shadow-sm"
+        className="bg-white dark:bg-[#1A2235] rounded-[24px] p-4
+                   border border-gray-100 dark:border-white/5
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
       >
         <Skeleton
           height={280}
-          borderRadius={12}
+          borderRadius={14}
           className="mb-5"
           baseColor="var(--settings-card)"
           highlightColor="var(--settings-border)"
@@ -168,7 +169,6 @@ const LibrarySkeleton = () => (
   </div>
 );
 
-// ─── Kartochka ───
 function BookCard({
   book,
   index,
@@ -191,47 +191,88 @@ function BookCard({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onClick()}
-      className={`group relative flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#1A2235] p-4 border shadow-sm hover:shadow-xl cursor-pointer transition-colors duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#00b533]/30 ${
-        book.inStock
-          ? "border-gray-100 dark:border-white/5 hover:border-[#00b533]/40"
-          : "border-gray-100 dark:border-white/5"
-      }`}
+      className={`group relative flex flex-col overflow-hidden rounded-[24px]
+                 bg-white dark:bg-[#1A2235] p-4
+                 border border-gray-100 dark:border-white/5
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 cursor-pointer transition-[border-color,box-shadow,transform] duration-300
+                 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#00b533]/30
+                 before:pointer-events-none before:absolute before:inset-0
+                 before:rounded-[inherit]
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                 after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                 after:h-px after:bg-gradient-to-r after:from-transparent
+                 after:via-white/25 after:to-transparent
+                 ${
+                   book.inStock
+                     ? "hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]"
+                     : ""
+                 }`}
       aria-label={`${book.title}, ${book.author}${book.inStock ? "" : " — mavjud emas"}`}
     >
-      {/* Shine hover */}
-      {!reduce && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        {!reduce && (
+          <span
+            className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                       bg-gradient-to-r from-transparent via-white/25 dark:via-white/10 to-transparent
+                       transition-transform duration-[900ms] ease-out
+                       group-hover:translate-x-[340%]"
+          />
+        )}
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 z-30 w-1/2 -skew-x-12 -translate-x-full bg-gradient-to-r from-transparent via-white/25 dark:via-white/10 to-transparent transition-transform duration-[900ms] group-hover:translate-x-[320%]"
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
         />
-      )}
+      </span>
 
-      {/* Holat belgisi — o'ng yuqorida, ixcham */}
       <div className="relative z-20 mb-3 flex items-start justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 tabular-nums">
+        <span
+          className="text-[11px] font-semibold uppercase tracking-[0.14em]
+                         text-gray-400 dark:text-gray-500 tabular-nums"
+        >
           #{String(index + 1).padStart(2, "0")}
         </span>
         {book.inStock ? (
-          <span className="inline-flex items-center gap-1 rounded-md bg-green-500/10 px-2 py-1 text-[11px] font-bold text-green-600 dark:text-green-400 border border-green-500/20">
+          <span
+            className="inline-flex items-center gap-1 rounded-full
+                           bg-green-500/10 px-2.5 py-1
+                           text-[11px] font-semibold text-green-600 dark:text-green-400
+                           border border-green-500/20
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+          >
             <CheckCircle2 className="size-3" /> Mavjud
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-1 text-[11px] font-bold text-red-600 dark:text-red-400 border border-red-500/20">
+          <span
+            className="inline-flex items-center gap-1 rounded-full
+                           bg-red-500/10 px-2.5 py-1
+                           text-[11px] font-semibold text-red-600 dark:text-red-400
+                           border border-red-500/20
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+          >
             <XCircle className="size-3" /> Yo'q
           </span>
         )}
       </div>
 
-      {/* Muqova */}
       <div
-        className={`relative z-20 mb-4 aspect-[4/5] overflow-hidden rounded-xl bg-gray-50 dark:bg-black/20 flex items-center justify-center transition-all duration-300 ${
-          !book.inStock ? "opacity-60 grayscale" : ""
-        }`}
+        className={`relative z-20 mb-4 aspect-[4/5] overflow-hidden rounded-[16px]
+                    bg-gray-50 dark:bg-black/20 flex items-center justify-center
+                    ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                    transition-all duration-300
+                    ${!book.inStock ? "opacity-60 grayscale" : ""}`}
       >
         <img
           src={book.image}
           alt={book.title}
-          className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-cover object-center
+                     transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
         {!book.inStock && (
@@ -241,19 +282,20 @@ function BookCard({
         )}
       </div>
 
-      {/* Ma'lumotlar */}
       <div className="relative z-20 flex flex-col mt-auto">
         <h3
-          className={`line-clamp-2 text-base font-bold leading-snug mb-1 transition-colors ${
-            book.inStock
-              ? "text-gray-900 dark:text-white group-hover:text-[#00b533]"
-              : "text-gray-500 dark:text-gray-400"
-          }`}
+          className={`line-clamp-2 text-base font-bold leading-[1.15] mb-1
+                      tracking-[-0.01em] transition-colors
+            ${
+              book.inStock
+                ? "text-gray-900 dark:text-white group-hover:text-[#00b533]"
+                : "text-gray-500 dark:text-gray-400"
+            }`}
           title={book.title}
         >
           {book.title}
         </h3>
-        <p className="line-clamp-1 text-sm text-gray-500 dark:text-gray-400">
+        <p className="line-clamp-1 text-sm text-gray-500 dark:text-gray-400 tracking-tight">
           {book.author}
         </p>
       </div>
@@ -261,7 +303,6 @@ function BookCard({
   );
 }
 
-// ─── Asosiy sahifa ───
 export default function LibraryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -274,7 +315,6 @@ export default function LibraryPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  // "/" — фокус на поиск
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "/" && document.activeElement !== inputRef.current) {
@@ -301,9 +341,11 @@ export default function LibraryPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0B0F19] p-4 sm:p-8 transition-colors duration-300">
+      <div
+        className="min-h-screen bg-[#f8fafc] dark:bg-[#0B0F19] p-4 sm:p-8
+                      transition-colors duration-300"
+      >
         <div className="max-w-7xl mx-auto">
-          {/* ─── Header ─── */}
           <motion.header
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -311,25 +353,28 @@ export default function LibraryPage() {
             className="mb-8"
           >
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-              {/* Sarlavha + statistika */}
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5 mb-2">
-                  <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#00b533]/10 text-[#00b533]">
+                  <span
+                    className="inline-flex size-10 items-center justify-center rounded-[14px]
+                                   bg-[#00b533]/10 text-[#00b533]
+                                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+                  >
                     <LibraryBig className="size-5" />
                   </span>
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
-                    Elektron fond
+                  <p
+                    className="text-[25px] font-bold uppercase tracking-[0.12em]
+                                text-gray-400 dark:text-gray-500"
+                  >
+                    Kutubxona
                   </p>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0e1316] dark:text-white tracking-tight">
-                  Kutubxona
-                </h1>
                 <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 max-w-md">
-                  {total} ta kitob fondda · {available} ta hozir mavjud
+                  Jami: {total} kitob mavjud
                 </p>
               </div>
 
-              {/* Qidiruv */}
               <div className="w-full lg:w-96">
                 <label htmlFor="lib-search" className="sr-only">
                   Kitob yoki yozuvchi bo'yicha qidirish
@@ -345,7 +390,16 @@ export default function LibraryPage() {
                     placeholder="Kitob yoki yozuvchi…"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1A2235] py-3 pl-11 pr-24 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-[#00b533] focus:outline-none focus:ring-4 focus:ring-[#00b533]/10 transition-all shadow-sm"
+                    className="w-full rounded-[14px]
+                               border border-gray-200 dark:border-white/10
+                               bg-white dark:bg-[#1A2235]
+                               ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                               shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                               py-3 pl-11 pr-24 text-sm
+                               text-gray-900 dark:text-white placeholder-gray-400
+                               focus:border-[#00b533] focus:outline-none
+                               focus:ring-4 focus:ring-[#00b533]/10
+                               transition-all"
                   />
                   <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
                     <AnimatePresence>
@@ -360,13 +414,22 @@ export default function LibraryPage() {
                           initial={{ opacity: 0, scale: 0.8 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.8 }}
-                          className="rounded-md p-1 text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
+                          transition={SPRING}
+                          className="rounded-md p-1 text-gray-400
+                                     hover:text-gray-700 dark:hover:text-white
+                                     hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
                         >
                           <X className="size-4" />
                         </motion.button>
                       )}
                     </AnimatePresence>
-                    <kbd className="hidden sm:inline-flex items-center rounded-md border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-gray-400">
+                    <kbd
+                      className="hidden sm:inline-flex items-center rounded-md
+                                    border border-gray-200 dark:border-white/10
+                                    bg-gray-50 dark:bg-white/5 px-1.5 py-0.5
+                                    text-[10px] font-mono text-gray-400
+                                    shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                    >
                       /
                     </kbd>
                   </div>
@@ -375,7 +438,6 @@ export default function LibraryPage() {
             </div>
           </motion.header>
 
-          {/* ─── Kontent ─── */}
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div
@@ -413,28 +475,43 @@ export default function LibraryPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 py-20 px-6 text-center"
+                className="flex flex-col items-center justify-center rounded-[28px]
+                           border border-dashed border-gray-200 dark:border-white/10
+                           bg-white/60 dark:bg-white/5 py-20 px-6 text-center
+                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
               >
-                <span className="mb-4 inline-flex size-14 items-center justify-center rounded-2xl bg-gray-100 dark:bg-white/10 text-gray-400">
+                <span
+                  className="mb-4 inline-flex size-14 items-center justify-center
+                                 rounded-[16px] bg-gray-100 dark:bg-white/10 text-gray-400
+                                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                >
                   <BookX className="size-7" />
                 </span>
-                <p className="text-lg font-bold text-gray-900 dark:text-white">
+                <p className="text-lg font-bold text-gray-900 dark:text-white tracking-[-0.01em]">
                   Hech narsa topilmadi
                 </p>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
                   «{searchQuery}» bo'yicha natija yo'q. Boshqa so'z bilan
                   qidirib ko'ring.
                 </p>
-                <button
+                <motion.button
                   type="button"
                   onClick={() => {
                     setSearchQuery("");
                     inputRef.current?.focus();
                   }}
-                  className="mt-5 rounded-xl bg-[#00b533] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#00992b] transition-colors"
+                  whileHover={reduce ? undefined : { scale: 1.03, y: -1 }}
+                  whileTap={reduce ? undefined : { scale: 0.97 }}
+                  transition={SPRING}
+                  className="mt-5 rounded-[14px] bg-[#00b533] px-4 py-2.5
+                             text-sm font-bold text-white
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
+                             hover:bg-[#00992b] transition-colors"
                 >
                   Qidiruvni tozalash
-                </button>
+                </motion.button>
               </motion.div>
             )}
           </AnimatePresence>

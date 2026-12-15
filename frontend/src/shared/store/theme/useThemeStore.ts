@@ -24,12 +24,10 @@ const getInitialTheme = (): Theme => {
     : "light";
 };
 
-/* ---------- Мягкое раскрытие ---------- */
-
-const DURATION = 1100;
-const STEPS = 72;
-const FEATHER_BASE = 28; // минимальная мягкость края, px
-const FEATHER_RATIO = 0.24; // край растёт вместе с радиусом
+const DURATION = 900;
+const STEPS = 56;
+const FEATHER_BASE = 24;
+const FEATHER_RATIO = 0.22;
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -66,7 +64,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       return;
     }
 
-    // Радиус, при котором непрозрачная часть маски покрывает самый дальний угол
     const reach = Math.hypot(
       Math.max(origin.x, window.innerWidth - origin.x),
       Math.max(origin.y, window.innerHeight - origin.y),
@@ -77,7 +74,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 
     transition.ready
       .then(() => {
-        // Новая тема проступает через размытый по краю круг
         const frames = Array.from({ length: STEPS + 1 }, (_, i) => {
           const t = i / STEPS;
           const img = softCircle(origin.x, origin.y, easeInOutCubic(t) * Rmax);
@@ -91,7 +87,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
           pseudoElement: "::view-transition-new(root)",
         });
 
-        // Старая тема чуть отступает назад и теряет резкость
         document.documentElement.animate(
           {
             transform: ["scale(1)", "scale(0.985)"],

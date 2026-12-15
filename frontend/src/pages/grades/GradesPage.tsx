@@ -23,7 +23,6 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import GradesTable from "../../shared/ui/Table/GradesTable";
 
-// ─── Ma'lumotlar ───
 type Status = "Kelgan" | "Sababli" | "Sababsiz";
 
 const ATTENDANCE_TODAY: Status[] = [
@@ -90,13 +89,14 @@ const MONTHS = [
 ];
 
 const CARD =
-  "rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)]";
+  "rounded-[28px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] bg-[var(--settings-card)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]";
 const PILL =
-  "rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-2.5 text-sm font-medium sm:px-4";
+  "rounded-[14px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] bg-[var(--settings-card)] px-3 py-2.5 text-sm font-medium sm:px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]";
 const MUTED = "text-[var(--settings-text-muted)]";
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]";
 
-// ─── Анимации ───
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 const container: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.08 } },
@@ -120,7 +120,6 @@ function Counter({ value, suffix = "%" }: { value: number; suffix?: string }) {
   return <NumberFlow value={shown} suffix={suffix} />;
 }
 
-// ─── КОМПОНЕНТ ДЛЯ "O'rtacha Baho" (с кругом) ───
 function CircularStatCard({ stat }: { stat: Stat }) {
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
@@ -132,9 +131,39 @@ function CircularStatCard({ stat }: { stat: Stat }) {
       variants={item}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.985 }}
-      className={`group relative flex items-center justify-between gap-6 overflow-hidden rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6 transition-shadow duration-300 hover:shadow-lg`}
+      transition={SPRING}
+      className="group relative flex items-center justify-between gap-6 overflow-hidden
+                 rounded-[28px] border border-[var(--settings-border)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 bg-[var(--settings-card)] p-6
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 transition-[box-shadow,transform] duration-300
+                 hover:shadow-[var(--pdp-card-hover-sh)]
+                 before:pointer-events-none before:absolute before:inset-0
+                 before:rounded-[inherit]
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                 after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                 after:h-px after:bg-gradient-to-r after:from-transparent
+                 after:via-white/25 after:to-transparent"
     >
-      <div className="relative flex size-28 shrink-0 items-center justify-center">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        <span
+          className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12
+                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                     transition-transform duration-[900ms] ease-out
+                     group-hover:translate-x-[340%] motion-reduce:hidden"
+        />
+        <span
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
+        />
+      </span>
+
+      <div className="relative z-20 flex size-28 shrink-0 items-center justify-center">
         <svg className="size-full -rotate-90" viewBox="0 0 100 100">
           <circle
             cx="50"
@@ -160,10 +189,10 @@ function CircularStatCard({ stat }: { stat: Stat }) {
         </svg>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center">
+      <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center">
         <p className={`text-sm font-semibold ${MUTED}`}>{stat.label}</p>
         <p
-          className={`mt-1 text-4xl font-extrabold tracking-tight tabular-nums ${
+          className={`mt-1 text-4xl font-bold tracking-[-0.03em] tabular-nums ${
             stat.isLow ? "text-red-500" : "text-[#00b533]"
           }`}
         >
@@ -171,7 +200,7 @@ function CircularStatCard({ stat }: { stat: Stat }) {
         </p>
         {stat.trend && (
           <p
-            className={`mt-1 flex items-center gap-1 text-xs font-bold ${
+            className={`mt-1 flex items-center gap-1 text-xs font-semibold ${
               isNegative ? "text-red-500" : "text-emerald-500"
             }`}
           >
@@ -188,7 +217,6 @@ function CircularStatCard({ stat }: { stat: Stat }) {
   );
 }
 
-// ─── СТАРЫЙ КОМПОНЕНТ (без круга) ───
 function StatCard({
   stat,
   className = "",
@@ -204,17 +232,43 @@ function StatCard({
       variants={item}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.985 }}
-      className={`group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[var(--settings-border)] p-5 transition-shadow duration-300 hover:shadow-lg ${
-        stat.isLow
-          ? "bg-red-500/5 dark:bg-red-500/10"
-          : "bg-[var(--settings-card)]"
-      } ${className}`}
+      transition={SPRING}
+      className={`group relative flex min-w-0 flex-col justify-between overflow-hidden
+                  rounded-[28px] border border-[var(--settings-border)]
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                  transition-[box-shadow,transform] duration-300
+                  hover:shadow-[var(--pdp-card-hover-sh)]
+                  before:pointer-events-none before:absolute before:inset-0
+                  before:rounded-[inherit]
+                  before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                  after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                  after:h-px after:bg-gradient-to-r after:from-transparent
+                  after:via-white/25 after:to-transparent
+                  ${
+                    stat.isLow
+                      ? "bg-red-500/5 dark:bg-red-500/10"
+                      : "bg-[var(--settings-card)]"
+                  } ${className}`}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent transition-transform duration-[900ms] group-hover:translate-x-[420%] motion-reduce:hidden"
-      />
-      <div className="flex items-center justify-between gap-2">
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        <span
+          className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-full -skew-x-12
+                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                     transition-transform duration-[900ms] ease-out
+                     group-hover:translate-x-[340%] motion-reduce:hidden"
+        />
+        <span
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
+        />
+      </span>
+
+      <div className="relative z-20 flex items-center justify-between gap-2">
         <p className={`text-sm font-semibold ${MUTED}`}>{stat.label}</p>
         <motion.span
           initial={{ scale: 0, rotate: -45 }}
@@ -232,9 +286,11 @@ function StatCard({
           />
         </motion.span>
       </div>
-      <div className="mt-4">
+      <div className="relative z-20 mt-4">
         <p
-          className={`text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl ${stat.isLow ? "text-red-500" : ""}`}
+          className={`text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl ${
+            stat.isLow ? "text-red-500" : ""
+          }`}
         >
           <Counter value={stat.value} />
         </p>
@@ -243,7 +299,7 @@ function StatCard({
         )}
         {stat.trend && (
           <p
-            className={`mt-1 flex items-center gap-1 text-xs font-bold ${
+            className={`mt-1 flex items-center gap-1 text-xs font-semibold ${
               isNegative ? "text-red-500" : "text-emerald-500"
             }`}
           >
@@ -260,7 +316,6 @@ function StatCard({
   );
 }
 
-// ─── MonthPicker (с календарём) ───
 type Month = { month: number; year: number; day?: number };
 
 function MonthPicker({
@@ -296,7 +351,7 @@ function MonthPicker({
 
   const getFirstDayOfWeek = (month: number, year: number) => {
     const day = new Date(year, month, 1).getDay();
-    return day === 0 ? 6 : day - 1; // Monday first
+    return day === 0 ? 6 : day - 1;
   };
 
   const daysInMonth = getDaysInMonth(value.month, viewYear);
@@ -328,6 +383,7 @@ function MonthPicker({
       <motion.button
         type="button"
         whileTap={{ scale: 0.97 }}
+        transition={SPRING}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         className={`${PILL} ${FOCUS} flex w-full cursor-pointer items-center gap-2 transition-colors hover:border-[#00b533]/50`}
@@ -338,7 +394,9 @@ function MonthPicker({
           {value.year}
         </span>
         <ChevronDown
-          className={`ml-auto size-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          className={`ml-auto size-4 shrink-0 transition-transform duration-300 ${
+            open ? "rotate-180" : ""
+          }`}
         />
       </motion.button>
 
@@ -349,10 +407,13 @@ function MonthPicker({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 z-50 mt-2 w-[340px] origin-top-right rounded-2xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-3 shadow-xl"
+            className="absolute right-0 z-50 mt-2 w-[340px] origin-top-right
+                       rounded-[24px] border border-[var(--settings-border)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       bg-[var(--settings-card)] p-3
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_40px_-12px_rgba(0,0,0,0.28)]"
           >
             <div className="flex gap-3">
-              {/* Левая колонка: месяцы со скроллом */}
               <div className="flex h-64 w-20 shrink-0 flex-col overflow-y-auto pr-1 [scrollbar-width:thin]">
                 {MONTHS.map((m, i) => {
                   const active = i === value.month;
@@ -361,8 +422,9 @@ function MonthPicker({
                       key={m}
                       type="button"
                       whileTap={{ scale: 0.94 }}
+                      transition={SPRING}
                       onClick={() => handleMonthSelect(i)}
-                      className={`shrink-0 rounded-lg py-2 text-xs font-medium transition-colors ${FOCUS} ${
+                      className={`shrink-0 rounded-[10px] py-2 text-xs font-medium transition-colors ${FOCUS} ${
                         active
                           ? "bg-[#00b533]/15 text-[#00b533]"
                           : "hover:bg-[var(--settings-bg)]"
@@ -374,9 +436,8 @@ function MonthPicker({
                 })}
               </div>
 
-              {/* Правая колонка: дни */}
               <div className="flex-1">
-                <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-[var(--settings-text-muted)]">
+                <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--settings-text-muted)]">
                   {["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((d) => (
                     <div key={d}>{d}</div>
                   ))}
@@ -392,11 +453,11 @@ function MonthPicker({
                         key={d}
                         type="button"
                         whileTap={{ scale: 0.9 }}
+                        transition={SPRING}
                         onClick={() => handleDaySelect(d)}
-                        // ✅ Дни стали жирнее (font-semibold) и чуть больше (text-sm)
-                        className={`rounded-lg py-1.5 text-sm font-semibold transition-colors ${FOCUS} ${
+                        className={`rounded-[10px] py-1.5 text-sm font-semibold transition-colors ${FOCUS} ${
                           isSelected
-                            ? "bg-[#00b533] text-white"
+                            ? "bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,181,51,0.28)]"
                             : "hover:bg-[var(--settings-bg)]"
                         }`}
                       >
@@ -408,13 +469,12 @@ function MonthPicker({
               </div>
             </div>
 
-            {/* Нижняя панель: годы */}
             <div className="mt-3 flex items-center justify-between border-t border-[var(--settings-border)] pt-3">
               <button
                 type="button"
                 aria-label="Oldingi yil"
                 onClick={() => handleYearChange(-1)}
-                className={`rounded-lg p-2 hover:bg-[var(--settings-bg)] ${FOCUS}`}
+                className={`rounded-[10px] p-2 hover:bg-[var(--settings-bg)] ${FOCUS}`}
               >
                 <ChevronLeft className="size-4" />
               </button>
@@ -425,7 +485,7 @@ function MonthPicker({
                 type="button"
                 aria-label="Keyingi yil"
                 onClick={() => handleYearChange(1)}
-                className={`rounded-lg p-2 hover:bg-[var(--settings-bg)] ${FOCUS}`}
+                className={`rounded-[10px] p-2 hover:bg-[var(--settings-bg)] ${FOCUS}`}
               >
                 <ChevronRight className="size-4" />
               </button>
@@ -437,7 +497,6 @@ function MonthPicker({
   );
 }
 
-// ─── Sidebar ───
 function Sidebar({
   filter,
   onFilter,
@@ -455,7 +514,7 @@ function Sidebar({
       className={`w-full p-4 sm:p-5 ${CARD}`}
     >
       <h2 className="text-sm font-semibold">Bugungi davomat</h2>
-      <p className="mt-2 text-4xl font-extrabold tabular-nums">
+      <p className="mt-2 text-4xl font-bold tracking-[-0.03em] tabular-nums">
         <Counter value={count("Kelgan")} suffix="" />
         <span className={`text-lg ${MUTED}`}> / {ATTENDANCE_TODAY.length}</span>
       </p>
@@ -487,15 +546,16 @@ function Sidebar({
               type="button"
               whileHover={{ x: 4 }}
               whileTap={{ scale: 0.98 }}
+              transition={SPRING}
               aria-pressed={filter === s}
               onClick={() => onFilter(filter === s ? null : s)}
-              className={`relative flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${FOCUS} hover:bg-[var(--settings-bg)]`}
+              className={`relative flex w-full cursor-pointer items-center gap-2 rounded-[14px] px-3 py-2.5 text-sm font-medium ${FOCUS} hover:bg-[var(--settings-bg)]`}
             >
               {filter === s && (
                 <motion.span
                   layoutId="status-highlight"
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-[#00b533]/15"
+                  className="absolute inset-0 rounded-[14px] bg-[#00b533]/15"
                 />
               )}
               <Icon className={`relative size-4 ${color}`} />
@@ -518,21 +578,20 @@ const GradesSkeleton = () => (
   >
     <div className="space-y-4 sm:space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Skeleton height={140} borderRadius={24} />
-        <Skeleton height={140} borderRadius={24} />
+        <Skeleton height={140} borderRadius={28} />
+        <Skeleton height={140} borderRadius={28} />
         <Skeleton
           height={140}
-          borderRadius={24}
+          borderRadius={28}
           containerClassName="sm:col-span-2 lg:col-span-1"
         />
       </div>
-      <Skeleton height={400} borderRadius={24} />
-      <Skeleton height={200} borderRadius={24} />
+      <Skeleton height={400} borderRadius={28} />
+      <Skeleton height={200} borderRadius={28} />
     </div>
   </SkeletonTheme>
 );
 
-// ─── Page ───
 export default function GradesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [month, setMonth] = useState<Month>({ month: 9, year: 2026 });
@@ -545,14 +604,17 @@ export default function GradesPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen w-full bg-[var(--settings-bg)] p-3 text-[var(--settings-text)] transition-colors duration-300 sm:p-6 lg:p-8">
+      <div
+        className="min-h-screen w-full bg-[var(--settings-bg)] p-3
+                      text-[var(--settings-text)] transition-colors duration-300 sm:p-6 lg:p-8"
+      >
         <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
           <motion.header
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             className="relative z-30 flex flex-col gap-3 border-b border-white/20 pb-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
               Baholar
             </h1>
             <div className="grid grid-cols-2 items-center gap-2 sm:flex">
@@ -601,7 +663,9 @@ export default function GradesPage() {
                   className={`min-w-0 overflow-hidden ${CARD}`}
                 >
                   <div className="p-4 sm:px-6">
-                    <h2 className="text-lg font-bold">Talabalar</h2>
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
+                      Talabalar
+                    </h2>
                   </div>
                   <div className="w-full overflow-x-auto">
                     <GradesTable />

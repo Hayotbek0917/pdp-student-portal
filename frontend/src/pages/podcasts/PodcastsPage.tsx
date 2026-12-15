@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   motion,
   AnimatePresence,
@@ -123,7 +123,7 @@ function Poster({
   );
 }
 
-// ─── Har bir video: o'z kartasi (chapda video, o'ngda ma'lumot) ───
+// ─── Har bir video: chapda video (to'liq), o'rtada oq chiziq, o'ngda faqat sarlavha ───
 function VideoCard({
   video,
   playing,
@@ -138,7 +138,7 @@ function VideoCard({
       layout
       variants={rise}
       whileHover={{ y: -4 }}
-      className={`group relative flex min-w-0 items-center gap-3 overflow-hidden rounded-3xl border bg-[var(--settings-card)] p-3 shadow-sm transition-[border-color,box-shadow] duration-300 hover:shadow-lg sm:gap-5 sm:p-4 ${
+      className={`group relative flex min-w-0 items-stretch overflow-hidden rounded-3xl border bg-[var(--settings-card)] shadow-sm transition-[border-color,box-shadow] duration-300 hover:shadow-lg ${
         playing
           ? "border-[#00b533]/50 shadow-lg"
           : "border-[var(--settings-border)] hover:border-[#00b533]/30"
@@ -148,32 +148,19 @@ function VideoCard({
         <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#00b533]/10 blur-3xl" />
       )}
 
-      {/* CHAP: video */}
-      <div className="relative aspect-video w-[44%] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md sm:w-[46%]">
-        {playing ? (
-          <iframe
-            className="size-full border-0"
-            src={`https://www.youtube.com/embed/${video.youtubeId}?autoplay=1`}
-            title={video.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        ) : (
-          <Poster video={video} title={video.title} onPlay={onPlay} />
-        )}
+      {/* CHAP: video — kartaning butun chap tomonini to'liq qoplaydi */}
+      <div className="relative aspect-video w-[55%] shrink-0 overflow-hidden bg-black sm:w-[58%]">
+        <Poster video={video} title={video.title} onPlay={onPlay} />
       </div>
 
-      {/* O'NG: nomi va ma'lumotlar */}
-      <div className="relative min-w-0 flex-1">
-        <h3 className="mb-1.5 line-clamp-4 break-words text-sm font-bold leading-snug transition-colors group-hover:text-[#00b533] sm:mb-2 sm:line-clamp-3 sm:text-base lg:text-lg">
+      {/* O'RTA: oq vertikal chiziq */}
+      <div className="w-px shrink-0 self-stretch bg-white/80" />
+
+      {/* O'NG: faqat sarlavha */}
+      <div className="relative flex min-w-0 flex-1 items-center p-3 sm:p-4">
+        <h3 className="line-clamp-4 break-words text-sm font-bold leading-snug transition-colors group-hover:text-[#00b533] sm:line-clamp-5 sm:text-base lg:text-lg">
           {video.title}
         </h3>
-        <p className="truncate text-xs text-[var(--settings-text-muted)] sm:text-sm">
-          {video.author}
-        </p>
-        <p className="mt-0.5 text-[11px] text-[var(--settings-text-muted)] sm:text-xs">
-          {video.views} · {video.date}
-        </p>
       </div>
     </motion.article>
   );
@@ -182,7 +169,42 @@ function VideoCard({
 export default function PodcastsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeVideo, setActiveVideo] = useState<string | null>(null); // ijro etilayotgan video
+  const [activeVideo, setActiveVideo] = useState<Video | null>(null);
+
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Клик по видео: открываем оверлей и просим fullscreen
+  const openFullscreen = (video: Video) => {
+    setActiveVideo(video);
+    requestAnimationFrame(() => {
+      overlayRef.current?.requestFullscreen?.().catch(() => {
+        // fullscreen API недоступен — остаёмся в оверлее на весь экран окна
+      });
+    });
+  };
+
+  const closeFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+    setActiveVideo(null);
+  };
+
+  // Esc / выход из fullscreen — закрываем оверлей
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setActiveVideo(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeFullscreen();
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -261,8 +283,8 @@ export default function PodcastsPage() {
                   <VideoCard
                     key={video.id}
                     video={video}
-                    playing={activeVideo === video.youtubeId}
-                    onPlay={() => setActiveVideo(video.youtubeId)}
+                    playing={activeVideo?.id === video.id}
+                    onPlay={() => openFullscreen(video)}
                   />
                 ))}
               </motion.div>
@@ -270,6 +292,37 @@ export default function PodcastsPage() {
           </AnimatePresence>
         </div>
       </div>
+
+      {/* FULLSCREEN O'YNA */}
+      <AnimatePresence>
+        {activeVideo && (
+          <motion.div
+            ref={overlayRef}
+            key="fullscreen-player"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black"
+          >
+            <button
+              type="button"
+              onClick={closeFullscreen}
+              aria-label="Yopish"
+              className="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20"
+            >
+              <X className="size-5" />
+            </button>
+
+            <iframe
+              className="size-full border-0"
+              src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?autoplay=1&rel=0`}
+              title={activeVideo.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </MotionConfig>
   );
 }

@@ -19,53 +19,70 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
 
   return (
     <motion.section
-      initial={reduce ? false : { y: 16, scale: 0.98 }}
+      initial={reduce ? false : { y: 18, scale: 0.97 }}
       animate={{ y: 0, scale: 1 }}
-      transition={{ duration: 0.6, ease: EASE }}
-      className="relative group w-full rounded-2xl
+      transition={{ duration: 0.65, ease: EASE }}
+      className={`relative group w-full rounded-[28px]
                  border border-[var(--pdp-card-border)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  bg-[var(--pdp-card-bg)]
                  px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6
                  overflow-hidden
-                 hover:border-[var(--pdp-card-hover-br)]
-                 hover:shadow-[var(--pdp-card-hover-sh)]
-                 transition-[border-color,box-shadow] duration-300"
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 ${reduce ? "" : "hover:border-[var(--pdp-card-hover-br)] hover:shadow-[var(--pdp-card-hover-sh)]"}
+                 transition-[border-color,box-shadow,transform] duration-300
+                 before:pointer-events-none before:absolute before:inset-0
+                 before:rounded-[inherit]
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                 after:pointer-events-none after:absolute after:inset-x-6 after:top-0
+                 after:h-px after:bg-gradient-to-r after:from-transparent
+                 after:via-white/25 after:to-transparent`}
     >
       {!reduce && (
         <>
           <motion.span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-10 size-44 rounded-full blur-3xl bg-[var(--pdp-card-glow-a)]"
+            className="pointer-events-none absolute -top-20 -right-16 size-52 rounded-full
+                       blur-[64px] bg-[var(--pdp-card-glow-a)] opacity-60"
             animate={{ x: [0, -40, 0], y: [0, 26, 0] }}
-            transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
           />
           <motion.span
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-20 left-1/3 size-40 rounded-full blur-3xl bg-[var(--pdp-card-glow-b)]"
+            className="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full
+                       blur-[72px] bg-[var(--pdp-card-glow-b)] opacity-55"
             animate={{ x: [0, 50, 0], y: [0, -18, 0] }}
-            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
           />
         </>
       )}
 
-      {/* ✨ Hover shine-эффект */}
-      {!reduce && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        {!reduce && (
+          <span
+            className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                       -translate-x-full group-hover:translate-x-[340%]
+                       transition-transform duration-[900ms] ease-out
+                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent"
+          />
+        )}
+
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms] ease-out
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
         />
-      )}
+      </span>
 
       <div className="relative z-20 flex items-center gap-3 sm:gap-4">
         <div className="relative shrink-0 size-[72px] sm:size-[80px] grid place-items-center">
           {!reduce && (
             <motion.span
               aria-hidden="true"
-              className="absolute inset-0 rounded-full opacity-80 group-hover:opacity-100 transition-opacity"
+              className="absolute inset-0 rounded-full opacity-80 group-hover:opacity-100 transition-opacity blur-[2px]"
               style={{
                 background:
                   "conic-gradient(from 0deg, var(--pdp-card-accent), transparent 55%, var(--pdp-card-accent))",
@@ -81,9 +98,11 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
             />
           )}
           <motion.div
-            className="relative rounded-full overflow-hidden border-[3px] border-[var(--pdp-card-bg)] bg-[var(--pdp-bg-elevated)] size-16 sm:size-[72px]"
+            className="relative rounded-full overflow-hidden border-[3px] border-[var(--pdp-card-bg)]
+                       bg-[var(--pdp-bg-elevated)] size-16 sm:size-[72px]
+                       shadow-[0_2px_8px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.25)]"
             whileHover={reduce ? undefined : { scale: 1.06 }}
-            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            transition={{ type: "spring", stiffness: 400, damping: 26 }}
           >
             <img
               src={asd123}
@@ -106,8 +125,9 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <h2
-              className="font-heading font-extrabold leading-tight
-                         text-[20px] sm:text-[22px] lg:text-2xl text-[var(--pdp-fg)] truncate"
+              className="font-heading font-bold leading-[1.1]
+                         text-[20px] sm:text-[22px] lg:text-2xl
+                         text-[var(--pdp-fg)] truncate tracking-[-0.02em]"
             >
               {student.name}
             </h2>
@@ -130,7 +150,7 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
                     : { rotate: [0, 14, -10, 0], scale: [1, 1.15, 1] }
                 }
                 transition={{
-                  duration: 2.4,
+                  duration: 2.6,
                   repeat: Infinity,
                   repeatDelay: 3.5,
                   ease: "easeInOut",
@@ -144,7 +164,7 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
               </motion.span>
             </motion.span>
           </div>
-          <p className="mt-0.5 text-[12px] sm:text-[13px] text-[var(--pdp-fg-muted)] truncate">
+          <p className="mt-0.5 text-[12px] sm:text-[13px] text-[var(--pdp-fg-muted)] truncate tracking-tight">
             {student.role}
           </p>
         </motion.div>

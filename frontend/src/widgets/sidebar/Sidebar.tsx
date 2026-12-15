@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   MessageSquareMore,
   X,
@@ -298,25 +298,27 @@ export const Sidebar = memo(function Sidebar({
       >
         <div className="space-y-6">
           <div className="relative flex items-center justify-between px-0.5 pt-1 min-h-[36px]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <AnimatedLogo reduce={reduce} size={32} />
-              <div
-                className={cn(
-                  "min-w-0 overflow-hidden whitespace-nowrap",
-                  SMOOTH_TRANSITION,
-                  isDesktopCollapsed
-                    ? "lg:w-0 lg:opacity-0 lg:pointer-events-none"
-                    : "lg:w-36 lg:opacity-100",
-                )}
-              >
-                <div className="font-heading text-lg font-extrabold leading-none text-[var(--pdp-sidebar-fg-hover)]">
-                  PDP
-                </div>
-                <div className="text-[10px] tracking-widest uppercase mt-1 truncate text-[var(--pdp-sidebar-fg)]">
-                  {t("t.portalName", "Academy")}
+            <Link to="/dashboard">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AnimatedLogo reduce={reduce} size={32} />
+                <div
+                  className={cn(
+                    "min-w-0 overflow-hidden whitespace-nowrap",
+                    SMOOTH_TRANSITION,
+                    isDesktopCollapsed
+                      ? "lg:w-0 lg:opacity-0 lg:pointer-events-none"
+                      : "lg:w-36 lg:opacity-100",
+                  )}
+                >
+                  <div className="font-heading text-lg font-extrabold leading-none text-[var(--pdp-sidebar-fg-hover)]">
+                    PDP
+                  </div>
+                  <div className="text-[10px] tracking-widest uppercase mt-1 truncate text-[var(--pdp-sidebar-fg)]">
+                    {t("t.portalName", "Academy")}
+                  </div>
                 </div>
               </div>
-            </div>
+            </Link>
             <motion.button
               type="button"
               onClick={onCloseMobile}

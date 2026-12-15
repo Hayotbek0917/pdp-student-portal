@@ -36,7 +36,8 @@ import { Button } from "../../shared/ui/Button/Button";
 import { authApi } from "../../features/auth/api/auth.api";
 import type { UserSessionItem } from "../../features/auth/types/auth.types";
 
-// ─── Ma'lumotlar (O'zgartirilmagan) ───
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 const USER_DATA = {
   fullName: "Azizbek Karimov",
   birthDate: "2000-yil 15-Mart",
@@ -92,7 +93,6 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "security", label: "Xavfsizlik", icon: Shield },
 ];
 
-// ─── Animatsiyalar ───
 const container: Variants = {
   hidden: { opacity: 0 },
   show: { opacity: 1, transition: { staggerChildren: 0.1 } },
@@ -107,7 +107,6 @@ const item: Variants = {
   },
 };
 
-// ─── Bloklar: bitta asosiy, qolganlari sokin ───
 function Panel({
   primary = false,
   children,
@@ -119,24 +118,43 @@ function Panel({
   return (
     <motion.section
       variants={item}
-      className={`group relative overflow-hidden rounded-3xl border border-[var(--settings-border)] p-6 sm:p-8 ${
-        primary ? "bg-[var(--settings-card)] shadow-lg" : ""
-      }`}
+      className={`group relative overflow-hidden rounded-[28px]
+                  border border-[var(--settings-border)]
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  p-6 sm:p-8
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                  before:pointer-events-none before:absolute before:inset-0
+                  before:rounded-[inherit]
+                  before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                  after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                  after:h-px after:bg-gradient-to-r after:from-transparent
+                  after:via-white/25 after:to-transparent
+                  ${primary ? "bg-[var(--settings-card)]" : ""}`}
     >
-      {/* ✨ Hover shine-эффект */}
-      {!reduce && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+      >
+        {!reduce && (
+          <span
+            className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                       transition-transform duration-[900ms] ease-out
+                       group-hover:translate-x-[340%]"
+          />
+        )}
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                     -translate-x-full group-hover:translate-x-[320%]
-                     transition-transform duration-[900ms]
-                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                     z-10"
+          className="absolute inset-0
+                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                     opacity-70"
         />
-      )}
+      </span>
 
       {primary && (
-        <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-3xl" />
+        <div
+          className="pointer-events-none absolute -right-20 -top-20 size-64
+                        rounded-full bg-[#00b533]/10 blur-[64px]"
+        />
       )}
       <div className="relative z-20">{children}</div>
     </motion.section>
@@ -151,7 +169,7 @@ function Title({
   children: ReactNode;
 }) {
   return (
-    <h2 className="flex items-center gap-2 text-xl font-bold">
+    <h2 className="flex items-center gap-2 text-xl font-bold tracking-[-0.01em]">
       <Icon className="size-5 shrink-0 text-[#00b533]" />
       {children}
     </h2>
@@ -176,20 +194,28 @@ function Field({
     <div className={`group min-w-0 ${className}`}>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-xs font-semibold text-[var(--settings-text-muted)] transition-colors group-focus-within:text-[#00b533]"
+        className="mb-1.5 block text-xs font-semibold text-[var(--settings-text-muted)]
+                   transition-colors group-focus-within:text-[#00b533]"
       >
         {label}
       </label>
       <div className="relative">
-        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--settings-text-muted)]">
+        <span
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2
+                         text-sm font-bold text-[var(--settings-text-muted)]"
+        >
           {Icon ? <Icon className="size-4" /> : prefix}
         </span>
         <input
           id={id}
           {...props}
-          className={`w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-bg)] py-3.5 pr-4 text-base transition-colors focus:border-[#00b533] focus:outline-none sm:text-sm ${
-            Icon || prefix ? "pl-10" : "pl-4"
-          }`}
+          className={`w-full rounded-[14px]
+                      border border-[var(--settings-border)]
+                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
+                      bg-[var(--settings-bg)] py-3.5 pr-4 text-base
+                      transition-colors focus:border-[#00b533] focus:outline-none sm:text-sm
+                      ${Icon || prefix ? "pl-10" : "pl-4"}`}
         />
       </div>
     </div>
@@ -201,30 +227,40 @@ const SettingsSkeleton = () => (
     baseColor="var(--settings-border)"
     highlightColor="var(--settings-card)"
   >
-    <div className="rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-6 sm:p-8">
+    <div
+      className="rounded-[28px] border border-[var(--settings-border)]
+                    ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                    bg-[var(--settings-card)] p-6 sm:p-8
+                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
+    >
       <Skeleton height={32} width="40%" className="mb-6" />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} height={56} borderRadius={12} />
+          <Skeleton key={i} height={56} borderRadius={14} />
         ))}
       </div>
     </div>
   </SkeletonTheme>
 );
 
-// ─── Shaxsiy ma'lumotlar ───
 function ProfileTab() {
   return (
     <>
       <Panel primary>
         <div className="mb-8 flex flex-col items-start gap-6 md:flex-row md:items-center">
-          <div className="size-20 shrink-0 rounded-full bg-gradient-to-br from-gray-200 to-gray-400 p-1 shadow-md dark:from-gray-700 dark:to-gray-900 sm:size-24">
+          <div
+            className="size-20 shrink-0 rounded-full
+                          bg-gradient-to-br from-gray-200 to-gray-400 p-1
+                          ring-1 ring-white/20 dark:ring-white/10
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_14px_rgba(0,0,0,0.18)]
+                          dark:from-gray-700 dark:to-gray-900 sm:size-24"
+          >
             <div className="flex h-full w-full items-center justify-center rounded-full bg-[var(--settings-bg)]">
               <User className="size-10 text-[var(--settings-text-muted)]" />
             </div>
           </div>
           <div className="min-w-0">
-            <h2 className="break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <h2 className="break-words text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
               {USER_DATA.fullName}
             </h2>
             <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
@@ -249,7 +285,9 @@ function ProfileTab() {
       </Panel>
 
       <Panel>
-        <h3 className="mb-6 text-lg font-bold">Kontakt ma'lumotlari</h3>
+        <h3 className="mb-6 text-lg font-bold tracking-[-0.01em]">
+          Kontakt ma'lumotlari
+        </h3>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
             label="Telefon raqam"
@@ -272,11 +310,13 @@ function ProfileTab() {
         </div>
         <motion.div
           whileTap={{ scale: 0.97 }}
+          transition={SPRING}
           className="mt-6 flex justify-end"
         >
           <Button
             variant="primary"
-            className="w-full rounded-xl px-6 py-3 sm:w-auto"
+            className="w-full rounded-[14px] px-6 py-3 sm:w-auto
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
           >
             Saqlash
           </Button>
@@ -286,7 +326,6 @@ function ProfileTab() {
   );
 }
 
-// ─── Xavfsizlik ───
 function SecurityTab() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
@@ -387,7 +426,10 @@ function SecurityTab() {
     <>
       <Panel primary>
         <Title icon={Key}>Parolni o'zgartirish</Title>
-        <form onSubmit={handlePasswordSubmit} className="mt-6 max-w-md space-y-5">
+        <form
+          onSubmit={handlePasswordSubmit}
+          className="mt-6 max-w-md space-y-5"
+        >
           <Field
             label="Joriy parol"
             type="password"
@@ -405,15 +447,16 @@ function SecurityTab() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            {/* 8 ta belgigacha to'ladi */}
             <div
               aria-hidden
-              className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--settings-border)]"
+              className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--settings-border)]
+                         shadow-[inset_0_1px_2px_rgba(0,0,0,0.25),inset_0_-1px_0_rgba(255,255,255,0.08)]"
             >
               <motion.div
                 initial={false}
                 animate={{ scaleX: Math.min(password.length / 8, 1) }}
-                className="h-full origin-left bg-[#00b533]"
+                className="h-full origin-left bg-[#00b533]
+                           shadow-[0_0_8px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
               />
             </div>
           </div>
@@ -427,24 +470,35 @@ function SecurityTab() {
           />
 
           {errorMsg && (
-            <p className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-500">
+            <p
+              className="flex items-center gap-2 rounded-[14px]
+                          border border-red-500/30 bg-red-500/10 px-3.5 py-2.5
+                          text-xs font-medium text-red-500
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+            >
               <AlertCircle className="size-4 shrink-0" />
               {errorMsg}
             </p>
           )}
           {successMsg && (
-            <p className="flex items-center gap-2 rounded-xl border border-[#00b533]/30 bg-[#00b533]/10 px-3.5 py-2.5 text-xs font-medium text-[#00b533]">
+            <p
+              className="flex items-center gap-2 rounded-[14px]
+                          border border-[#00b533]/30 bg-[#00b533]/10 px-3.5 py-2.5
+                          text-xs font-medium text-[#00b533]
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+            >
               <CheckCircle2 className="size-4 shrink-0" />
               {successMsg}
             </p>
           )}
 
-          <motion.div whileTap={{ scale: 0.97 }}>
+          <motion.div whileTap={{ scale: 0.97 }} transition={SPRING}>
             <Button
               type="submit"
               variant="primary"
               disabled={submitting}
-              className="mt-2 w-full rounded-xl py-3.5"
+              className="mt-2 w-full rounded-[14px] py-3.5
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
             >
               {submitting ? (
                 <span className="inline-flex items-center gap-2">
@@ -463,8 +517,8 @@ function SecurityTab() {
         <Title icon={Monitor}>Faol seanslar</Title>
         {sessionsLoading ? (
           <div className="mt-4 space-y-3">
-            <Skeleton height={48} borderRadius={12} />
-            <Skeleton height={48} borderRadius={12} />
+            <Skeleton height={48} borderRadius={14} />
+            <Skeleton height={48} borderRadius={14} />
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-[var(--settings-border)]">
@@ -472,25 +526,32 @@ function SecurityTab() {
               <motion.li
                 key={session.id}
                 whileHover={{ x: 4 }}
+                transition={SPRING}
                 className="group relative overflow-hidden flex items-center gap-4 py-4"
               >
-                {/* ✨ Hover shine-эффект для строки */}
-                {!reduce && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                               -translate-x-full group-hover:translate-x-[320%]
-                               transition-transform duration-[900ms]
-                               bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                               z-10"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+                >
+                  {!reduce && (
+                    <span
+                      className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                                 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                                 transition-transform duration-[900ms] ease-out
+                                 group-hover:translate-x-[340%]"
+                    />
+                  )}
+                </span>
                 <Monitor className="relative z-20 size-5 shrink-0 text-[var(--settings-text-muted)]" />
                 <div className="relative z-20 min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-[-0.01em]">
                     {session.device}
                     {session.is_current && (
-                      <span className="rounded-full border border-[#00b533]/20 bg-[#00b533]/10 px-2 py-0.5 text-[10px] text-[#00b533]">
+                      <span
+                        className="rounded-full border border-[#00b533]/20 bg-[#00b533]/10 px-2 py-0.5
+                                       text-[10px] font-semibold uppercase tracking-[0.1em] text-[#00b533]
+                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                      >
                         Joriy
                       </span>
                     )}
@@ -507,7 +568,10 @@ function SecurityTab() {
                     type="button"
                     disabled={revokingId === session.id}
                     onClick={() => handleRevokeSession(session.id)}
-                    className="relative z-20 shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-500 transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-50"
+                    className="relative z-20 shrink-0 rounded-[10px] px-3 py-2
+                               text-xs font-semibold text-red-500
+                               transition-colors hover:bg-red-500/10 hover:text-red-600
+                               disabled:opacity-50"
                   >
                     {revokingId === session.id ? "..." : "Chiqish"}
                   </button>
@@ -521,7 +585,6 @@ function SecurityTab() {
   );
 }
 
-// ─── To'lov va hujjatlar ───
 function BillingTab() {
   const [balance, setBalance] = useState(0);
   const reduce = useReducedMotion() ?? false;
@@ -537,7 +600,11 @@ function BillingTab() {
         <p className="text-sm text-[var(--settings-text-muted)]">
           Joriy balans
         </p>
-        <p className="mt-1 text-[clamp(1.5rem,7vw,3.5rem)] font-extrabold tabular-nums tracking-tight text-[#00b533]">
+        <p
+          className="mt-1 text-[clamp(1.5rem,7vw,3.5rem)] font-bold
+                      tabular-nums tracking-[-0.03em] text-[#00b533]
+                      [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.16)]"
+        >
           <NumberFlow
             value={balance}
             format={{ style: "currency", currency: "UZS" }}
@@ -551,21 +618,26 @@ function BillingTab() {
             <motion.li
               key={payment.id}
               whileHover={{ x: 4 }}
+              transition={SPRING}
               className="group relative overflow-hidden grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 py-4 sm:grid-cols-[1fr_auto_auto_auto]"
             >
-              {/* ✨ Hover shine-эффект для строки */}
-              {!reduce && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                             -translate-x-full group-hover:translate-x-[320%]
-                             transition-transform duration-[900ms]
-                             bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                             z-10"
-                />
-              )}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+              >
+                {!reduce && (
+                  <span
+                    className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                               bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                               transition-transform duration-[900ms] ease-out
+                               group-hover:translate-x-[340%]"
+                  />
+                )}
+              </span>
               <div className="relative z-20 min-w-0">
-                <p className="text-sm font-bold">{payment.id}</p>
+                <p className="text-sm font-bold tracking-[-0.01em]">
+                  {payment.id}
+                </p>
                 <p className="text-xs text-[var(--settings-text-muted)]">
                   {payment.date}
                 </p>
@@ -573,16 +645,24 @@ function BillingTab() {
               <span className="relative z-20 text-right text-sm font-bold tabular-nums">
                 {payment.amount}
               </span>
-              <span className="relative z-20 inline-flex items-center gap-1 justify-self-start rounded-md border border-[#00b533]/20 bg-[#00b533]/10 px-2.5 py-1 text-xs font-semibold text-[#00b533]">
+              <span
+                className="relative z-20 inline-flex items-center gap-1 justify-self-start
+                               rounded-full border border-[#00b533]/20 bg-[#00b533]/10
+                               px-2.5 py-1 text-xs font-semibold text-[#00b533]
+                               shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+              >
                 <CheckCircle2 className="size-3.5" />
                 {payment.status}
               </span>
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.85 }}
+                transition={SPRING}
                 title="Yuklab olish"
                 aria-label="Yuklab olish"
-                className="relative z-20 justify-self-end rounded-lg p-2 text-[var(--settings-text-muted)] transition-colors hover:bg-[var(--settings-card)] hover:text-[#00b533]"
+                className="relative z-20 justify-self-end rounded-[10px] p-2
+                           text-[var(--settings-text-muted)]
+                           transition-colors hover:bg-[var(--settings-card)] hover:text-[#00b533]"
               >
                 <Download className="size-4" />
               </motion.button>
@@ -612,10 +692,13 @@ export default function SettingsPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen w-full bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
+      <div
+        className="min-h-screen w-full bg-[var(--settings-bg)] p-4
+                      text-[var(--settings-text)] transition-colors duration-300 sm:p-8"
+      >
         <div className="mx-auto flex w-full flex-col gap-8 lg:flex-row">
           <aside className="w-full shrink-0 lg:sticky lg:top-8 lg:w-64 lg:self-start">
-            <h1 className="mb-6 px-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="mb-6 px-1 text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
               Sozlamalar
             </h1>
             <nav className="grid grid-cols-3 gap-2 lg:grid-cols-1">
@@ -628,11 +711,16 @@ export default function SettingsPage() {
                     onClick={() => setActiveTab(id)}
                     aria-current={isActive ? "page" : undefined}
                     whileTap={{ scale: 0.96 }}
-                    className={`relative isolate flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-semibold transition-colors sm:text-sm lg:flex-row lg:gap-3 lg:px-4 lg:text-left ${
-                      isActive
-                        ? "text-white"
-                        : "text-[var(--settings-text-muted)] hover:bg-[var(--settings-card)]"
-                    }`}
+                    transition={SPRING}
+                    className={`relative isolate flex min-w-0 flex-col items-center gap-1.5
+                                rounded-[16px] px-2 py-3 text-center text-xs font-semibold
+                                transition-colors sm:text-sm lg:flex-row lg:gap-3
+                                lg:px-4 lg:text-left
+                                ${
+                                  isActive
+                                    ? "text-white"
+                                    : "text-[var(--settings-text-muted)] hover:bg-[var(--settings-card)]"
+                                }`}
                   >
                     {isActive && (
                       <motion.span
@@ -642,7 +730,8 @@ export default function SettingsPage() {
                           stiffness: 300,
                           damping: 30,
                         }}
-                        className="absolute inset-0 -z-10 rounded-2xl bg-[#00b533] shadow-md"
+                        className="absolute inset-0 -z-10 rounded-[16px] bg-[#00b533]
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.3)]"
                       />
                     )}
                     <Icon className="size-5 shrink-0" />

@@ -126,6 +126,7 @@ function CircularStatCard({ stat }: { stat: Stat }) {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (stat.value / 100) * circumference;
   const isNegative = stat.trend?.startsWith("-");
+  const accent = stat.isLow ? "#ef4444" : "#00b533";
 
   return (
     <motion.div
@@ -179,7 +180,7 @@ function CircularStatCard({ stat }: { stat: Stat }) {
             cy="50"
             r={radius}
             fill="transparent"
-            stroke={stat.isLow ? "#ef4444" : "#00b533"}
+            stroke={accent}
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -188,6 +189,46 @@ function CircularStatCard({ stat }: { stat: Stat }) {
             transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
           />
         </svg>
+
+        {/* Центр кольца: пульсирующая точка + расходящиеся волны */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="relative flex size-4 items-center justify-center">
+            {/* Расходящиеся волны */}
+            <motion.span
+              className="absolute inline-flex size-full rounded-full"
+              style={{ backgroundColor: accent }}
+              initial={{ opacity: 0.5, scale: 1 }}
+              animate={{ opacity: 0, scale: 3.2 }}
+              transition={{
+                duration: 2,
+                ease: "easeOut",
+                repeat: Infinity,
+                repeatDelay: 0.4,
+              }}
+            />
+            <motion.span
+              className="absolute inline-flex size-full rounded-full"
+              style={{ backgroundColor: accent }}
+              initial={{ opacity: 0.35, scale: 1 }}
+              animate={{ opacity: 0, scale: 2.2 }}
+              transition={{
+                duration: 2,
+                ease: "easeOut",
+                repeat: Infinity,
+                repeatDelay: 0.4,
+                delay: 0.5,
+              }}
+            />
+            {/* Ядро */}
+            <span
+              className="relative inline-flex size-2.5 rounded-full"
+              style={{
+                backgroundColor: accent,
+                boxShadow: `0 0 12px 2px ${accent}66`,
+              }}
+            />
+          </span>
+        </div>
       </div>
 
       <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center">

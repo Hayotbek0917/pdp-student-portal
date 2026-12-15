@@ -40,8 +40,6 @@ type ServiceWithImage = ServiceItem & { image?: string };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/* ───────────────────────── Card ───────────────────────── */
-
 function ServiceCard({
   service,
   index,
@@ -65,7 +63,6 @@ function ServiceCard({
     [],
   );
 
-  // Лёгкий 3D-наклон + прожектор за курсором. Только CSS-переменные, без ререндеров.
   const onPointerMove = (e: React.PointerEvent) => {
     if (reduce || e.pointerType !== "mouse") return;
     const el = elRef.current;
@@ -93,7 +90,7 @@ function ServiceCard({
   const outerClass = `group relative block outline-none
     w-[min(76vw,264px)] h-[196px]
     sm:w-[250px] sm:h-[212px]
-    lg:w-[290px] lg:h-[236px]
+    lg:w-[340px] lg:h-[260px]
     rounded-[30px] [perspective:900px]
     transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]
     ${reduce ? "" : "hover:-translate-y-1.5 active:scale-[0.985] active:duration-150"}
@@ -110,7 +107,6 @@ function ServiceCard({
         [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]
         group-hover:shadow-[var(--pdp-card-hover-sh)]`}
     >
-      {/* вращающаяся светящаяся рамка (крутится только при hover) */}
       {!reduce && (
         <span
           aria-hidden="true"
@@ -127,14 +123,12 @@ function ServiceCard({
         </span>
       )}
 
-      {/* тело карточки */}
       <div
         className="relative flex size-full flex-col justify-end overflow-hidden
                    rounded-[29px] p-4 sm:p-5
                    bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
       >
-        {/* фон: свечение, прожектор, блик, виньетка */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
@@ -164,7 +158,6 @@ function ServiceCard({
           <span className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
         </span>
 
-        {/* водяной знак-иконка */}
         {!hasImage && (
           <Icon
             aria-hidden="true"
@@ -177,7 +170,6 @@ function ServiceCard({
           />
         )}
 
-        {/* иконка-чип или картинка */}
         {hasImage ? (
           <motion.div
             aria-hidden="true"
@@ -226,7 +218,6 @@ function ServiceCard({
           </div>
         )}
 
-        {/* кнопка-стрелка */}
         <span
           aria-hidden="true"
           className="absolute right-3.5 bottom-3.5 sm:right-4 sm:bottom-4
@@ -240,7 +231,6 @@ function ServiceCard({
           <ArrowUpRight className="size-4 sm:size-[18px]" />
         </span>
 
-        {/* текст */}
         <div className="relative pr-12 sm:pr-14 transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
           <h4
             className="text-[15px] sm:text-base lg:text-[17px] font-semibold leading-[1.15]
@@ -291,8 +281,6 @@ function ServiceCard({
   );
 }
 
-/* ───────────────────────── Carousel ───────────────────────── */
-
 export interface ServicesCarouselProps {
   services: ServiceItem[];
 }
@@ -303,15 +291,12 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
   const reduce = useReducedMotion() ?? false;
   const [swiper, setSwiper] = useState<SwiperType | null>(null);
 
-  // loop включаем только когда карточек достаточно, иначе Swiper «прыгает»
   const loop = items.length > 5;
 
-  // при изменении числа карточек пересчитываем Swiper
   useEffect(() => {
     swiper?.update();
   }, [swiper, items.length]);
 
-  // пауза автоплея, когда вкладка скрыта
   useEffect(() => {
     if (!swiper || reduce) return;
     const onVis = () => {
@@ -328,8 +313,7 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
     "linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 36px), transparent 100%)";
 
   return (
-    <section className="min-w-0">
-      {/* заголовок + навигация */}
+    <section className="min-w-0 w-full">
       <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
         <motion.h3
           initial={reduce ? false : { opacity: 0, x: -16 }}
@@ -388,7 +372,6 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
         </div>
       </div>
 
-      {/* лента */}
       <Swiper
         modules={[Autoplay, Mousewheel, Keyboard]}
         onSwiper={setSwiper}
@@ -415,7 +398,7 @@ function ServicesCarouselBase({ services }: ServicesCarouselProps) {
         mousewheel={{ forceToAxis: true, thresholdDelta: 4, sensitivity: 0.8 }}
         keyboard={{ enabled: true, onlyInViewport: true }}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
-        className="!overflow-hidden !px-0.5 !pt-3 !pb-4 !-mt-3"
+        className="!overflow-hidden !px-0.5 !pt-3 !pb-4 !-mt-3 !w-full"
       >
         {items.map((service, i) => (
           <SwiperSlide key={service.id} className="!h-auto !w-auto">

@@ -180,8 +180,6 @@ function InlineSkeleton({ height }: { height: string }) {
   );
 }
 
-/* ---------- Ошибка загрузки lazy-блока не роняет всю страницу ---------- */
-
 class SectionBoundary extends Component<
   { label: string; children: ReactNode },
   { failed: boolean }
@@ -205,8 +203,6 @@ class SectionBoundary extends Component<
     );
   }
 }
-
-/* ---------- Анимации ---------- */
 
 function Reveal({
   children,
@@ -301,8 +297,6 @@ function HeroFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------- Страница ---------- */
-
 export default function DashboardPage() {
   const { t } = useTranslation("dashboard");
   const { data, isLoading, isError, refetch } = useDashboardData();
@@ -353,7 +347,7 @@ export default function DashboardPage() {
   return (
     <div className="w-full overflow-x-clip tabular-nums">
       <div className="grid grid-cols-1 items-stretch gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
-        {/* LEFT */}
+        {/* LEFT (профиль + домашка) */}
         <div className={`${column} lg:col-span-3 lg:col-start-1 lg:row-span-2`}>
           {student && (
             <Reveal
@@ -371,18 +365,9 @@ export default function DashboardPage() {
               <ActiveHomeworkCard homework={homework} />
             </Reveal>
           )}
-          {services && (
-            <Reveal className="order-8 flex min-h-0 flex-1 flex-col md:col-span-2 lg:order-none [&>*]:flex-1">
-              <SectionBoundary label={retry}>
-                <Suspense fallback={<InlineSkeleton height="12rem" />}>
-                  <ServicesCarousel services={services} />
-                </Suspense>
-              </SectionBoundary>
-            </Reveal>
-          )}
         </div>
 
-        {/* MIDDLE */}
+        {/* MIDDLE (урок + библиотека) */}
         <div className={`${column} lg:col-span-6 lg:col-start-4`}>
           {upcomingLesson && (
             <Reveal className="order-2 md:col-span-2 lg:order-none">
@@ -405,27 +390,38 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* RIGHT */}
-        <div className={`${column} lg:col-span-3 lg:col-start-10`}>
+        {/* RIGHT (статы + лидеры + игры) */}
+        {/* RIGHT (статы + лидеры + все игры столбцом) */}
+        <div
+          className={`${column} lg:col-span-3 lg:col-start-10 lg:row-span-2`}
+        >
           {stats && (
             <Reveal delay={0.2} className="order-4 lg:order-none">
               <StatsAndRatingCard stats={stats} />
             </Reveal>
           )}
-          <Reveal
-            delay={0.28}
-            className="order-5 flex min-h-0 flex-1 flex-col md:col-span-2 lg:order-none [&>*]:flex-1"
-          >
+
+          <Reveal delay={0.28} className="order-5 lg:order-none">
             <GroupLeadersCard leaders={groupLeaders} />
           </Reveal>
+
+          {miniGames && miniGames.length > 0 && (
+            <Reveal className="order-7 lg:order-none">
+              <SectionBoundary label={retry}>
+                <Suspense fallback={<InlineSkeleton height="7.5rem" />}>
+                  <MiniGamesList games={miniGames.slice(0, 3)} />
+                </Suspense>
+              </SectionBoundary>
+            </Reveal>
+          )}
         </div>
 
-        {/* MINI GAMES */}
-        {miniGames && miniGames.length > 0 && (
-          <Reveal className="order-7 md:col-span-2 lg:order-none lg:col-span-9 lg:col-start-4 lg:row-start-2">
+        {/* SERVICES — растянут до красной области (под Library, до правой колонки) */}
+        {services && (
+          <Reveal className="order-8 md:col-span-2 lg:order-none lg:col-span-9 lg:col-start-1 lg:row-start-2">
             <SectionBoundary label={retry}>
-              <Suspense fallback={<InlineSkeleton height="6.5rem" />}>
-                <MiniGamesList games={miniGames} />
+              <Suspense fallback={<InlineSkeleton height="14rem" />}>
+                <ServicesCarousel services={services} />
               </Suspense>
             </SectionBoundary>
           </Reveal>

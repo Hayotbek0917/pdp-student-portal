@@ -25,12 +25,10 @@ const cardVariants: Variants = {
 
 const MotionLink = motion.create(Link);
 
-// ============================================================
-// 🔧 РАЗМЕРЫ КАРТОЧЕК — МЕНЯЙ ЗДЕСЬ
-// ============================================================
+// Одна колонка, компактная высота
 const CARD_SIZE = {
   W: "w-full",
-  H: "h-[150px]",
+  H: "h-[96px]",
 };
 
 function GameCard({
@@ -166,7 +164,7 @@ function MiniGamesListBase({
       variants={listVariants}
       initial={reduce ? false : "hidden"}
       animate="show"
-      className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full min-w-0"
+      className="grid grid-cols-1 gap-4 sm:gap-5 lg:gap-6 w-full min-w-0"
     >
       {items.map((game, i) => (
         <GameCard key={game.id} game={game} index={i} reduce={reduce} />

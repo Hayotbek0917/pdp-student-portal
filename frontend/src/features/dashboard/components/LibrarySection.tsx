@@ -181,34 +181,32 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
               <Equalizer reduce={reduce} />
 
               <motion.div
-                className="relative w-28 lg:w-36 shrink-0 flex items-center justify-center
-             bg-white/40 dark:bg-black/20 rounded-2xl p-1
-             shadow-[0_8px_24px_-8px_rgba(0,0,0,0.15)] dark:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.5)]
-             border border-white/50 dark:border-white/10
-             backdrop-blur-md overflow-hidden group/img"
+                className="relative w-20 lg:w-24 shrink-0 flex items-center justify-center
+   bg-white/40 dark:bg-black/20 rounded-xl p-1
+   shadow-[0_6px_16px_-6px_rgba(0,0,0,0.15)] dark:shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)]
+   border border-white/50 dark:border-white/10
+   backdrop-blur-md overflow-hidden group/img"
                 style={{ aspectRatio: "1 / 1" }}
-                animate={reduce ? undefined : { y: [0, -5, 0] }}
+                animate={reduce ? undefined : { y: [0, -4, 0] }}
                 transition={{
                   duration: 3.4,
                   repeat: Infinity,
                   ease: "easeInOut",
                 }}
               >
-                <div className="absolute inset-0 bg-gradient-to-tr from-emerald-400/20 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-500" />
-
                 <img
                   src={headphones}
                   alt=""
                   aria-hidden="true"
-                  width={128}
-                  height={128}
+                  width={64}
+                  height={64}
                   loading="lazy"
                   decoding="async"
                   fetchPriority="low"
                   referrerPolicy="no-referrer"
-                  className="relative z-10 size-full object-cover rounded-2xl drop-shadow-md select-none pointer-events-none
-               transition-all duration-500 ease-out
-               group-hover:scale-110 group-hover:drop-shadow-xl"
+                  className="relative z-10 w-full h-full object-cover rounded-lg drop-shadow select-none pointer-events-none
+     transition-all duration-500 ease-out
+     group-hover:scale-105 group-hover:drop-shadow-lg"
                 />
               </motion.div>
             </div>

@@ -5,7 +5,7 @@ import {
   MotionConfig,
   type Variants,
 } from "framer-motion";
-import { Play, Search, X } from "lucide-react";
+import { MicrochipIcon, Play, Search, X } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
@@ -222,10 +222,20 @@ export default function PodcastsPage() {
       <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
         <div className="mx-auto max-w-7xl">
           {/* Sarlavha va Qidiruv */}
-          <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-              PDP Academy YouTube kanalidagi eng so'nggi videolar
-            </h1>
+          <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <span
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
+                 bg-[#00b533]/10 text-[#00b533]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+              >
+                <MicrochipIcon className="size-5" />
+              </span>
+              <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                PDP Academy YouTube kanalidagi eng so'nggi videolar
+              </h1>
+            </div>
 
             <div className="group relative w-full shrink-0 sm:w-72">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />

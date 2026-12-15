@@ -19,6 +19,7 @@ import {
   QrCode,
   Eye,
   CheckCircle2,
+  CalendarDays,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -280,27 +281,26 @@ export default function EventsPage() {
           <motion.header
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center"
+            className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center"
           >
             <div>
-              <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-                Tadbirlar
-              </h1>
+              <div className="flex items-center gap-3">
+                <span
+                  className="inline-flex size-10 items-center justify-center rounded-[14px]
+                   bg-[#00b533]/10 text-[#00b533]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+                >
+                  <CalendarDays className="size-5" />
+                </span>
+                <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
+                  Tadbirlar
+                </h1>
+              </div>
               <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
                 O'zingizga yoqqan tadbirni tanlang va ro'yxatdan o'ting.
               </p>
             </div>
-            <motion.div
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 2.5, repeat: Infinity }}
-              className="flex items-center gap-2 rounded-[14px]
-                         border border-[#00b533]/20 bg-[#00b533]/10 px-4 py-2
-                         text-sm font-bold text-[#00b533]
-                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
-            >
-              <QrCode className="size-4" /> Barchasi bepul
-            </motion.div>
           </motion.header>
 
           <AnimatePresence mode="wait">

@@ -5,6 +5,9 @@ import {
   MotionConfig,
   useReducedMotion,
   useScroll,
+  useSpring,
+  useMotionValue,
+  useMotionTemplate,
   type Variants,
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
@@ -16,7 +19,7 @@ import {
   Lock,
   Play,
   X,
-  Trash2,
+  FileQuestion,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -37,98 +40,277 @@ const MOCK_EXAMS = [
 
 type Exam = (typeof MOCK_EXAMS)[number];
 
-const MOCK_QUESTIONS = [
+type Question = {
+  id: number;
+  heading: string;
+  subtitle?: string;
+  body: string;
+};
+
+const MOCK_QUESTIONS: Question[] = [
   {
     id: 1,
-    question:
-      "Django ORM-da select_related va prefetch_related o'rtasidagi asosiy farq nimada va qachon qaysi biri ishlatiladi?",
-    options: [
-      {
-        id: "a",
-        text: "select_related (SQL JOIN) vs prefetch_related (Separate queries)",
-      },
-      {
-        id: "b",
-        text: "select_related bitta SQL JOIN qiladi (ForeignKey), prefetch_related esa alohida query orqali (ManyToMany)",
-      },
-      {
-        id: "c",
-        text: "Ikkalasi ham bir xil ishlaydi, hech qanday farqi yo'q",
-      },
-      {
-        id: "d",
-        text: "prefetch_related faqat cache uchun, select_related esa faqat bazadan o'qish uchun",
-      },
-    ],
+    heading: "",
+    subtitle: "",
+    body: `Quyidagi modellarni yarat:
+
+👤 User (custom user bo‘lsa yaxshi)
+username
+email
+role (ADMIN, AUTHOR, READER)
+
+📝 Post
+title
+content
+author (FK → User)
+category (FK → Category)
+tags (ManyToMany → Tag)
+is_published
+views_count
+created_at
+
+🗂 Category
+name
+
+🏷 Tag
+name
+
+❤️ Like
+user
+post
+
+👉 Constraint qo‘shing:
+1 user 1 postga faqat 1 marta like bosishi mumkin
+
+🔄 2. Serializer (advanced logic)
+PostSerializer:
+author read-only
+likes_count (annotate yoki method field)
+is_liked (request.user ga qarab)
+tags nested yoki slug orqali
+
+👉 Bonus:
+create/update da taglarni avtomatik create qilsin
+
+🔐 3. JWT Auth
+djangorestframework-simplejwt
+
+Qo‘shimcha:
+Custom token ichiga role qo‘shing
+
+🔑 4. Permission (murakkab)
+Custom permission yoz:
+
+Rules:
+ADMIN → hamma narsani qila oladi
+AUTHOR → faqat o‘z postini edit/delete
+READER → faqat o‘qiydi
+
+👉 Custom class yoz (IsAuthorOrAdmin kabi)
+
+🔎 5. Advanced Filter/Search
+django-filter
+
+Filter:
+category
+tags (multi filter)
+created_at range
+views_count > X
+
+Search:
+title
+content
+
+Ordering:
+created_at
+views_count
+likes_count
+
+⚡️ 6. ViewSet (pro level)
+PostViewSet:
+CRUD
+/like/ custom action
+/unlike/ custom action
+/popular/ → eng ko‘p ko‘rilgan postlar
+/my-posts/ → user postlari
+
+👉 views_count:
+retrieve qilinganda +1 bo‘lsin
+
+🛠 7. Admin panel (pro customization)
+Admin’da:
+Inline Like ko‘rsatish
+list_display:
+title, author, views_count, is_published
+filter:
+category, is_published
+search:
+title, content
+
+👉 Bonus:
+views_count ni readonly qiling
+
+🧠 8. Performance (important)
+select_related
+prefetch_related
+annotate bilan likes_count
+
+📄 9. Default Settings
+DEFAULT_PERMISSION → IsAuthenticated
+Pagination (limit/offset)
+Throttling qo‘shish (optional)`,
   },
   {
-    id: 2,
-    question:
-      "PostgreSQL'da indeks turlaridan qaysi biri matn bo'yicha qidiruvda eng samarali hisoblanadi?",
-    options: [
-      { id: "a", text: "B-tree" },
-      { id: "b", text: "GIN" },
-      { id: "c", text: "Hash" },
-      { id: "d", text: "BRIN" },
-    ],
+    id: 1,
+    heading: "Model struktura",
+    subtitle: "Murakkabroq — quyidagi modellarni yarat",
+    body: `Quyidagi modellarni yarat:
+
+👤 User (custom user bo‘lsa yaxshi)
+username
+email
+role (ADMIN, AUTHOR, READER)
+
+📝 Post
+title
+content
+author (FK → User)
+category (FK → Category)
+tags (ManyToMany → Tag)
+is_published
+views_count
+created_at
+
+🗂 Category
+name
+
+🏷 Tag
+name
+
+❤️ Like
+user
+post
+
+👉 Constraint qo‘shing:
+1 user 1 postga faqat 1 marta like bosishi mumkin
+
+🔄 2. Serializer (advanced logic)
+PostSerializer:
+author read-only
+likes_count (annotate yoki method field)
+is_liked (request.user ga qarab)
+tags nested yoki slug orqali
+
+👉 Bonus:
+create/update da taglarni avtomatik create qilsin
+
+🔐 3. JWT Auth
+djangorestframework-simplejwt
+
+Qo‘shimcha:
+Custom token ichiga role qo‘shing
+
+🔑 4. Permission (murakkab)
+Custom permission yoz:
+
+Rules:
+ADMIN → hamma narsani qila oladi
+AUTHOR → faqat o‘z postini edit/delete
+READER → faqat o‘qiydi
+
+👉 Custom class yoz (IsAuthorOrAdmin kabi)
+
+🔎 5. Advanced Filter/Search
+django-filter
+
+Filter:
+category
+tags (multi filter)
+created_at range
+views_count > X
+
+Search:
+title
+content
+
+Ordering:
+created_at
+views_count
+likes_count
+
+⚡️ 6. ViewSet (pro level)
+PostViewSet:
+CRUD
+/like/ custom action
+/unlike/ custom action
+/popular/ → eng ko‘p ko‘rilgan postlar
+/my-posts/ → user postlari
+
+👉 views_count:
+retrieve qilinganda +1 bo‘lsin
+
+🛠 7. Admin panel (pro customization)
+Admin’da:
+Inline Like ko‘rsatish
+list_display:
+title, author, views_count, is_published
+filter:
+category, is_published
+search:
+title, content
+
+👉 Bonus:
+views_count ni readonly qiling
+
+🧠 8. Performance (important)
+select_related
+prefetch_related
+annotate bilan likes_count
+
+📄 9. Default Settings
+DEFAULT_PERMISSION → IsAuthenticated
+Pagination (limit/offset)
+Throttling qo‘shish (optional)`,
   },
-  {
-    id: 3,
-    question:
-      "Django REST Framework'da autentifikatsiya uchun qaysi klass JWT tokenlarni tekshiradi?",
-    options: [
-      { id: "a", text: "TokenAuthentication" },
-      { id: "b", text: "JWTAuthentication" },
-      { id: "c", text: "SessionAuthentication" },
-      { id: "d", text: "BasicAuthentication" },
-    ],
-  },
-  {
-    id: 4,
-    question:
-      "FastAPI'da async endpoint ichida sinxron blokirovka qiluvchi funksiyani chaqirish qanday muammo tug'diradi?",
-    options: [
-      { id: "a", text: "Hech qanday muammo yo'q" },
-      { id: "b", text: "Event loop bloklanadi va boshqa so'rovlar kechikadi" },
-      { id: "c", text: "Faqat xotira sarfi oshadi" },
-      { id: "d", text: "Faqat log yozilmaydi" },
-    ],
-  },
-  {
-    id: 5,
-    question:
-      "Docker'da bir nechta konteynerni birgalikda boshqarish uchun qaysi vosita ishlatiladi?",
-    options: [
-      { id: "a", text: "Dockerfile" },
-      { id: "b", text: "docker-compose" },
-      { id: "c", text: "docker push" },
-      { id: "d", text: "docker inspect" },
-    ],
-  },
-] as const;
+];
 
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+const SPRING_UI = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const listVariants: Variants = {
+const pageVariants: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
+  show: { transition: { staggerChildren: 0.12, delayChildren: 0.05 } },
 };
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: spring },
-  exit: { opacity: 0, scale: 0.97, transition: { duration: 0.15 } },
-};
-const optionsVariants: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.08 } },
-};
-const optionVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
+
+const mainVariants: Variants = {
+  hidden: { opacity: 0, y: 28, scale: 0.97 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 260, damping: 22 },
+    scale: 1,
+    transition: {
+      type: "spring",
+      stiffness: 180,
+      damping: 20,
+      staggerChildren: 0.08,
+      delayChildren: 0.15,
+    },
   },
+};
+
+const riseVariants: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: spring },
+};
+
+const listVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04, delayChildren: 0.3 } },
+};
+
+const rowVariants: Variants = {
+  hidden: { opacity: 0, x: -12 },
+  show: { opacity: 1, x: 0, transition: spring },
 };
 
 const skeletonColors = {
@@ -140,7 +322,7 @@ const MockSkeleton = () => (
   <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
     <div className="space-y-3 lg:col-span-2">
       <Skeleton height={40} width="55%" borderRadius={12} {...skeletonColors} />
-      <div className="max-h-[calc(100vh-220px)] space-y-3 overflow-hidden">
+      <div className="space-y-3">
         {[1, 2, 3, 4, 5].map((j) => (
           <Skeleton key={j} height={84} borderRadius={18} {...skeletonColors} />
         ))}
@@ -153,127 +335,89 @@ const MockSkeleton = () => (
   </div>
 );
 
-/* ============================================================
-   BACKGROUND INSIDE EACH MODULE CARD (MODULE 1–10)
-   Uses ONLY existing palette: #00b533 + settings tokens.
-   ============================================================ */
-function ModuleCardBackground({
-  reduce,
-  index,
-}: {
-  reduce: boolean;
-  index: number;
-}) {
-  const variant = index % 4;
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-2xl"
-    >
-      {/* Soft green glow */}
-      <div
-        className="absolute -right-10 -top-10 size-32 rounded-full bg-[#00b533]/10 blur-2xl"
-        style={
-          reduce
-            ? undefined
-            : {
-                animation: `floatSlow ${8 + variant}s ease-in-out infinite`,
-              }
-        }
-      />
-      <div
-        className="absolute -bottom-12 -left-8 size-28 rounded-full bg-[#00b533]/[0.07] blur-2xl"
-        style={
-          reduce
-            ? undefined
-            : {
-                animation: `floatSlow ${9 + variant}s ease-in-out infinite reverse`,
-              }
-        }
-      />
-
-      {/* Subtle grid */}
-      <div
-        className="absolute inset-0 opacity-[0.14]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, var(--settings-border) 1px, transparent 1px), linear-gradient(to bottom, var(--settings-border) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-          maskImage:
-            "radial-gradient(ellipse at 70% 50%, black 30%, transparent 80%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse at 70% 50%, black 30%, transparent 80%)",
-        }}
-      />
-
-      {/* Decorative question marks */}
-      <span className="absolute right-[14%] top-[10%] select-none text-2xl font-black text-[#00b533]/15 sm:text-3xl">
-        ?
-      </span>
-      <span className="absolute left-[38%] top-[-6%] rotate-12 select-none text-xl font-black text-[#00b533]/10 sm:text-2xl">
-        ?
-      </span>
-      <span className="absolute right-[4%] bottom-[8%] -rotate-12 select-none text-2xl font-black text-[#00b533]/12 sm:text-3xl">
-        ?
-      </span>
-      <span className="absolute left-[52%] bottom-[-8%] rotate-6 select-none text-xl font-black text-[#00b533]/10 sm:text-2xl">
-        ?
-      </span>
-      <span className="absolute left-[24%] top-[42%] select-none text-lg font-black text-[#00b533]/10 sm:text-xl">
-        ?
-      </span>
-
-      {/* Thin ring */}
-      <div className="absolute -right-6 top-1/2 size-20 -translate-y-1/2 rounded-full border border-[#00b533]/10" />
-    </div>
-  );
-}
-
-function ExamCard({
+function ExamRow({
   exam,
   index,
-  reduce,
   isActive,
   onStart,
 }: {
   exam: Exam;
   index: number;
-  reduce: boolean;
   isActive: boolean;
   onStart: () => void;
 }) {
-  return (
-    <motion.li
-      layout={!reduce}
-      variants={itemVariants}
-      exit="exit"
-      whileHover={reduce ? undefined : { y: -2 }}
-      whileTap={reduce ? undefined : { scale: 0.985 }}
-      transition={{ type: "spring", stiffness: 300, damping: 26 }}
-      className={`group relative overflow-hidden rounded-2xl border px-5 py-4 transition-[border-color,box-shadow,background-color] duration-300 ${
-        isActive
-          ? "border-[#00b533]/70 bg-[#00b533]/[0.06] shadow-lg shadow-[#00b533]/10"
-          : "border-[var(--settings-border)] bg-[var(--settings-card)] hover:border-[#00b533]/40 hover:shadow-md hover:shadow-black/5"
-      }`}
-    >
-      {/* Background strictly inside each MODULE card */}
-      <ModuleCardBackground reduce={reduce} index={index} />
+  const positions = [
+    { top: "-6px", right: "-4px", rotate: -12, size: 64 },
+    { bottom: "-8px", left: "18%", rotate: 8, size: 56 },
+    { top: "8px", left: "-6px", rotate: -6, size: 60 },
+    { bottom: "-4px", right: "22%", rotate: 14, size: 52 },
+    { top: "-10px", left: "42%", rotate: -18, size: 58 },
+    { bottom: "6px", right: "-8px", rotate: 6, size: 62 },
+    { top: "14px", right: "30%", rotate: -10, size: 54 },
+    { bottom: "-10px", left: "-2px", rotate: 12, size: 66 },
+    { top: "-4px", left: "24%", rotate: -8, size: 50 },
+    { bottom: "4px", right: "10%", rotate: 16, size: 60 },
+  ];
+  const pos = positions[index % positions.length];
 
-      <div className="relative z-10 flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
+  return (
+    <motion.div
+      variants={rowVariants}
+      className={`relative overflow-hidden rounded-[18px]
+                  border border-[var(--settings-border)]
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  bg-[var(--settings-card)]
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                  transition-[border-color,box-shadow] duration-300
+                  ${isActive ? "border-[#00b533]/40 shadow-[var(--pdp-card-hover-sh)]" : ""}`}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          top: pos.top,
+          bottom: pos.bottom,
+          left: pos.left,
+          right: pos.right,
+          fontSize: pos.size,
+          transform: `rotate(${pos.rotate}deg)`,
+        }}
+        className="pointer-events-none select-none absolute z-0 font-black leading-none
+                   text-[#00b533]/[0.18] drop-shadow-[0_0_12px_rgba(0,181,51,0.25)]"
+      >
+        ?
+      </span>
+
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-1 transition-colors duration-300 ${
+          isActive ? "bg-[#00b533]" : "bg-[#00b533]/40"
+        }`}
+      />
+
+      {isActive && (
+        <motion.span
+          layoutId="exam-active-indicator"
+          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+          className="absolute inset-0 z-0 bg-[#00b533]/[0.07]
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+        />
+      )}
+
+      <div
+        className="relative z-10 flex items-center justify-between gap-4
+                      px-4 py-3.5 pl-5 transition-colors
+                      hover:bg-[var(--settings-bg)]/60 sm:px-5 sm:pl-6"
+      >
+        <div className="flex min-w-0 items-center gap-4">
           <span
-            className={`grid size-10 shrink-0 place-items-center rounded-xl text-xs font-bold tabular-nums transition-colors duration-300 ${
-              isActive
-                ? "bg-[#00b533] text-white"
-                : "bg-[var(--settings-bg)] text-[var(--settings-text-muted)] group-hover:bg-[#00b533]/10 group-hover:text-[#00b533]"
+            className={`w-7 shrink-0 text-sm font-bold tabular-nums transition-colors duration-300 ${
+              isActive ? "text-[#00b533]" : "text-[var(--settings-text-muted)]"
             }`}
           >
             {String(index + 1).padStart(2, "0")}
           </span>
-
           <h3
-            className={`min-w-0 truncate text-[15px] font-bold tracking-tight transition-colors sm:text-base ${
+            className={`min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em] transition-colors ${
               isActive ? "text-[#00b533]" : "text-[var(--settings-text)]"
             }`}
           >
@@ -282,14 +426,16 @@ function ExamCard({
         </div>
 
         <Button
-          variant="primary"
+          variant={isActive ? "primary" : "secondary"}
           onClick={onStart}
-          className="shrink-0 gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-transform hover:scale-105 active:scale-95"
+          className="shrink-0 gap-1.5 rounded-[14px] px-3.5 py-2 text-xs font-bold
+                     transition-transform hover:scale-105 active:scale-95
+                     motion-reduce:transform-none motion-reduce:transition-none"
         >
           <Play className="size-3 fill-current" /> Boshlash
         </Button>
       </div>
-    </motion.li>
+    </motion.div>
   );
 }
 
@@ -301,7 +447,8 @@ function LockedOverlay({ onUnlock }: { onUnlock: () => void }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.3 }}
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[var(--settings-card)]/60 backdrop-blur-xl"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center
+                 bg-[var(--settings-card)]/60 backdrop-blur-xl"
     >
       <motion.div
         initial={{ scale: 0.85, opacity: 0 }}
@@ -315,11 +462,16 @@ function LockedOverlay({ onUnlock }: { onUnlock: () => void }) {
             transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
             className="absolute inset-0 rounded-full bg-[#00b533]/25 blur-xl"
           />
-          <div className="relative grid size-16 place-items-center rounded-2xl bg-[#00b533]/10 text-[#00b533] ring-1 ring-[#00b533]/30">
+          <div
+            className="relative grid size-16 place-items-center rounded-[20px]
+                          bg-[#00b533]/10 text-[#00b533]
+                          ring-1 ring-[#00b533]/30
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+          >
             <Lock className="size-7" />
           </div>
         </div>
-        <h3 className="text-lg font-bold tracking-tight text-[var(--settings-text)]">
+        <h3 className="text-lg font-bold tracking-[-0.01em] text-[var(--settings-text)]">
           Savollar qulflangan
         </h3>
       </motion.div>
@@ -356,22 +508,25 @@ function FinishModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
-            className="relative z-10 w-full max-w-sm rounded-3xl border border-[var(--settings-border)] bg-[var(--settings-card)] p-7 shadow-2xl"
+            className="relative z-10 w-full max-w-sm rounded-[28px]
+                       border border-[var(--settings-border)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       bg-[var(--settings-card)] p-7
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_60px_rgba(0,0,0,0.35)]"
           >
             <button
               type="button"
               onClick={onCancel}
               aria-label="Yopish"
-              className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[var(--settings-text-muted)] transition-colors hover:bg-[var(--settings-bg)] hover:text-[var(--settings-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
+              className="absolute right-4 top-4 grid size-8 place-items-center rounded-full
+                         text-[var(--settings-text-muted)] transition-colors
+                         hover:bg-[var(--settings-bg)] hover:text-[var(--settings-text)]
+                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
             >
               <X className="size-4" />
             </button>
 
-            <div className="mb-5 grid size-12 place-items-center rounded-2xl bg-[#00b533]/10 text-[#00b533] ring-1 ring-[#00b533]/25">
-              <Trash2 className="size-5" />
-            </div>
-
-            <h3 className="text-xl font-bold tracking-tight text-[var(--settings-text)]">
+            <h3 className="text-xl font-bold tracking-[-0.01em] text-[var(--settings-text)]">
               Imtihonni tugatish?
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--settings-text-muted)]">
@@ -383,17 +538,22 @@ function FinishModal({
               <Button
                 variant="secondary"
                 onClick={onCancel}
-                className="rounded-xl px-4 py-2.5 text-sm font-bold"
+                className="rounded-[14px] px-4 py-2.5 text-sm font-bold
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
               >
                 Bekor qilish
               </Button>
-              <Button
-                variant="primary"
+              <motion.button
                 onClick={onConfirm}
-                className="rounded-xl px-4 py-2.5 text-sm font-bold"
+                whileHover={{ scale: 1.03, y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                transition={SPRING_UI}
+                className="rounded-[14px] bg-red-600 px-4 py-2.5 text-sm font-bold text-white
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
+                           hover:bg-red-700"
               >
                 Ha, tugatish
-              </Button>
+              </motion.button>
             </div>
           </motion.div>
         </motion.div>
@@ -402,16 +562,60 @@ function FinishModal({
   );
 }
 
+function QuestionText({ body }: { body: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ container: ref });
+  const scaleY = useSpring(scrollYProgress, {
+    stiffness: 200,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  return (
+    <div className="relative mb-6">
+      <div
+        ref={ref}
+        className="max-h-[52vh] overflow-y-auto rounded-[20px]
+                   border border-[var(--settings-border)]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   bg-[var(--settings-bg)]/50 p-5 pr-7
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.06)]
+                   sm:p-6 sm:pr-8"
+        style={{
+          scrollbarWidth: "none",
+          scrollBehavior: "smooth",
+        }}
+      >
+        <p
+          className="whitespace-pre-line break-words text-[15px] leading-relaxed
+                      text-[var(--settings-text)] sm:text-base"
+        >
+          {body}
+        </p>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="absolute bottom-4 right-2.5 top-4 w-0.5 overflow-hidden rounded-full
+                   bg-[var(--settings-border)]
+                   shadow-[inset_0_1px_1px_rgba(0,0,0,0.15)]"
+      >
+        <motion.div
+          style={{ scaleY }}
+          className="h-full origin-top rounded-full bg-[#00b533]
+                     shadow-[0_0_6px_#00b533]"
+        />
+      </div>
+    </div>
+  );
+}
+
 function QuestionCard({
   reduce,
   currentIndex,
   total,
-  selectedOption,
-  answers,
-  onSelect,
   onNext,
   onPrev,
-  onGoTo,
   onFinish,
   isLocked,
   onUnlock,
@@ -421,12 +625,8 @@ function QuestionCard({
   reduce: boolean;
   currentIndex: number;
   total: number;
-  selectedOption: string | null;
-  answers: Record<number, string>;
-  onSelect: (id: string) => void;
   onNext: () => void;
   onPrev: () => void;
-  onGoTo: (index: number) => void;
   onFinish: () => void;
   isLocked: boolean;
   onUnlock: () => void;
@@ -439,54 +639,95 @@ function QuestionCard({
   const [shownPct, setShownPct] = useState(reduce ? progressPct : 0);
   const isLast = currentIndex + 1 === total;
 
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const spotlight = useMotionTemplate`radial-gradient(420px circle at ${mx}px ${my}px, rgba(0,181,51,0.10), transparent 70%)`;
+
   useEffect(() => {
     const t = setTimeout(() => setShownPct(progressPct), 200);
     return () => clearTimeout(t);
   }, [progressPct]);
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-xl shadow-black/[0.04]">
+    <div
+      onPointerMove={(e) => {
+        if (reduce) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mx.set(e.clientX - rect.left);
+        my.set(e.clientY - rect.top);
+      }}
+      className="group relative overflow-hidden rounded-[28px]
+                 border border-[#00b533]/25 bg-[var(--settings-card)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_20px_60px_-12px_rgba(0,181,51,0.18)]"
+    >
+      {!reduce && (
+        <motion.div
+          aria-hidden="true"
+          style={{ background: spotlight }}
+          className="pointer-events-none absolute inset-0 z-0 opacity-0
+                     transition-opacity duration-300 group-hover:opacity-100"
+        />
+      )}
+
       <AnimatePresence>
         {isLocked && <LockedOverlay onUnlock={onUnlock} />}
       </AnimatePresence>
 
-      <motion.div
-        initial={false}
-        animate={{ filter: isLocked ? "blur(12px)" : "blur(0px)" }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className={isLocked ? "pointer-events-none select-none" : ""}
+      <div
+        className={`relative z-10 transition-[filter] duration-500 ease-out ${
+          isLocked ? "pointer-events-none select-none blur-[12px]" : "blur-0"
+        }`}
       >
-        {/* Header */}
-        <div className="border-b border-[var(--settings-border)] px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
-          <div className="mb-6 flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-purple-500/10 text-purple-500 ring-1 ring-purple-500/20">
+        <div className="border-b border-[var(--settings-border)] px-6 pb-5 pt-6 sm:px-8 sm:pt-8">
+          <motion.div
+            variants={riseVariants}
+            className="mb-7 flex items-center gap-3.5"
+          >
+            <span
+              className="grid size-11 shrink-0 place-items-center rounded-[14px]
+                             bg-purple-500/10 text-purple-500 ring-1 ring-purple-500/20
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+            >
               <HelpCircle className="size-5" />
             </span>
-            <p className="text-2xl font-bold tracking-tight text-[var(--settings-text)] sm:text-3xl">
+            <p className="text-3xl font-bold tracking-[-0.02em] text-[var(--settings-text)] sm:text-4xl">
               Savollar
             </p>
-          </div>
+          </motion.div>
 
-          <div className="mb-2.5 flex items-baseline justify-between text-sm font-semibold text-[var(--settings-text-muted)]">
-            <span className="tabular-nums">
-              Savol {current} / {total}
-            </span>
-            <span className="text-lg font-extrabold tabular-nums text-[#00b533]">
-              <NumberFlow value={shownPct} suffix="%" />
-            </span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--settings-border)]">
-            <motion.div
-              className="h-full origin-left rounded-full bg-gradient-to-r from-[#00b533] to-emerald-400"
-              initial={false}
-              animate={{ scaleX: progressPct / 100 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-            />
-          </div>
+          <motion.div variants={riseVariants}>
+            <div className="mb-2.5 flex items-baseline justify-between text-sm font-semibold text-[var(--settings-text-muted)]">
+              <span className="flex items-baseline gap-1 tabular-nums">
+                Savol <NumberFlow value={current} /> / {total}
+              </span>
+              <span
+                className="text-2xl font-bold tabular-nums text-[#00b533]
+                               [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]
+                               sm:text-3xl"
+              >
+                <NumberFlow value={shownPct} suffix="%" />
+              </span>
+            </div>
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-[var(--settings-border)]
+                            shadow-[inset_0_1px_2px_rgba(0,0,0,0.25),inset_0_-1px_0_rgba(255,255,255,0.08)]"
+            >
+              <motion.div
+                className="h-full origin-left rounded-full bg-gradient-to-r from-[#00b533] to-emerald-400
+                           shadow-[0_0_12px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
+                initial={false}
+                animate={{ scaleX: progressPct / 100 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+              />
+            </div>
+          </motion.div>
         </div>
 
-        {/* Body */}
-        <div className="flex flex-col px-6 py-6 sm:px-8 sm:py-8">
+        <motion.div
+          variants={riseVariants}
+          className="flex flex-col px-6 py-6 sm:px-8 sm:py-8"
+        >
           <AnimatePresence mode="wait">
             {isFinished ? (
               <motion.div
@@ -497,20 +738,35 @@ function QuestionCard({
                 transition={{ type: "spring", stiffness: 260, damping: 24 }}
                 className="flex flex-col items-center gap-4 py-12 text-center"
               >
-                <span className="grid size-16 place-items-center rounded-3xl bg-[#00b533]/10 text-[#00b533] ring-1 ring-[#00b533]/30">
+                <motion.span
+                  initial={{ scale: 0.6, rotate: -12 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 260,
+                    damping: 14,
+                    delay: 0.1,
+                  }}
+                  className="grid size-16 place-items-center rounded-[20px]
+                             bg-[#00b533]/10 text-[#00b533] ring-1 ring-[#00b533]/30
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                >
                   <ShieldCheck className="size-8" />
-                </span>
-                <h3 className="text-2xl font-extrabold tracking-tight text-[var(--settings-text)]">
+                </motion.span>
+                <h3 className="text-2xl font-bold tracking-[-0.02em] text-[var(--settings-text)]">
                   Imtihon yakunlandi
                 </h3>
                 <p className="max-w-sm text-sm leading-relaxed text-[var(--settings-text-muted)]">
-                  Barcha savollarga javob berdingiz. Natijani tekshirish uchun
+                  Barcha savollarni ko'rib chiqdingiz. Qaytadan boshlash uchun
                   quyidagi tugmani bosing.
                 </p>
                 <Button
                   variant="primary"
                   onClick={onRestart}
-                  className="mt-3 rounded-xl px-7 py-3 text-sm font-bold"
+                  className="mt-3 rounded-[16px] px-7 py-3 text-sm font-bold
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
+                             transition-transform hover:scale-105 active:scale-95
+                             motion-reduce:transform-none"
                 >
                   Qaytadan boshlash
                 </Button>
@@ -523,100 +779,67 @@ function QuestionCard({
                 exit={{ opacity: 0, x: -24 }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
               >
-                <h3 className="mb-7 max-w-3xl break-words text-xl font-extrabold leading-snug tracking-tight text-[var(--settings-text)] sm:text-2xl">
-                  {question.question}
-                </h3>
+                <div className="mb-5">
+                  <h3 className="text-3xl font-bold tracking-[-0.02em] text-[var(--settings-text)] sm:text-4xl">
+                    {question.heading}
+                  </h3>
+                  {question.subtitle && (
+                    <p className="mt-2 text-sm font-medium text-[var(--settings-text-muted)]">
+                      {question.subtitle}
+                    </p>
+                  )}
+                </div>
 
-                <motion.div
-                  variants={optionsVariants}
-                  initial="hidden"
-                  animate="show"
-                  className="space-y-3"
+                <QuestionText body={question.body} />
+
+                <div
+                  className="flex flex-col items-stretch justify-between gap-3
+                                border-t border-[var(--settings-border)] pt-6
+                                sm:flex-row sm:items-center"
                 >
-                  {question.options.map((opt) => {
-                    const active = selectedOption === opt.id;
-                    return (
-                      <motion.button
-                        key={opt.id}
-                        variants={optionVariants}
-                        whileHover={reduce ? undefined : { x: 3 }}
-                        whileTap={reduce ? undefined : { scale: 0.99 }}
-                        type="button"
-                        onClick={() => onSelect(opt.id)}
-                        aria-pressed={active}
-                        className={`relative flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40 ${
-                          active
-                            ? "border-[#00b533] bg-[#00b533]/[0.07] shadow-md shadow-[#00b533]/10"
-                            : "border-[var(--settings-border)] bg-[var(--settings-bg)] hover:border-[#00b533]/40 hover:bg-[#00b533]/[0.04]"
-                        }`}
-                      >
-                        <span
-                          className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${
-                            active
-                              ? "border-[#00b533]"
-                              : "border-[var(--settings-text-muted)]/50"
-                          }`}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="option-dot"
-                              className="size-3 rounded-full bg-[#00b533]"
-                              transition={{
-                                type: "spring",
-                                stiffness: 400,
-                                damping: 28,
-                              }}
-                            />
-                          )}
-                        </span>
-                        <span
-                          className={`break-words text-[15px] font-medium leading-relaxed transition-colors ${
-                            active
-                              ? "text-[var(--settings-text)]"
-                              : "text-[var(--settings-text-muted)]"
-                          }`}
-                        >
-                          {opt.text}
-                        </span>
-                      </motion.button>
-                    );
-                  })}
-                </motion.div>
-
-                <div className="mt-8 flex flex-col items-stretch justify-between gap-3 border-t border-[var(--settings-border)] pt-6 sm:flex-row sm:items-center">
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
                       onClick={onPrev}
                       disabled={currentIndex === 0}
-                      className="gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-40"
+                      className="gap-1.5 rounded-[14px] px-4 py-2.5 text-sm font-bold
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]
+                                 transition-transform active:scale-95 disabled:opacity-40
+                                 motion-reduce:transform-none"
                     >
                       <ChevronLeft className="size-4" /> Orqaga
                     </Button>
                     <Button
                       variant="primary"
-                      disabled={!selectedOption}
+                      disabled={isLast}
                       onClick={onNext}
-                      className="gap-2 rounded-xl px-6 py-2.5 text-sm font-bold"
+                      className="gap-2 rounded-[14px] px-6 py-2.5 text-sm font-bold
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
+                                 transition-transform hover:scale-105 active:scale-95
+                                 motion-reduce:transform-none"
                     >
                       Keyingi savol <ChevronRight className="size-4" />
                     </Button>
                   </div>
-
-                  <Button
-                    variant="secondary"
+                  <motion.button
                     disabled={!isLast}
                     onClick={onFinish}
-                    className="rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-40"
+                    whileHover={isLast ? { scale: 1.03, y: -1 } : undefined}
+                    whileTap={isLast ? { scale: 0.97 } : undefined}
+                    transition={SPRING_UI}
+                    className="rounded-[14px] bg-red-600 px-4 py-2.5 text-sm font-bold text-white
+                               shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
+                               transition-transform hover:bg-red-700 active:scale-95
+                               disabled:opacity-40 motion-reduce:transform-none"
                   >
                     Tugatish
-                  </Button>
+                  </motion.button>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   );
 }
@@ -624,34 +847,23 @@ function QuestionCard({
 export default function MockPage() {
   const reduce = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(true);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [isLocked, setIsLocked] = useState(true);
   const [activeExam, setActiveExam] = useState<number | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const listRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ container: listRef });
-
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
     return () => clearTimeout(timer);
   }, []);
 
-  const selectedOption = answers[currentIndex] ?? null;
-
   const handleStart = (examId: number) => {
     setActiveExam(examId);
     setIsLocked(false);
-    setAnswers({});
     setCurrentIndex(0);
     setIsFinished(false);
     setConfirmOpen(false);
-  };
-
-  const handleSelect = (id: string) => {
-    setAnswers((prev) => ({ ...prev, [currentIndex]: id }));
   };
 
   const handleNext = () => {
@@ -663,34 +875,26 @@ export default function MockPage() {
     setCurrentIndex((i) => Math.max(0, i - 1));
   };
 
-  const handleGoTo = (index: number) => {
-    setCurrentIndex(index);
-  };
-
   const handleFinish = () => setConfirmOpen(true);
 
   const confirmFinish = () => {
     setConfirmOpen(false);
-    setAnswers({});
     setCurrentIndex(0);
     setIsFinished(true);
   };
 
   const handleRestart = () => {
     setCurrentIndex(0);
-    setAnswers({});
     setIsFinished(false);
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <style>{`
-        @keyframes floatSlow {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-          50% { transform: translate3d(0, -14px, 0) scale(1.08); }
-        }
-      `}</style>
-      <div className="min-h-screen overflow-x-hidden bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8 lg:p-10">
+      <div
+        className="min-h-screen overflow-x-hidden bg-[var(--settings-bg)] p-4
+                      text-[var(--settings-text)] transition-colors duration-300
+                      sm:p-8 lg:p-10"
+      >
         <div className="mx-auto max-w-7xl">
           <motion.header
             initial={{ opacity: 0, y: -16 }}
@@ -698,14 +902,26 @@ export default function MockPage() {
             transition={{ type: "spring", stiffness: 220, damping: 24 }}
             className="mb-8 sm:mb-12"
           >
-            <h1 className="bg-gradient-to-r from-[var(--settings-text)] via-[var(--settings-text)] to-[#00b533] bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl lg:text-6xl">
-              Mock imtihoni
-            </h1>
+            <div className="flex items-center gap-3">
+              <span
+                className="inline-flex size-10 items-center justify-center rounded-[14px]
+                           bg-[#00b533]/10 text-[#00b533]
+                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+              >
+                <FileQuestion className="size-5" />
+              </span>
+              <h1 className="break-words bg-gradient-to-r from-[var(--settings-text)] via-[var(--settings-text)] to-[#00b533] bg-clip-text text-4xl font-bold tracking-[-0.02em] text-transparent sm:text-5xl lg:text-6xl">
+                Mock imtihoni
+              </h1>
+            </div>
+
             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--settings-text-muted)]">
               Ustoz tomonidan tuzilgan sinov imtihonlari va savollar ro'yxati.
             </p>
-          </motion.header>
 
+            <div className="mt-10 border-t border-white/15 pt-6 sm:mt-14"></div>
+          </motion.header>
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div
@@ -722,50 +938,19 @@ export default function MockPage() {
                 key="content"
                 initial="hidden"
                 animate="show"
-                variants={listVariants}
-                className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5 lg:gap-8"
+                variants={pageVariants}
+                className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-5 lg:gap-8"
               >
                 <motion.section
-                  variants={{
-                    hidden: { opacity: 0, y: 28, scale: 0.97 },
-                    show: {
-                      opacity: 1,
-                      y: 0,
-                      scale: 1,
-                      transition: {
-                        type: "spring",
-                        stiffness: 180,
-                        damping: 20,
-                      },
-                    },
-                  }}
-                  className="order-1 lg:order-2 lg:sticky lg:top-8 lg:col-span-3"
+                  variants={mainVariants}
+                  className="order-1 min-w-0 lg:order-2 lg:col-span-3"
                 >
-                  <div className="mb-3 flex h-7 items-center justify-between">
-                    {!isLocked && !isFinished && (
-                      <motion.span
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="inline-flex items-center gap-2 rounded-full bg-[#00b533]/10 px-3 py-1 text-xs font-bold text-[#00b533] ring-1 ring-[#00b533]/20"
-                      >
-                        <span className="relative flex size-1.5">
-                          <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00b533] opacity-75" />
-                          <span className="relative inline-flex size-1.5 rounded-full bg-[#00b533]" />
-                        </span>
-                        Faol
-                      </motion.span>
-                    )}
-                  </div>
                   <QuestionCard
                     reduce={reduce}
                     currentIndex={currentIndex}
                     total={MOCK_QUESTIONS.length}
-                    selectedOption={selectedOption}
-                    answers={answers}
-                    onSelect={handleSelect}
                     onNext={handleNext}
                     onPrev={handlePrev}
-                    onGoTo={handleGoTo}
                     onFinish={handleFinish}
                     isLocked={isLocked}
                     onUnlock={() => setIsLocked(false)}
@@ -774,44 +959,30 @@ export default function MockPage() {
                   />
                 </motion.section>
 
-                <aside className="order-2 min-w-0 lg:order-1 lg:col-span-2">
-                  <div className="mb-3 h-0.5 w-full overflow-hidden rounded-full bg-[var(--settings-border)]">
-                    <motion.div
-                      style={{ scaleX: scrollYProgress }}
-                      className="h-full origin-left rounded-full bg-gradient-to-r from-[#00b533] to-emerald-400"
-                    />
-                  </div>
-
-                  <div
-                    ref={listRef}
-                    className="max-h-[calc(100vh-200px)] overflow-y-auto pr-2"
-                    style={{
-                      scrollbarWidth: "thin",
-                      scrollbarColor: "var(--settings-border) transparent",
-                      scrollBehavior: "smooth",
-                    }}
+                <aside className="order-2 min-w-0 lg:order-1 lg:col-span-2 lg:border-r lg:border-white/15 lg:pr-8">
+                  <motion.div
+                    variants={listVariants}
+                    className="flex flex-col gap-2.5"
                   >
-                    <ul className="space-y-3 pb-2">
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {MOCK_EXAMS.map((exam) => (
-                          <ExamCard
-                            key={exam.id}
-                            exam={exam}
-                            index={MOCK_EXAMS.findIndex(
-                              (e) => e.id === exam.id,
-                            )}
-                            reduce={reduce}
-                            isActive={activeExam === exam.id}
-                            onStart={() => handleStart(exam.id)}
-                          />
-                        ))}
-                      </AnimatePresence>
-                    </ul>
-                  </div>
+                    {MOCK_EXAMS.map((exam, index) => (
+                      <ExamRow
+                        key={exam.id}
+                        exam={exam}
+                        index={index}
+                        isActive={activeExam === exam.id}
+                        onStart={() => handleStart(exam.id)}
+                      />
+                    ))}
+                  </motion.div>
                 </aside>
               </motion.div>
             )}
           </AnimatePresence>
+
+          <div className="mt-10 border-t border-white/15 pt-6 sm:mt-14"></div>
+          <p className="text-center text-sm leading-relaxed text-[var(--settings-text-muted)]">
+            Ustoz tomonidan tuzilgan sinov imtihonlari va savollar ro'yxati.
+          </p>
         </div>
       </div>
 

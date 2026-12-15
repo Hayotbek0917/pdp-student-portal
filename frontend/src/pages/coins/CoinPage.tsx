@@ -21,7 +21,8 @@ import {
 import { Button } from "../../shared/ui/Button/Button";
 
 import coins from "../../shared/assets/images/pdp-coin.png";
-import stars from "../../shared/assets/images/services-book.png";
+import stars from "../../shared/assets/images/pdp-stars.png";
+import { Link } from "react-router-dom";
 
 // ─── Easing & variants ───
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -566,16 +567,18 @@ export default function CoinPage() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-                  {GAMES.map((game, i) => (
-                    <GameCard
-                      key={game.id}
-                      game={game}
-                      index={i}
-                      reduce={reduce}
-                    />
-                  ))}
-                </div>
+                <Link to="/typingrace">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                    {GAMES.map((game, i) => (
+                      <GameCard
+                        key={game.id}
+                        game={game}
+                        index={i}
+                        reduce={reduce}
+                      />
+                    ))}
+                  </div>
+                </Link>
               </motion.div>
             )}
           </AnimatePresence>

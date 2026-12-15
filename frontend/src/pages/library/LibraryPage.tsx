@@ -142,6 +142,7 @@ const LibrarySkeleton = () => (
         key={i}
         className="bg-white dark:bg-[#1A2235] rounded-[24px] p-4
                    border border-gray-100 dark:border-white/5
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
       >
         <Skeleton
@@ -350,22 +351,22 @@ export default function LibraryPage() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 24 }}
-            className="mb-8"
+            className="mb-8 border-b border-white/20 pb-4"
           >
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5 mb-2">
                   <span
                     className="inline-flex size-10 items-center justify-center rounded-[14px]
-                                   bg-[#00b533]/10 text-[#00b533]
-                                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+                         bg-[#00b533]/10 text-[#00b533]
+                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
                   >
                     <LibraryBig className="size-5" />
                   </span>
                   <p
                     className="text-[25px] font-bold uppercase tracking-[0.12em]
-                                text-gray-400 dark:text-gray-500"
+                      text-gray-400 dark:text-gray-500"
                   >
                     Kutubxona
                   </p>
@@ -391,15 +392,15 @@ export default function LibraryPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full rounded-[14px]
-                               border border-gray-200 dark:border-white/10
-                               bg-white dark:bg-[#1A2235]
-                               ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                               shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
-                               py-3 pl-11 pr-24 text-sm
-                               text-gray-900 dark:text-white placeholder-gray-400
-                               focus:border-[#00b533] focus:outline-none
-                               focus:ring-4 focus:ring-[#00b533]/10
-                               transition-all"
+                     border border-gray-200 dark:border-white/10
+                     bg-white dark:bg-[#1A2235]
+                     ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                     py-3 pl-11 pr-24 text-sm
+                     text-gray-900 dark:text-white placeholder-gray-400
+                     focus:border-[#00b533] focus:outline-none
+                     focus:ring-4 focus:ring-[#00b533]/10
+                     transition-all"
                   />
                   <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
                     <AnimatePresence>
@@ -416,8 +417,8 @@ export default function LibraryPage() {
                           exit={{ opacity: 0, scale: 0.8 }}
                           transition={SPRING}
                           className="rounded-md p-1 text-gray-400
-                                     hover:text-gray-700 dark:hover:text-white
-                                     hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
+                           hover:text-gray-700 dark:hover:text-white
+                           hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
                         >
                           <X className="size-4" />
                         </motion.button>
@@ -425,10 +426,10 @@ export default function LibraryPage() {
                     </AnimatePresence>
                     <kbd
                       className="hidden sm:inline-flex items-center rounded-md
-                                    border border-gray-200 dark:border-white/10
-                                    bg-gray-50 dark:bg-white/5 px-1.5 py-0.5
-                                    text-[10px] font-mono text-gray-400
-                                    shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                          border border-gray-200 dark:border-white/10
+                          bg-gray-50 dark:bg-white/5 px-1.5 py-0.5
+                          text-[10px] font-mono text-gray-400
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                     >
                       /
                     </kbd>

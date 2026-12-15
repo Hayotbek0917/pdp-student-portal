@@ -1,5 +1,11 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, User, ArrowBigLeft } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  User,
+  ArrowBigLeft,
+  CalendarPlus,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -180,29 +186,19 @@ export default function LessonBron() {
             transition={{ duration: 0.4, ease: EASE }}
             className="max-w-6xl mx-auto"
           >
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/20 pb-4">
               <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
-                <motion.button
-                  onClick={() => navigate("/dashboard")}
-                  aria-label={t("back")}
-                  whileHover={reduce ? undefined : { scale: 1.06, x: -2 }}
-                  whileTap={reduce ? undefined : { scale: 0.94 }}
-                  transition={SPRING}
-                  className="group grid size-10 sm:size-11 shrink-0 place-items-center rounded-[14px]
-                             border border-[var(--border)]
-                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                             bg-[var(--lesson-bron-card)] text-[var(--lesson-bron-text)]
-                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
-                             transition-colors
-                             hover:border-[#00b533]/40 hover:bg-[#00b533]/10 hover:text-[#00b533]
-                             cursor-pointer"
+                <span
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
+                 bg-[#00b533]/10 text-[#00b533]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
                 >
-                  <ArrowBigLeft className="size-5" />
-                </motion.button>
-
+                  <CalendarPlus className="size-5" />
+                </span>
                 <h1
                   className="min-w-0 flex-1 truncate text-xl font-bold tracking-[-0.02em]
-                               sm:text-2xl lg:text-3xl text-[var(--lesson-bron-text)]"
+                 sm:text-2xl lg:text-3xl text-[var(--lesson-bron-text)]"
                 >
                   {t("title")}
                 </h1>
@@ -211,17 +207,17 @@ export default function LessonBron() {
               <div className="flex w-full sm:w-auto shrink-0">
                 <div
                   className="flex w-full sm:w-auto bg-[var(--lesson-bron-card)]
-                                border border-[var(--border)]
-                                ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                rounded-[14px] p-1.5
-                                shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]"
+                 border border-[var(--border)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 rounded-[14px] p-1.5
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]"
                 >
                   <Link to="/lessonhistory">
                     <button
                       className="flex-1 sm:flex-none rounded-[10px] px-4 py-2 text-sm font-bold
-                                       text-[var(--lesson-bron-text-muted)] transition-colors
-                                       hover:text-[var(--lesson-bron-text)]
-                                       hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
+                     text-[var(--lesson-bron-text-muted)] transition-colors
+                     hover:text-[var(--lesson-bron-text)]
+                     hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
                     >
                       {t("History")}
                     </button>
@@ -229,7 +225,6 @@ export default function LessonBron() {
                 </div>
               </div>
             </div>
-
             <div
               className="group relative overflow-hidden bg-[var(--lesson-bron-card)]
                             rounded-[24px] p-4 flex items-center gap-4 mb-8

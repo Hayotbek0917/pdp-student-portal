@@ -28,6 +28,7 @@ import {
   CreditCard,
   LogOut,
   Loader2,
+  User2,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -542,9 +543,20 @@ export default function ProfilePage() {
                       text-[var(--settings-text)] transition-colors duration-300 sm:p-8"
       >
         <div className="mx-auto max-w-6xl">
-          <h1 className="mb-6 text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-            Profil
-          </h1>
+          <div className="mb-6 flex items-center gap-3 border-b border-white/20 pb-4">
+            <span
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
+                 bg-[#00b533]/10 text-[#00b533]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+            >
+              <User2 className="size-5" />
+            </span>
+            <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
+              Profil
+            </h1>
+          </div>
+
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div key="skeleton" exit={{ opacity: 0 }}>

@@ -170,8 +170,8 @@ export default function LessonHistory() {
             className="max-w-6xl mx-auto"
           >
             {/* Sarlavha */}
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
+            <div className="mb-6 flex flex-col justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 w-full items-center gap-3 sm:w-auto sm:gap-4">
                 <button
                   onClick={() => navigate("/dashboard")}
                   aria-label={t("back")}

@@ -82,19 +82,39 @@ export default function ExtraLesson() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--lesson-bron-bg)] text-[var(--lesson-bron-text)] p-4 sm:p-6 lg:p-10 transition-colors duration-300">
+    <div
+      className="min-h-screen bg-[var(--lesson-bron-bg)] p-4
+                    text-[var(--lesson-bron-text)] transition-colors duration-300
+                    sm:p-6 lg:p-10"
+    >
       <div className="max-w-6xl mx-auto">
-        {/* Filtr Tab qismi */}
-        <div className="flex bg-[var(--lesson-bron-card)] rounded-2xl p-1.5 mb-8 border border-[var(--border)] w-full max-w-md">
-          <button className="flex-1 relative bg-[#00b533]/10 text-[#00b533] py-2.5 text-sm font-bold rounded-xl transition-colors">
+        <div
+          className="flex bg-[var(--lesson-bron-card)] rounded-[16px] p-1.5 mb-8
+                        border border-[var(--border)]
+                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                        w-full max-w-md"
+        >
+          <motion.button
+            whileTap={reduce ? undefined : { scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 400, damping: 26 }}
+            className="flex-1 relative bg-[#00b533]/10 text-[#00b533] py-2.5
+                       text-sm font-bold rounded-[12px] transition-colors
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+          >
             {t("tabs.upcoming")}
-          </button>
-          <button className="flex-1 text-[var(--lesson-bron-text-muted)] hover:text-[var(--lesson-bron-text)] py-2.5 text-sm font-bold rounded-xl transition-colors">
+          </motion.button>
+          <motion.button
+            whileTap={reduce ? undefined : { scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 400, damping: 26 }}
+            className="flex-1 text-[var(--lesson-bron-text-muted)]
+                       hover:text-[var(--lesson-bron-text)] py-2.5
+                       text-sm font-bold rounded-[12px] transition-colors"
+          >
             {t("tabs.history")}
-          </button>
+          </motion.button>
         </div>
 
-        {/* Darslar ro'yxati */}
         <AnimatePresence mode="wait">
           {isLoading ? (
             <motion.div
@@ -107,7 +127,10 @@ export default function ExtraLesson() {
               {[1, 2].map((i) => (
                 <div
                   key={i}
-                  className="bg-[var(--lesson-bron-card)] rounded-3xl p-6 border border-[var(--border)]"
+                  className="bg-[var(--lesson-bron-card)] rounded-[28px] p-6
+                             border border-[var(--border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
                 >
                   <Skeleton
                     height={28}
@@ -176,27 +199,51 @@ export default function ExtraLesson() {
                   variants={itemVariants}
                   whileHover="hover"
                   onClick={() => navigate("/lesson-bron")}
-                  className="group relative bg-[var(--lesson-bron-card)] rounded-3xl p-6 sm:p-8 border border-[var(--border)] cursor-pointer overflow-hidden transition-colors hover:border-[#00b533]/40 shadow-sm hover:shadow-lg dark:hover:shadow-[#00b533]/5"
+                  className="group relative bg-[var(--lesson-bron-card)] rounded-[28px]
+                             p-6 sm:p-8 border border-[var(--border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             cursor-pointer overflow-hidden
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                             transition-[border-color,box-shadow,transform] duration-300
+                             hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]
+                             before:pointer-events-none before:absolute before:inset-0
+                             before:rounded-[inherit]
+                             before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                             after:pointer-events-none after:absolute after:inset-x-5 after:top-0
+                             after:h-px after:bg-gradient-to-r after:from-transparent
+                             after:via-white/25 after:to-transparent"
                 >
-                  {/* ✨ Shine / Sweep — тот же нейтральный эффект, что в Sidebar */}
-                  {!reduce && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+                  >
+                    {!reduce && (
+                      <span
+                        className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                                   bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                                   transition-transform duration-[900ms] ease-out
+                                   group-hover:translate-x-[340%]"
+                      />
+                    )}
                     <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                 -translate-x-full group-hover:translate-x-[320%]
-                                 transition-transform duration-[900ms]
-                                 bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                 z-10"
+                      className="absolute inset-0
+                                 bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                                 opacity-70"
                     />
-                  )}
+                  </span>
 
-                  {/* Мягкий фоновый градиент */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#00b533]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-r from-[#00b533]/5 to-transparent
+                                  opacity-0 group-hover:opacity-100
+                                  transition-opacity duration-500 pointer-events-none z-10"
+                  />
 
-                  {/* Контент — z-20, чтобы блик проходил ПОД текстом */}
                   <div className="relative z-20">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border mb-5 ${lesson.statusColor}`}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5
+                                  text-xs font-semibold rounded-full border mb-5
+                                  shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                                  ${lesson.statusColor}`}
                     >
                       {lesson.statusKey === "confirmed" ? (
                         <CheckCircle2 className="size-3.5" />
@@ -206,11 +253,17 @@ export default function ExtraLesson() {
                       {t(`status.${lesson.statusKey}`)}
                     </span>
 
-                    <h3 className="text-xl sm:text-2xl font-bold mb-2 transition-colors group-hover:text-[#00b533]">
+                    <h3
+                      className="text-xl sm:text-2xl font-bold tracking-[-0.01em] mb-2
+                                   transition-colors group-hover:text-[#00b533]"
+                    >
                       {t(lesson.titleKey)}
                     </h3>
 
-                    <div className="flex items-center gap-4 text-sm font-medium text-[var(--lesson-bron-text-muted)] mb-6">
+                    <div
+                      className="flex items-center gap-4 text-sm font-medium
+                                    text-[var(--lesson-bron-text-muted)] mb-6"
+                    >
                       <span className="flex items-center gap-1.5">
                         <Calendar className="size-4" /> {t(lesson.dateKey)}
                       </span>
@@ -221,11 +274,17 @@ export default function ExtraLesson() {
 
                     <div className="flex items-center justify-between mt-auto">
                       <div className="flex items-center gap-3">
-                        <div className="size-12 rounded-full bg-gray-700 overflow-hidden flex items-center justify-center shrink-0 border-2 border-[var(--lesson-bron-card)]">
+                        <div
+                          className="size-12 rounded-full bg-gray-700 overflow-hidden
+                                        flex items-center justify-center shrink-0
+                                        border-2 border-[var(--lesson-bron-card)]
+                                        ring-1 ring-white/20 dark:ring-white/10
+                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(0,0,0,0.18)]"
+                        >
                           <User className="size-6 text-gray-400" />
                         </div>
                         <div>
-                          <h4 className="text-sm font-bold">
+                          <h4 className="text-sm font-bold tracking-[-0.01em]">
                             {t(lesson.mentorKey)}
                           </h4>
                           <p className="text-xs text-[var(--lesson-bron-text-muted)]">
@@ -234,7 +293,15 @@ export default function ExtraLesson() {
                         </div>
                       </div>
 
-                      <div className="size-10 rounded-full bg-[#00b533]/10 flex items-center justify-center text-[#00b533] opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                      <div
+                        className="size-10 rounded-full bg-[#00b533]/10
+                                      flex items-center justify-center text-[#00b533]
+                                      ring-1 ring-inset ring-[#00b533]/20
+                                      shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                                      opacity-0 -translate-x-4
+                                      group-hover:opacity-100 group-hover:translate-x-0
+                                      transition-all duration-300"
+                      >
                         <ArrowRight className="size-5" />
                       </div>
                     </div>

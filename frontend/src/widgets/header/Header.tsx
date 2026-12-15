@@ -6,6 +6,7 @@ import { LanguageSwitcher } from "../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
+import logo from "../../shared/assets/images/asd123.png";
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -170,16 +171,15 @@ export function Header({ onOpenMobileMenu, isMobileOpen }: HeaderProps) {
 
         <Link
           to="/profile"
-          className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full
-                     border border-[var(--border)] bg-[var(--card)]
-                     ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                     shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]
-                     text-[var(--muted-foreground)] transition-colors
-                     hover:text-[var(--foreground)]
-                     focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B533]"
+          className="ml-1 inline-flex size-10 items-center justify-center rounded-[14px]
+             bg-[#00b533]/10 text-[#00b533]
+             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+             shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]
+             transition-colors hover:bg-[#00b533]/15
+             focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B533]"
           aria-label={t("common.profile", "Профиль")}
         >
-          <User className="h-4 w-4" />
+          <img src={logo} alt="" className="size-5" />
         </Link>
       </div>
     </motion.header>

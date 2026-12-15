@@ -14,6 +14,7 @@ import {
   Code2,
   ArrowUpRight,
   ClipboardList,
+  BookOpen,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -300,9 +301,19 @@ export default function TasksPage() {
             animate={{ opacity: 1, y: 0 }}
             className="mb-8 border-b border-white/20 pb-4"
           >
-            <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-              Vazifalar
-            </h1>
+            <div className="flex items-center gap-3">
+              <span
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
+                 bg-[#00b533]/10 text-[#00b533]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+              >
+                <BookOpen className="size-5" />
+              </span>
+              <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
+                Vazifalar
+              </h1>
+            </div>
           </motion.div>
 
           <AnimatePresence mode="wait">

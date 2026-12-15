@@ -557,16 +557,26 @@ export default function LessonsPage() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 24 }}
-            className="mb-8"
+            className="mb-8 border-b border-white/20 pb-4"
           >
             <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--settings-text-muted)]">
               Ta'lim yo'lingiz
             </p>
-            <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-              Darslar
-            </h1>
-          </motion.header>
 
+            <div className="flex items-center gap-3">
+              <span
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
+                 bg-[#00b533]/10 text-[#00b533]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+              >
+                <BookOpen className="size-5" />
+              </span>
+              <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+                Darslar
+              </h1>
+            </div>
+          </motion.header>
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div

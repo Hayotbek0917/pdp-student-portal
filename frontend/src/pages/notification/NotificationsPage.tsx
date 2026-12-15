@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
+
 type NotifType = "success" | "warning" | "info";
 
 interface NotifItem {
@@ -22,7 +24,11 @@ const NotificationSkeleton = () => (
     {[1, 2, 3, 4, 5].map((i) => (
       <div
         key={i}
-        className="rounded-2xl p-5 border border-[var(--settings-border)] bg-[var(--settings-card)]"
+        className="rounded-[20px] p-5
+                   border border-[var(--settings-border)]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   bg-[var(--settings-card)]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]"
       >
         <div className="flex items-start gap-4">
           <Skeleton
@@ -61,7 +67,6 @@ const NotificationSkeleton = () => (
   </div>
 );
 
-// Варианты анимации для списка и элементов
 const listVariants = {
   hidden: { opacity: 1 },
   visible: {
@@ -72,7 +77,7 @@ const listVariants = {
     opacity: 1,
     transition: {
       staggerChildren: 0.08,
-      staggerDirection: -1, // Удаление начнется с последнего элемента
+      staggerDirection: -1,
     },
   },
 };
@@ -84,7 +89,6 @@ const itemVariants = {
     y: 0,
     transition: { type: "spring" as const, stiffness: 300, damping: 25 },
   },
-  // Анимация удаления: улетает вправо, уменьшается и растворяется
   exit: {
     opacity: 0,
     x: 100,
@@ -147,7 +151,6 @@ export default function NotificationsPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Удаление всех уведомлений
   const clearAll = () => {
     setNotifications([]);
   };
@@ -158,45 +161,62 @@ export default function NotificationsPage() {
     );
   };
 
-  // ✅ Новая функция для удаления одного уведомления
   const deleteNotification = (e: React.MouseEvent, id: number) => {
-    e.stopPropagation(); // Останавливаем всплытие, чтобы не сработал markAsRead
+    e.stopPropagation();
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
   return (
-    <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 transition-colors duration-300">
+    <div
+      className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)]
+                    transition-colors duration-300 sm:p-8"
+    >
       <div className="max-w-4xl mx-auto">
-        {/* Orqaga qaytish */}
-        <button
+        <motion.button
           onClick={() => navigate("/dashboard")}
-          className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer mb-4"
+          whileHover={reduce ? undefined : { scale: 1.08, x: -2 }}
+          whileTap={reduce ? undefined : { scale: 0.92 }}
+          transition={SPRING}
+          className="p-2 -ml-2 rounded-[14px] hover:bg-black/5 dark:hover:bg-white/10
+                     transition-colors cursor-pointer mb-4
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00AE32]/40"
           aria-label={t("back")}
         >
           <ArrowBigLeft className="size-7" />
-        </button>
+        </motion.button>
 
-        {/* Sarlavha */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div
+          className="mb-8 flex flex-col justify-between gap-4 border-b border-white/20 pb-4
+                        sm:flex-row sm:items-center"
+        >
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[#00AE32]/10 text-[#00AE32]">
+            <div
+              className="p-2.5 rounded-[14px] bg-[#00AE32]/10 text-[#00AE32]
+                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                            shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+            >
               <Bell className="size-6" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
               {t("title")}
             </h1>
           </div>
 
-          <button
+          <motion.button
             onClick={clearAll}
-            className="text-sm font-semibold text-[#00AE32] hover:text-[#00962b] transition-colors cursor-pointer self-start sm:self-auto flex items-center gap-1.5"
+            whileHover={reduce ? undefined : { scale: 1.04 }}
+            whileTap={reduce ? undefined : { scale: 0.96 }}
+            transition={SPRING}
+            className="text-sm font-semibold text-[#00AE32] hover:text-[#00962b]
+                       transition-colors cursor-pointer self-start sm:self-auto
+                       flex items-center gap-1.5
+                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00AE32]/40 rounded-lg px-1 py-0.5"
           >
             <CheckCheck className="size-4" />
             {t("markAllRead")}
-          </button>
+          </motion.button>
         </div>
 
-        {/* Kontent */}
         <AnimatePresence mode="wait">
           {isLoading ? (
             <motion.div
@@ -224,28 +244,47 @@ export default function NotificationsPage() {
                     layout
                     variants={itemVariants}
                     onClick={() => markAsRead(notif.id)}
-                    className={`group relative overflow-hidden rounded-2xl p-4 sm:p-5 border cursor-pointer transition-all duration-300
+                    className={`group relative overflow-hidden rounded-[20px]
+                      p-4 sm:p-5 border cursor-pointer
+                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                      transition-[border-color,box-shadow,opacity,transform] duration-300
+                      before:pointer-events-none before:absolute before:inset-0
+                      before:rounded-[inherit]
+                      before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                      after:pointer-events-none after:absolute after:inset-x-4 after:top-0
+                      after:h-px after:bg-gradient-to-r after:from-transparent
+                      after:via-white/25 after:to-transparent
                       ${
                         notif.isRead
                           ? "bg-[var(--settings-card)] border-[var(--settings-border)] opacity-70 hover:opacity-100"
-                          : "bg-[var(--settings-card)] border-[#00AE32]/30 shadow-[0_4px_20px_-10px_rgba(0,174,50,0.15)]"
+                          : "bg-[var(--settings-card)] border-[#00AE32]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_20px_-10px_rgba(0,174,50,0.20)]"
                       }
                     `}
                   >
-                    {/* Зелёная полоска слева — для ВСЕХ */}
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#00AE32]" />
+                    <div
+                      className="absolute left-0 top-0 bottom-0 w-1 bg-[#00AE32] z-20
+                                    shadow-[0_0_8px_#00AE32]"
+                    />
 
-                    {/* Hover shine-эффект */}
-                    {!reduce && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+                    >
+                      {!reduce && (
+                        <span
+                          className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
+                                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                                     transition-transform duration-[900ms] ease-out
+                                     group-hover:translate-x-[340%]"
+                        />
+                      )}
                       <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                   -translate-x-full group-hover:translate-x-[320%]
-                                   transition-transform duration-[900ms]
-                                   bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                   z-10"
+                        className="absolute inset-0
+                                   bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                                   opacity-70"
                       />
-                    )}
+                    </span>
 
                     <div className="relative z-20 flex items-start gap-3 sm:gap-4">
                       <div className="mt-1.5 shrink-0">
@@ -253,8 +292,8 @@ export default function NotificationsPage() {
                           <span
                             className={`flex size-2.5 rounded-full ${
                               notif.type === "success"
-                                ? "bg-[#00AE32]"
-                                : "bg-blue-500"
+                                ? "bg-[#00AE32] shadow-[0_0_6px_#00AE32]"
+                                : "bg-blue-500 shadow-[0_0_6px_#3b82f6]"
                             }`}
                           />
                         ) : (
@@ -263,7 +302,7 @@ export default function NotificationsPage() {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-base font-bold mb-1 truncate">
+                        <h3 className="text-base font-bold mb-1 truncate tracking-[-0.01em]">
                           {notif.title}
                         </h3>
                         <p className="text-sm text-[var(--settings-text-muted)] mb-2.5 line-clamp-2">
@@ -274,22 +313,25 @@ export default function NotificationsPage() {
                         </span>
                       </div>
 
-                      {/* ✅ Блок с иконками справа */}
                       <div className="flex items-center gap-2">
                         {notif.isRead && (
                           <CheckCheck className="size-5 text-[#00AE32]" />
                         )}
 
-                        {/* Кнопка удаления (корзина) — теперь всегда видна */}
-                        <button
+                        <motion.button
                           type="button"
                           onClick={(e) => deleteNotification(e, notif.id)}
-                          className="p-1.5 rounded-lg text-red-500 transition-all hover:bg-red-500/10 cursor-pointer"
+                          whileHover={reduce ? undefined : { scale: 1.1 }}
+                          whileTap={reduce ? undefined : { scale: 0.9 }}
+                          transition={SPRING}
+                          className="p-1.5 rounded-[10px] text-red-500
+                                     transition-colors hover:bg-red-500/10 cursor-pointer
+                                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
                           aria-label="O'chirish"
                           title="O'chirish"
                         >
                           <Trash2 className="size-4" />
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   </motion.div>
@@ -298,10 +340,23 @@ export default function NotificationsPage() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="flex flex-col items-center justify-center py-20 text-[var(--settings-text-muted)]"
+                  className="flex flex-col items-center justify-center py-20 text-[var(--settings-text-muted)]
+                             rounded-[28px] border border-dashed border-[var(--settings-border)]
+                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                             bg-[var(--settings-card)]
+                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
                 >
-                  <Inbox className="size-16 opacity-20 mb-4" />
-                  <p className="text-lg font-medium">{t("empty")}</p>
+                  <span
+                    className="mb-4 inline-flex size-16 items-center justify-center rounded-[20px]
+                                   bg-[var(--settings-bg)] text-[var(--settings-text-muted)]/60
+                                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                  >
+                    <Inbox className="size-8" />
+                  </span>
+                  <p className="text-lg font-semibold tracking-[-0.01em]">
+                    {t("empty")}
+                  </p>
                 </motion.div>
               )}
             </motion.div>

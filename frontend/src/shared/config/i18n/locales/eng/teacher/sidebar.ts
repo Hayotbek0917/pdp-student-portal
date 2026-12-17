@@ -1,0 +1,22 @@
+export const sidebar = {
+  teacher: {
+    home: "Dashboard",
+    groups: "Groups",
+    lessons: "Lessons",
+    schedule: "Schedule",
+    tasks: "Tasks",
+    attendance: "Attendance",
+    mockExams: "Mock Exams",
+    notifications: "Notifications",
+    settings: "Settings",
+  },
+  navAria: "Main navigation",
+  portalName: "Academy",
+  expand: "Expand menu",
+  collapse: "Collapse menu",
+  closeMenu: "Close menu",
+  support: "Contact us",
+  supportPrompt1: "Want to suggest a new feature?",
+  supportPrompt2: "Something unclear?",
+  badgeNew: "{{count}} new",
+} as const;

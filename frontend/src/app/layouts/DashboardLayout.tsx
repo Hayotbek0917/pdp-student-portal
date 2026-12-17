@@ -1,6 +1,6 @@
-import { useEffect, useCallback, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Sidebar } from "../../widgets/sidebar/Sidebar";
+import { Sidebar } from "../../widgets/sidebar";
 import { Header } from "../../widgets/header/Header";
 import { useSupportStore } from "../../shared/store/supportModal/useSupportModal";
 import { SupportModal } from "../../components/support/SupportModal";
@@ -15,9 +15,7 @@ export function DashboardLayout() {
     toggleDesktopCollapsed,
   } = useSidebarStore();
 
-  const innerContentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-
   const { isSupportOpen, closeSupport } = useSupportStore();
 
   const handleCloseMobile = useCallback(() => {
@@ -28,26 +26,10 @@ export function DashboardLayout() {
     setMobileOpen(true);
   }, [setMobileOpen]);
 
+  // Закрываем мобильное меню при смене маршрута
   useEffect(() => {
-    if (!mobileOpen) return;
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = original;
-    };
-  }, [mobileOpen]);
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape" && mobileOpen) setMobileOpen(false);
-    },
-    [mobileOpen, setMobileOpen],
-  );
-
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+    setMobileOpen(false);
+  }, [location.pathname, setMobileOpen]);
 
   return (
     <div className="pdp-app-bg relative h-dvh w-screen flex overflow-hidden">
@@ -55,13 +37,6 @@ export function DashboardLayout() {
         aria-hidden="true"
         className="pdp-app-bg-glow pointer-events-none fixed inset-0 -z-10 transform-gpu"
       />
-      {mobileOpen && (
-        <div
-          onClick={handleCloseMobile}
-          className="pdp-mobile-overlay fixed inset-0 z-40 lg:hidden pdp-fade-in"
-          aria-hidden="true"
-        />
-      )}
 
       <Sidebar
         isMobileOpen={mobileOpen}
@@ -81,7 +56,6 @@ export function DashboardLayout() {
                      py-4 sm:py-6 lg:py-8 xl:py-10"
         >
           <div
-            ref={innerContentRef}
             key={location.pathname}
             className="max-w-[1920px] w-full mx-auto pb-10 pdp-fade-in"
           >

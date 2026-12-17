@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
 interface Props {
   label?: string;
@@ -12,15 +13,22 @@ interface Props {
 export function WorkspaceLoadingStep({ label, description }: Props = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const role = useAuthStore((state) => state.role);
+
   const labelText = label ?? t("workspaceLabel");
   const descText = description ?? t("workspaceDescription");
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      navigate("/dashboard", { replace: true });
+      if (role === "teacher") {
+        navigate("/teacher/dashboard", { replace: true });
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
     }, 600);
+
     return () => window.clearTimeout(id);
-  }, [navigate]);
+  }, [navigate, role]);
 
   return (
     <div

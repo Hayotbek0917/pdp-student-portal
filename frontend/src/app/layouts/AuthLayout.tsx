@@ -4,12 +4,10 @@ import { gsap } from "gsap";
 import { AuthLeftBanner } from "../../features/auth/component/AuthLeftBanner";
 import { LanguageSwitcher } from "../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../shared/ui/Theme/ThemeToggle";
-
-// ✅ ИМПОРТ ВИДЕО КАК МОДУЛЯ
 import pdpVideo from "../../shared/assets/videos/pdp-view-video.mp4";
 
 interface AuthLayoutProps {
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function AuthLayout({ children }: AuthLayoutProps) {
@@ -63,7 +61,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <video
           ref={videoRef}
           className="pdp-video-main"
-          src={pdpVideo} // ✅
+          src={pdpVideo}
           autoPlay
           muted
           loop
@@ -72,7 +70,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         />
         <video
           className="pdp-video-blur"
-          src={pdpVideo} // ✅
+          src={pdpVideo}
           autoPlay
           muted
           loop
@@ -84,7 +82,6 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
       <aside className="relative z-10 sticky top-0 hidden h-dvh w-full flex-col lg:flex lg:w-[46%] xl:w-[48%]">
         <AuthLeftBanner />
-
       </aside>
 
       <div className="relative z-10 flex flex-1 flex-col justify-between overflow-y-auto overflow-x-hidden p-4 pb-safe sm:p-8 lg:h-dvh lg:p-12">

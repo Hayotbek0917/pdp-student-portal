@@ -1,22 +1,66 @@
 import { api, tokenStorage } from "../../../shared/api/axiosInstance";
+import {
+  useAuthStore,
+  type UserRole,
+} from "../../../shared/store/auth/useAuthStore";
 import type { LoginResponse, UserSessionItem } from "../types/auth.types";
+
+const MOCK_TEACHER_PHONES = ["+998901111111", "+998902222222"];
 
 export const authApi = {
   login: async (phone: string, password: string): Promise<LoginResponse> => {
-    const { data } = await api.post<LoginResponse>("/auth/login/", {
+    if (MOCK_TEACHER_PHONES.includes(phone)) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const mockResponse = {
+        access: "mock-teacher-access-token",
+        refresh: "mock-teacher-refresh-token",
+        role: "teacher" as UserRole,
+        user: {
+          full_name: "Sardorbek Alimov",
+          phone,
+          role: "teacher" as UserRole,
+        },
+      } as unknown as LoginResponse;
+
+      tokenStorage.setTokens(mockResponse.access, mockResponse.refresh);
+      useAuthStore.getState().setUserRole("teacher", {
+        full_name: "Sardorbek Alimov",
+        phone,
+      });
+
+      return mockResponse;
+    }
+    const { data } = await api.post<
+      LoginResponse & {
+        role?: UserRole;
+        user?: { role?: UserRole; full_name?: string };
+      }
+    >("/auth/login/", {
       phone,
       password,
     });
+
     tokenStorage.setTokens(data.access, data.refresh);
+    const detectedRole: UserRole = data.role || data.user?.role || "student";
+
+    useAuthStore.getState().setUserRole(detectedRole, {
+      full_name: data.user?.full_name,
+      phone,
+    });
+
     return data;
   },
 
   logout: async () => {
     const refresh = tokenStorage.getRefresh();
     try {
-      await api.post("/auth/logout/", { refresh });
+      if (refresh && refresh !== "mock-teacher-refresh-token") {
+        await api.post("/auth/logout/", { refresh });
+      }
     } finally {
       tokenStorage.clear();
+      useAuthStore.getState().clearAuth();
     }
   },
 

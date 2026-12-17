@@ -1,0 +1,21 @@
+import { useAuthStore } from "../../shared/store/auth/useAuthStore";
+import { StudentSidebar } from "./roles/StudentSidebar";
+import { TeacherSidebar } from "./roles/TeacherSidebar";
+
+export interface SidebarProps {
+  isMobileOpen: boolean;
+  onCloseMobile: () => void;
+  isDesktopCollapsed: boolean;
+  onToggleDesktop: () => void;
+}
+
+export function Sidebar(props: SidebarProps) {
+  const role = useAuthStore((s) => s.role);
+
+  switch (role) {
+    case "teacher":
+      return <TeacherSidebar {...props} />;
+    default:
+      return <StudentSidebar {...props} />;
+  }
+}

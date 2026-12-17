@@ -1,0 +1,22 @@
+export const sidebar = {
+  teacher: {
+    home: "Bosh sahifa",
+    groups: "Guruhlar",
+    lessons: "Darslar",
+    schedule: "Jadval",
+    tasks: "Vazifalar",
+    attendance: "Davomat",
+    mockExams: "Sinov imtihonlari",
+    notifications: "Bildirishnomalar",
+    settings: "Sozlamalar",
+  },
+  navAria: "Asosiy navigatsiya",
+  portalName: "Akademiya",
+  expand: "Menyuni yoyish",
+  collapse: "Menyuni yig'ish",
+  closeMenu: "Menyuni yopish",
+  support: "Bizga yozing",
+  supportPrompt1: "Yangi funksiya taklif qilmoqchimisiz?",
+  supportPrompt2: "Nimadir tushunarsizmi?",
+  badgeNew: "{{count}} yangi",
+} as const;

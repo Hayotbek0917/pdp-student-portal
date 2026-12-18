@@ -50,11 +50,13 @@ const LibrarySection = lazyWithFallback<{ items: LibraryItem[] }>(
   "LibrarySection",
 );
 const ServicesCarousel = lazyWithFallback<{ services: ServiceItem[] }>(
-  () => import("../../../features/student-dashboard/components/ServicesCarousel"),
+  () =>
+    import("../../../features/student-dashboard/components/ServicesCarousel"),
   "ServicesCarousel",
 );
 const WeeklyActivityChart = lazyWithFallback<{ data: WeeklyActivity[] }>(
-  () => import("../../../features/student-dashboard/components/WeeklyActivityChart"),
+  () =>
+    import("../../../features/student-dashboard/components/WeeklyActivityChart"),
   "WeeklyActivityChart",
 );
 const MiniGamesList = lazyWithFallback<{

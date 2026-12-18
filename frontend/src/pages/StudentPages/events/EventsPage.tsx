@@ -1,4 +1,10 @@
-import { useState, useEffect, type PointerEvent, type MouseEvent } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  type PointerEvent,
+  type MouseEvent,
+} from "react";
 import {
   motion,
   AnimatePresence,
@@ -16,64 +22,64 @@ import {
   Ticket,
   Sparkles,
   ArrowRight,
-  QrCode,
   Eye,
   CheckCircle2,
   CalendarDays,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 import { Button } from "../../../shared/ui/Button/Button";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const MOCK_EVENTS = [
+const EVENT_META = [
   {
     id: "№379955",
-    title: "Frontend Dasturlashda Yangi Trendlar",
-    type: "Master-klass",
-    date: "28-oktyabr, 2026",
-    time: "15:00 - 17:00",
-    location: "PDP Academy, Chilonzor filiali",
-    speaker: "Sardor Mirzayev",
+    key: "e1",
     image:
       "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600&auto=format&fit=crop",
     registeredCount: 124,
   },
   {
     id: "№112233",
-    title: "AI va Machine Learning asoslari",
-    type: "Konferensiya",
-    date: "05-noyabr, 2026",
-    time: "10:00 - 13:00",
-    location: "Online (Zoom)",
-    speaker: "Madina Tursunova",
+    key: "e2",
     image:
       "https://images.unsplash.com/photo-1591115765373-5207764f72e7?q=80&w=600&auto=format&fit=crop",
     registeredCount: 350,
   },
   {
     id: "№998877",
-    title: "Karyera va IT sohasida o'sish",
-    type: "Networking",
-    date: "12-noyabr, 2026",
-    time: "18:00 - 20:00",
-    location: "PDP Academy, Yunusobod filiali",
-    speaker: "Javohir Aliyev",
+    key: "e3",
     image:
       "https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=600&auto=format&fit=crop",
     registeredCount: 89,
   },
-];
+] as const;
 
-type EventItem = (typeof MOCK_EVENTS)[number];
+type EventKey = (typeof EVENT_META)[number]["key"];
+
+type EventItem = {
+  id: string;
+  key: EventKey;
+  title: string;
+  type: string;
+  date: string;
+  time: string;
+  location: string;
+  speaker: string;
+  image: string;
+  registeredCount: number;
+};
 
 const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
+  const { t } = useTranslation("studentEvents");
   const [isRegistered, setIsRegistered] = useState(false);
   const rotateX = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
   const rotateY = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
+
   const [day, rest] = event.date.split("-");
-  const month = rest.split(",")[0];
+  const month = rest?.split(",")[0] ?? "";
 
   const tilt = (e: PointerEvent<HTMLElement>) => {
     if (
@@ -120,7 +126,6 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
                  shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_40px_-12px_rgba(0,0,0,0.28)]
                  md:h-72 md:flex-row"
     >
-      {/* Rasm */}
       <div className="relative h-48 w-full shrink-0 overflow-hidden md:h-full md:w-2/5">
         <img
           src={event.image}
@@ -145,11 +150,12 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
           <NumberFlow
             value={event.registeredCount + (isRegistered ? 1 : 0)}
           />{" "}
-          kishi
+          {t("ticket.attendees", {
+            count: event.registeredCount + (isRegistered ? 1 : 0),
+          })}
         </span>
       </div>
 
-      {/* Ma'lumotlar */}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
         <h3 className="line-clamp-2 text-xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-2xl">
           {event.title}
@@ -159,7 +165,7 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
             [Calendar, event.date],
             [Clock, event.time],
             [MapPin, event.location],
-            [User, `Spiker: ${event.speaker}`],
+            [User, t("ticket.speaker", { name: event.speaker })],
           ].map(([Icon, text]) => {
             const I = Icon as typeof Calendar;
             return (
@@ -190,9 +196,9 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
              shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_rgba(0,0,0,0.25)]
              transition-colors hover:bg-[#131618]"
               >
-                Ro'yxatdan o'tish
+                {t("ticket.register")}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-              </button>{" "}
+              </button>
             </motion.div>
           ) : (
             <motion.div
@@ -207,13 +213,12 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
                          ring-1 ring-inset ring-[#00b533]/20
                          shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_8px_rgba(0,181,51,0.18)]"
             >
-              <CheckCircle2 className="size-5" /> Tasdiqlandi
+              <CheckCircle2 className="size-5" /> {t("ticket.confirmed")}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Biletning yirtiladigan qismi */}
       <div
         className="relative flex w-full shrink-0 items-center justify-between
                       border-t-2 border-dashed border-black/25 px-6 py-4
@@ -236,7 +241,7 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
                          ring-1 ring-inset ring-white/10
                          shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
         >
-          BEPUL
+          {t("ticket.free")}
         </span>
       </div>
 
@@ -264,6 +269,7 @@ const EventsSkeleton = () => (
 );
 
 export default function EventsPage() {
+  const { t } = useTranslation("studentEvents");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -271,12 +277,26 @@ export default function EventsPage() {
     return () => clearTimeout(timer);
   }, []);
 
+  const events: EventItem[] = useMemo(
+    () =>
+      EVENT_META.map((m) => ({
+        id: m.id,
+        key: m.key,
+        image: m.image,
+        registeredCount: m.registeredCount,
+        title: t(`items.${m.key}.title`),
+        type: t(`items.${m.key}.type`),
+        date: t(`items.${m.key}.date`),
+        time: t(`items.${m.key}.time`),
+        location: t(`items.${m.key}.location`),
+        speaker: t(`items.${m.key}.speaker`),
+      })),
+    [t],
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        className="min-h-dvh bg-[var(--settings-bg)] p-4 text-[var(--settings-text)]
-                      transition-colors duration-300 sm:p-8"
-      >
+      <div className="min-h-dvh bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
         <div className="mx-auto max-w-5xl">
           <motion.header
             initial={{ opacity: 0, y: -20 }}
@@ -285,20 +305,15 @@ export default function EventsPage() {
           >
             <div>
               <div className="flex items-center gap-3">
-                <span
-                  className="inline-flex size-10 items-center justify-center rounded-[14px]
-                   bg-[#00b533]/10 text-[#00b533]
-                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
-                >
+                <span className="inline-flex size-10 items-center justify-center rounded-[14px] bg-[#00b533]/10 text-[#00b533] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]">
                   <CalendarDays className="size-5" />
                 </span>
                 <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-                  Tadbirlar
+                  {t("page.title")}
                 </h1>
               </div>
               <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
-                O'zingizga yoqqan tadbirni tanlang va ro'yxatdan o'ting.
+                {t("page.subtitle")}
               </p>
             </div>
           </motion.header>
@@ -310,7 +325,7 @@ export default function EventsPage() {
               </motion.div>
             ) : (
               <motion.div key="content" className="flex flex-col gap-6">
-                {MOCK_EVENTS.map((event, index) => (
+                {events.map((event, index) => (
                   <EventTicket key={event.id} event={event} index={index} />
                 ))}
               </motion.div>

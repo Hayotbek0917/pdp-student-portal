@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   motion,
   AnimatePresence,
@@ -16,63 +16,38 @@ import {
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const HOMEWORKS = [
-  {
-    id: 1,
-    title: "1. REST API auth endpointlar yaratish",
-    description:
-      "JWT authentication va foydalanuvchi rollari (Admin, Student, Teacher)",
-    deadline: "15-dekabr, 23:59",
-    status: "pending",
-    score: null,
-  },
-  {
-    id: 2,
-    title: "2. PostgreSQL indeks qo'shish va tekshirish",
-    description:
-      "EXPLAIN ANALYZE yordamida so'rovlarni tahlil qilish va indekslarni sozlash",
-    deadline: "15-dekabr, 23:59",
-    status: "checked",
-    file: null,
-    score: "95/100 ball",
-  },
-  {
-    id: 3,
-    title: "3. Docker compose bilan loyihani ishga tushirish",
-    description:
-      "Django, PostgreSQL va Redis containerlarini bitta tarmoqda ulash",
-    deadline: "18-dekabr",
-    status: "pending",
-    file: null,
-    score: null,
-  },
-];
+const HOMEWORK_META = [
+  { id: 1, key: "h1", status: "pending" },
+  { id: 2, key: "h2", status: "checked" },
+  { id: 3, key: "h3", status: "pending" },
+] as const;
 
-const EXTERNAL_TASKS = [
+const PROBLEM_META = [
   {
     id: 1,
-    title: "Two Sum & Hash Map optimizatsiyasi",
+    key: "p1",
     link: "https://leetcode.com/problems/generate-parentheses/description/",
   },
   {
     id: 2,
-    title: "Massivlar va ikkilik qidiruv (Binary Search)",
+    key: "p2",
     link: "https://leetcode.com/problems/generate-parentheses/description/",
   },
   {
     id: 3,
-    title: "Reverse Linked List",
+    key: "p3",
     link: "https://leetcode.com/problems/generate-parentheses/description/",
   },
   {
     id: 4,
-    title: "Eng katta umumiy bo'luvchi (GCD)",
+    key: "p4",
     link: "https://leetcode.com/problems/generate-parentheses/description/",
   },
-];
+] as const;
 
 const stagger: Variants = {
   hidden: {},
@@ -141,7 +116,15 @@ function Heading({
   );
 }
 
-type Homework = (typeof HOMEWORKS)[number];
+type Homework = {
+  id: number;
+  key: string;
+  title: string;
+  description: string;
+  deadline: string;
+  status: "pending" | "checked";
+  score?: string;
+};
 
 function HomeworkCard({ task, index }: { task: Homework; index: number }) {
   const [checked, setChecked] = useState(task.status === "checked");
@@ -248,22 +231,12 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
         </div>
       </div>
 
-      {task.file && (
+      {task.score && (
         <div className="relative z-20 mb-4 ml-8">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            transition={SPRING}
-            className="inline-flex max-w-full items-center gap-2 rounded-[12px]
-                       border border-[var(--settings-border)]
-                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                       bg-[var(--settings-card)] px-3 py-1.5 text-xs font-medium
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
-                       transition-colors hover:border-[#00b533]/50"
-          >
-            <FileText className="size-4 shrink-0 text-red-500" />
-            <span className="shrink-0 text-[var(--settings-text-muted)]"></span>
-          </motion.button>
+          <span className="inline-flex items-center gap-2 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 py-1.5 text-xs font-medium">
+            <CheckCircle2 className="size-4 text-[#00b533]" />
+            {task.score}
+          </span>
         </div>
       )}
     </motion.article>
@@ -271,12 +244,38 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
 }
 
 export default function TasksPage() {
+  const { t } = useTranslation("studentTasks");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
     return () => clearTimeout(timer);
   }, []);
+
+  const homeworks: Homework[] = useMemo(
+    () =>
+      HOMEWORK_META.map((m) => ({
+        id: m.id,
+        key: m.key,
+        status: m.status,
+        title: t(`homework.${m.key}.title`),
+        description: t(`homework.${m.key}.description`),
+        deadline: t(`homework.${m.key}.deadline`),
+        score: "score" in m ? t(`homework.${m.key}.score`) : undefined,
+      })),
+    [t],
+  );
+
+  const problems = useMemo(
+    () =>
+      PROBLEM_META.map((m) => ({
+        id: m.id,
+        key: m.key,
+        title: t(`problems.${m.key}.title`),
+        link: m.link,
+      })),
+    [t],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -300,7 +299,7 @@ export default function TasksPage() {
                 <BookOpen className="size-5" />
               </span>
               <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-                Vazifalar
+                {t("page.title")}
               </h1>
             </div>
           </motion.div>
@@ -343,12 +342,12 @@ export default function TasksPage() {
                   />
                   <div className="relative border-b border-[var(--settings-border)] p-5 sm:p-6">
                     <Heading icon={ClipboardList} color="text-[#00b533]">
-                      Uyga vazifalar
+                      {t("sections.homework")}
                     </Heading>
                   </div>
 
                   <div className="relative space-y-3 p-3 sm:p-4">
-                    {HOMEWORKS.map((task, index) => (
+                    {homeworks.map((task, index) => (
                       <HomeworkCard key={task.id} task={task} index={index} />
                     ))}
                   </div>
@@ -371,12 +370,12 @@ export default function TasksPage() {
                 >
                   <div className="border-b border-[var(--settings-border)] p-5 sm:p-6">
                     <Heading icon={Code2} color="text-blue-500">
-                      Masalalar
+                      {t("sections.problems")}
                     </Heading>
                   </div>
 
                   <ul className="divide-y divide-[var(--settings-border)]">
-                    {EXTERNAL_TASKS.map((task, index) => (
+                    {problems.map((task, index) => (
                       <motion.li
                         key={task.id}
                         initial={{ opacity: 0, x: 14 }}
@@ -388,27 +387,24 @@ export default function TasksPage() {
                         <h3 className="mb-2 break-words text-sm font-bold tracking-[-0.01em] sm:text-base">
                           {task.title}
                         </h3>
-                        <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--settings-text-muted)]"></p>
 
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                          <div
+                          <a
+                            href={task.link}
+                            target="_blank"
+                            rel="noreferrer"
                             className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px]
-                                          border border-[var(--settings-border)]
-                                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                          bg-[var(--settings-bg)] px-3 py-2
-                                          text-xs font-medium text-[var(--settings-text-muted)]
-                                          shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                                       border border-[var(--settings-border)]
+                                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                       bg-[var(--settings-bg)] px-3 py-2
+                                       text-xs font-medium text-[var(--settings-text-muted)]
+                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                                       transition-colors hover:border-[#00b533]/50"
                           >
                             <Paperclip className="size-4 shrink-0" />
                             <span className="truncate">{task.link}</span>
                             <ExternalLink className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                          </div>
-
-                          <motion.div
-                            whileTap={{ scale: 0.96 }}
-                            transition={SPRING}
-                            className="shrink-0"
-                          ></motion.div>
+                          </a>
                         </div>
                       </motion.li>
                     ))}

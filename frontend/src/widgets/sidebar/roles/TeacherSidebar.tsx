@@ -7,6 +7,7 @@ import { useSupportStore } from "../../../shared/store/supportModal/useSupportMo
 import { teacherSidebarConfig } from "../config/teacher.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
 import { TypewriterText } from "../ui/TypewriterText";
+import { Link } from "react-router-dom";
 
 type Props = Omit<SidebarShellProps, "items" | "homePath" | "footer">;
 
@@ -15,6 +16,15 @@ export function TeacherSidebar(props: Props) {
   const openSupport = useSupportStore((s) => s.openSupport);
   const [showFirst, setShowFirst] = useState(true);
   const [showSecond, setShowSecond] = useState(false);
+  const handleLogout = () => {
+    localStorage.removeItem("pdp_access_token");
+    localStorage.removeItem("pdp_refresh_token");
+    localStorage.removeItem("pdp-user-role");
+
+    window.location.href = "/auth";
+  };
+
+  // Inside your JSX:
 
   const footer = (
     <>
@@ -59,6 +69,11 @@ export function TeacherSidebar(props: Props) {
           </svg>
         </motion.div>
       )}
+
+      <button type="button" onClick={handleLogout} className="bg-red-800">
+        CHIQISH NAXUY
+      </button>
+
       <Button
         onClick={openSupport}
         variant="primary"

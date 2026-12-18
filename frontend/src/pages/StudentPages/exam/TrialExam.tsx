@@ -42,6 +42,7 @@ type Question = {
   codeExample: string | null;
   tip: string;
   isLearned: boolean;
+  tier: "junior" | "middle" | "senior";
 };
 const QUESTIONS: Question[] = [
   {
@@ -49,7 +50,7 @@ const QUESTIONS: Question[] = [
     title:
       "1. React-da Virtual DOM nima, u qanday ishlaydi va haqiqiy DOM-dan farqi nimada?",
     level: "Middle · React",
-
+    tier: "middle",
     shortAnswer:
       "Virtual DOM — haqiqiy DOM-ning xotiradagi (in-memory) yengil JavaScript nusxasi (copy). React har safar state o'zgarganda Virtual DOM-ni yangilaydi va eski Virtual DOM bilan solishtiradi (Diffing algoritmi).",
     codeExample:
@@ -62,7 +63,7 @@ const QUESTIONS: Question[] = [
     title:
       "2. Closure (Yopiq muhit) nima va JavaScript-da qachon qo'llaniladi?",
     level: "Junior / Middle · JavaScript Core",
-
+    tier: "junior",
     shortAnswer:
       "Closure — funksiya o'zining tashqi muhitidagi o'zgaruvchilarga murojaat qila olishidir. U funksiya yaratilgan paytda hosil bo'ladi va funksiya tugagandan keyin ham saqlanib qoladi.",
     codeExample:
@@ -75,7 +76,67 @@ const QUESTIONS: Question[] = [
     title:
       "3. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
     level: "Middle / Senior · React",
-
+    tier: "middle",
+    shortAnswer:
+      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
+    codeExample: null,
+    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
+    isLearned: false,
+  },
+  {
+    id: 4,
+    title:
+      "4. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
+    level: "Middle / Senior · React",
+    tier: "senior",
+    shortAnswer:
+      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
+    codeExample: null,
+    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
+    isLearned: false,
+  },
+  {
+    id: 5,
+    title:
+      "5. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
+    level: "Middle / Senior · React",
+    tier: "senior",
+    shortAnswer:
+      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
+    codeExample: null,
+    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
+    isLearned: false,
+  },
+  {
+    id: 6,
+    title:
+      "6. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
+    level: "Middle / Senior · React",
+    tier: "junior",
+    shortAnswer:
+      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
+    codeExample: null,
+    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
+    isLearned: false,
+  },
+  {
+    id: 7,
+    title:
+      "7. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
+    level: "Middle / Senior · React",
+    tier: "middle",
+    shortAnswer:
+      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
+    codeExample: null,
+    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
+    isLearned: false,
+  },
+  {
+    id: 8,
+    title:
+      "8. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
+    level: "Middle / Senior · React",
+    tier: "junior",
     shortAnswer:
       "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
     codeExample: null,
@@ -85,9 +146,9 @@ const QUESTIONS: Question[] = [
 ];
 
 const LEVELS = [
-  { label: "Junior", data: STATS.junior },
-  { label: "Middle", data: STATS.middle },
-  { label: "Senior", data: STATS.senior },
+  { label: "Junior", key: "junior" as const, data: STATS.junior },
+  { label: "Middle", key: "middle" as const, data: STATS.middle },
+  { label: "Senior", key: "senior" as const, data: STATS.senior },
 ];
 
 const PERCENT = Math.round(
@@ -174,10 +235,13 @@ const TrialExamSkeleton = () => {
 export default function TrialExam() {
   const [isLoading, setIsLoading] = useState(true);
   const [expandedQuestion, setExpandedQuestion] = useState<number | null>(1);
+  const [activeLevel, setActiveLevel] = useState<
+    "junior" | "middle" | "senior"
+  >("junior");
   const [learnedQuestions, setLearnedQuestions] = useState<
     Record<number, boolean>
   >({
-    2: true, // Namuna uchun 2-savol o'rganilgan
+    2: true,
   });
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
@@ -190,6 +254,8 @@ export default function TrialExam() {
   const toggleLearn = (id: number) => {
     setLearnedQuestions((prev) => ({ ...prev, [id]: !prev[id] }));
   };
+
+  const filteredQuestions = QUESTIONS.filter((q) => q.tier === activeLevel);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -231,154 +297,191 @@ export default function TrialExam() {
                 animate={{ opacity: 1 }}
                 className="space-y-6"
               >
-                {/* Yo'nalish: tinch, kartasiz */}
+                {/* Yo'nalish tanlash */}
                 <motion.section
                   {...enter(1)}
                   className="border-y border-[var(--settings-border)] p-5 sm:p-6"
                 >
-                  <h2 className="text-xl sm:text-2xl font-bold mb-2 break-words">
-                    JUNIOR MIDDLE SENIOR
-                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {LEVELS.map(({ label, key, data }) => {
+                      const isActive = activeLevel === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setActiveLevel(key);
+                            setExpandedQuestion(null);
+                          }}
+                          className={`border rounded-lg p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer ${
+                            isActive
+                              ? "border-[#00b533] bg-[#00b533]/10"
+                              : "border-[var(--settings-border)] hover:border-[#00b533]/40"
+                          }`}
+                        >
+                          <span
+                            className={`text-base sm:text-lg font-semibold break-words ${
+                              isActive ? "text-[#00b533]" : ""
+                            }`}
+                          >
+                            {label}
+                          </span>
+                          <span className="text-xs text-[var(--settings-text-muted)] mt-1 tabular-nums">
+                            {data.learned}/{data.total}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </motion.section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                   {/* Asosiy element: savollar */}
                   <div className="min-w-0 lg:col-span-2 space-y-4">
-                    {QUESTIONS.map((q, index) => {
-                      const isOpen = expandedQuestion === q.id;
-                      const isLearned = learnedQuestions[q.id];
+                    {filteredQuestions.length === 0 ? (
+                      <motion.div
+                        {...enter(2)}
+                        className="rounded-2xl border border-[var(--settings-border)] p-8 text-center text-sm text-[var(--settings-text-muted)]"
+                      >
+                        Bu daraja uchun savollar topilmadi
+                      </motion.div>
+                    ) : (
+                      filteredQuestions.map((q, index) => {
+                        const isOpen = expandedQuestion === q.id;
+                        const isLearned = learnedQuestions[q.id];
 
-                      return (
-                        <motion.div
-                          key={q.id}
-                          {...enter(index + 2)}
-                          className="relative"
-                        >
-                          {isOpen && (
-                            <motion.span
-                              layoutId="active-question"
-                              transition={SPRING}
-                              className="absolute -left-2 top-4 bottom-4 w-1 rounded-full bg-[#00b533]"
-                            />
-                          )}
-                          <div
-                            onPointerMove={trackPointer}
-                            className={`group relative overflow-hidden rounded-2xl border transition-colors duration-300 ${
-                              isOpen
-                                ? "bg-[var(--settings-card)] border-[#00b533]/50 shadow-lg"
-                                : "border-[var(--settings-border)] hover:border-[#00b533]/30"
-                            }`}
+                        return (
+                          <motion.div
+                            key={q.id}
+                            {...enter(index + 2)}
+                            className="relative"
                           >
-                            <div
-                              aria-hidden
-                              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-10 bg-[radial-gradient(280px_circle_at_var(--x)_var(--y),#00b533,transparent)]"
-                            />
-                            <motion.button
-                              type="button"
-                              aria-expanded={isOpen}
-                              whileTap={{ scale: 0.99 }}
-                              onClick={() =>
-                                setExpandedQuestion(isOpen ? null : q.id)
-                              }
-                              className="relative w-full flex items-start justify-between gap-4 p-4 sm:p-5 text-left cursor-pointer"
-                            >
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-                                  <span className="text-[11px] font-semibold text-[var(--settings-text-muted)]">
-                                    {q.level}
-                                  </span>
-                                  {q.stat && (
-                                    <span className="text-[11px] font-bold text-orange-500 tabular-nums">
-                                      {q.stat}
-                                    </span>
-                                  )}
-                                  {isLearned && (
-                                    <CheckCircle2 className="size-3.5 text-[#00b533]" />
-                                  )}
-                                </div>
-                                <h3
-                                  className={`font-bold leading-snug break-words ${
-                                    isOpen
-                                      ? "text-lg sm:text-xl text-[#00b533]"
-                                      : "text-sm sm:text-base"
-                                  }`}
-                                >
-                                  {q.title}
-                                </h3>
-                              </div>
+                            {isOpen && (
                               <motion.span
-                                animate={{ rotate: isOpen ? 180 : 0 }}
+                                layoutId="active-question"
                                 transition={SPRING}
-                                className="shrink-0 mt-1"
+                                className="absolute -left-2 top-4 bottom-4 w-1 rounded-full bg-[#00b533]"
+                              />
+                            )}
+                            <div
+                              onPointerMove={trackPointer}
+                              className={`group relative overflow-hidden rounded-2xl border transition-colors duration-300 ${
+                                isOpen
+                                  ? "bg-[var(--settings-card)] border-[#00b533]/50 shadow-lg"
+                                  : "border-[var(--settings-border)] hover:border-[#00b533]/30"
+                              }`}
+                            >
+                              <div
+                                aria-hidden
+                                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-10 bg-[radial-gradient(280px_circle_at_var(--x)_var(--y),#00b533,transparent)]"
+                              />
+                              <motion.button
+                                type="button"
+                                aria-expanded={isOpen}
+                                whileTap={{ scale: 0.99 }}
+                                onClick={() =>
+                                  setExpandedQuestion(isOpen ? null : q.id)
+                                }
+                                className="relative w-full flex items-start justify-between gap-4 p-4 sm:p-5 text-left cursor-pointer"
                               >
-                                <ChevronDown
-                                  className={`size-5 ${isOpen ? "text-[#00b533]" : "text-[var(--settings-text-muted)]"}`}
-                                />
-                              </motion.span>
-                            </motion.button>
-
-                            <AnimatePresence initial={false}>
-                              {isOpen && (
-                                <motion.div
-                                  initial={{ height: 0, opacity: 0 }}
-                                  animate={{ height: "auto", opacity: 1 }}
-                                  exit={{ height: 0, opacity: 0 }}
-                                  transition={{
-                                    duration: reduceMotion ? 0 : 0.3,
-                                  }}
-                                  className="relative overflow-hidden"
-                                >
-                                  <div className="space-y-5 border-t border-[var(--settings-border)] p-4 sm:p-5">
-                                    <div>
-                                      <h4 className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5">
-                                        Namunaviy javob (Suhbat uchun):
-                                      </h4>
-                                      <p className="max-w-prose text-sm sm:text-base leading-relaxed break-words">
-                                        {q.shortAnswer}
-                                      </p>
-                                    </div>
-
-                                    {q.codeExample && (
-                                      <div className="bg-[#1e1e1e] rounded-xl p-4 overflow-x-auto border border-white/10">
-                                        <pre className="text-xs text-green-400 font-mono leading-relaxed">
-                                          {q.codeExample}
-                                        </pre>
-                                      </div>
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                                    <span className="text-[11px] font-semibold text-[var(--settings-text-muted)]">
+                                      {q.level}
+                                    </span>
+                                    {q.stat && (
+                                      <span className="text-[11px] font-bold text-orange-500 tabular-nums">
+                                        {q.stat}
+                                      </span>
                                     )}
-
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                      <motion.div
-                                        whileHover={{ scale: 1.03 }}
-                                        whileTap={{ scale: 0.95 }}
-                                        onClick={(e) => {
-                                          if (!isLearned)
-                                            celebrate(e.currentTarget);
-                                        }}
-                                      >
-                                        <Button
-                                          onClick={() => toggleLearn(q.id)}
-                                          className={`gap-2 px-4 py-2 text-xs rounded-lg ${
-                                            isLearned
-                                              ? "bg-[#00b533] text-white"
-                                              : "bg-[#00b533]/10 text-[#00b533] hover:bg-[#00b533]/20"
-                                          }`}
-                                        >
-                                          <CheckCircle2 className="size-4" />{" "}
-                                          {isLearned
-                                            ? "O'zlashtirildi ✓"
-                                            : "O'zlashtirildi"}
-                                        </Button>
-                                      </motion.div>
-                                      <div className="flex items-center gap-3"></div>
-                                    </div>
+                                    {isLearned && (
+                                      <CheckCircle2 className="size-3.5 text-[#00b533]" />
+                                    )}
                                   </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
+                                  <h3
+                                    className={`font-bold leading-snug break-words ${
+                                      isOpen
+                                        ? "text-lg sm:text-xl text-[#00b533]"
+                                        : "text-sm sm:text-base"
+                                    }`}
+                                  >
+                                    {q.title}
+                                  </h3>
+                                </div>
+                                <motion.span
+                                  animate={{ rotate: isOpen ? 180 : 0 }}
+                                  transition={SPRING}
+                                  className="shrink-0 mt-1"
+                                >
+                                  <ChevronDown
+                                    className={`size-5 ${isOpen ? "text-[#00b533]" : "text-[var(--settings-text-muted)]"}`}
+                                  />
+                                </motion.span>
+                              </motion.button>
+
+                              <AnimatePresence initial={false}>
+                                {isOpen && (
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{
+                                      duration: reduceMotion ? 0 : 0.3,
+                                    }}
+                                    className="relative overflow-hidden"
+                                  >
+                                    <div className="space-y-5 border-t border-[var(--settings-border)] p-4 sm:p-5">
+                                      <div>
+                                        <h4 className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5">
+                                          Namunaviy javob (Suhbat uchun):
+                                        </h4>
+                                        <p className="max-w-prose text-sm sm:text-base leading-relaxed break-words">
+                                          {q.shortAnswer}
+                                        </p>
+                                      </div>
+
+                                      {q.codeExample && (
+                                        <div className="bg-[#1e1e1e] rounded-xl p-4 overflow-x-auto border border-white/10">
+                                          <pre className="text-xs text-green-400 font-mono leading-relaxed">
+                                            {q.codeExample}
+                                          </pre>
+                                        </div>
+                                      )}
+
+                                      <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <motion.div
+                                          whileHover={{ scale: 1.03 }}
+                                          whileTap={{ scale: 0.95 }}
+                                          onClick={(e) => {
+                                            if (!isLearned)
+                                              celebrate(e.currentTarget);
+                                          }}
+                                        >
+                                          <Button
+                                            onClick={() => toggleLearn(q.id)}
+                                            className={`gap-2 px-4 py-2 text-xs rounded-lg ${
+                                              isLearned
+                                                ? "bg-[#00b533] text-white"
+                                                : "bg-[#00b533]/10 text-[#00b533] hover:bg-[#00b533]/20"
+                                            }`}
+                                          >
+                                            <CheckCircle2 className="size-4" />{" "}
+                                            {isLearned
+                                              ? "O'zlashtirildi ✓"
+                                              : "O'zlashtirildi"}
+                                          </Button>
+                                        </motion.div>
+                                        <div className="flex items-center gap-3"></div>
+                                      </div>
+                                    </div>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </div>
+                          </motion.div>
+                        );
+                      })
+                    )}
                   </div>
 
                   {/* Statistika: ikkinchi darajali */}

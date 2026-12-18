@@ -57,6 +57,26 @@ import { settings as enTeacherSettings } from "./locales/eng/teacher/settings";
 import { settings as ruTeacherSettings } from "./locales/ru/teacher/settings";
 import { settings as uzTeacherSettings } from "./locales/uz/teacher/settings";
 
+import { lessons as enStudnetLessons } from "./locales/eng/student/lessons";
+import { lessons as ruStudnetLessons } from "./locales/ru/student/lessons";
+import { lessons as uzStudnetLessons } from "./locales/uz/student/lessons";
+
+import { tasks as enStudentTasks } from "./locales/eng/student/tasks";
+import { tasks as ruStudentTasks } from "./locales/ru/student/tasks";
+import { tasks as uzStudentTasks } from "./locales/uz/student/tasks";
+
+import { grades as enStudentGrades } from "./locales/eng/student/grades";
+import { grades as ruStudentGrades } from "./locales/ru/student/grades";
+import { grades as uzStudentGrades } from "./locales/uz/student/grades";
+
+import { coins as enStudentCoins } from "./locales/eng/student/coins";
+import { coins as ruStudentCoins } from "./locales/ru/student/coins";
+import { coins as uzStudentCoins } from "./locales/uz/student/coins";
+
+import { events as enStudentEvents } from "./locales/eng/student/events";
+import { events as ruStudentEvents } from "./locales/ru/student/events";
+import { events as uzStudentEvents } from "./locales/uz/student/events";
+
 export const resources = {
   en: {
     auth: enAuth,
@@ -68,6 +88,11 @@ export const resources = {
     settings: enStudentSettings,
     notifications: enStudentNotifications,
     lessonBron: enStudentLessonBron,
+    studentLessons: enStudnetLessons,
+    studentTasks: enStudentTasks,
+    studentGrades: enStudentGrades,
+    studentCoins: enStudentCoins,
+    studentEvents: enStudentEvents,
     dashboard: enStudentDashboard,
     teacherSidebar: enTeacherSidebar,
     teacherMock: enTeacherMock,
@@ -87,6 +112,11 @@ export const resources = {
     settings: ruStudentSettings,
     notifications: ruStudentNotifications,
     lessonBron: ruStudentLessonBron,
+    studentLessons: ruStudnetLessons,
+    studentTasks: ruStudentTasks,
+    studentGrades: ruStudentGrades,
+    studentCoins: ruStudentCoins,
+    studentEvents: ruStudentEvents,
     dashboard: ruStudentDashboard,
     teacherSidebar: ruTeacherSidebar,
     teacherMock: ruTeacherMock,
@@ -106,6 +136,11 @@ export const resources = {
     settings: uzStudentSettings,
     notifications: uzStudentNotifications,
     lessonBron: uzStudentLessonBron,
+    studentLessons: uzStudnetLessons,
+    studentTasks: uzStudentTasks,
+    studentGrades: uzStudentGrades,
+    studentCoins: uzStudentCoins,
+    studentEvents: uzStudentEvents,
     dashboard: uzStudentDashboard,
     teacherSidebar: uzTeacherSidebar,
     teacherMock: uzTeacherMock,
@@ -132,7 +167,11 @@ i18n.use(initReactI18next).init({
     "settings",
     "notifications",
     "lessonBron",
-    "dashboard",
+    "studentLessons",
+    "studentTasks",
+    "studentGrades",
+    "studentCoins",
+    "studentEvents",
     "teacherSidebar",
     "teacherMock",
     "teacherDashboard",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   motion,
   useReducedMotion,
@@ -15,16 +15,15 @@ import {
   Trophy,
   ArrowRight,
   Sparkles,
-  Zap,
   TrendingUp,
 } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
+import { useTranslation } from "react-i18next";
 
 import coins from "../../../shared/assets/images/pdp-coin.png";
 import stars from "../../../shared/assets/images/pdp-stars.png";
 import { Link } from "react-router-dom";
 
-// ─── Easing & variants ───
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const containerVariants: Variants = {
@@ -57,53 +56,55 @@ const heroBlock = (delay: number): Variants => ({
   },
 });
 
-// ─── Данные (без изменений) ───
-const GAMES = [
+const GAME_META = [
   {
     id: 1,
-    title: "Duel",
-    description:
-      "Do'stingizni jangga chorlang va bilimingizni sinab ko'ring. G'olib tanga oladi.",
+    key: "duel",
     icon: Swords,
     reward: 50,
-    rewardLabel: "+50 tanga",
     bgIcon: "bg-blue-500/10",
     colorIcon: "text-blue-500",
     barColor: "bg-blue-500",
     progress: 0.72,
-    difficulty: "O'rta",
   },
   {
     id: 2,
-    title: "Tezkor Savol",
-    description:
-      "30 soniya ichida imkon qadar ko'proq savollarga to'g'ri javob bering.",
+    key: "quickQuiz",
     icon: Puzzle,
     reward: 20,
-    rewardLabel: "+20 tanga",
     bgIcon: "bg-purple-500/10",
     colorIcon: "text-purple-500",
     barColor: "bg-purple-500",
     progress: 0.88,
-    difficulty: "Oson",
   },
   {
     id: 3,
-    title: "Kod Jangi",
-    description:
-      "Frontend va Backend dasturchilar o'rtasidagi qiziqarli kodlash musobaqasi.",
+    key: "codeBattle",
     icon: Gamepad2,
     reward: 100,
-    rewardLabel: "+100 tanga",
     bgIcon: "bg-[#00b533]/10",
     colorIcon: "text-[#00b533]",
     barColor: "bg-[#00b533]",
     progress: 0.45,
-    difficulty: "Qiyin",
   },
 ] as const;
 
-// ─── Хук имитации загрузки (можно заменить на реальный fetch) ───
+type GameKey = (typeof GAME_META)[number]["key"];
+
+type Game = {
+  id: number;
+  key: GameKey;
+  title: string;
+  description: string;
+  difficulty: string;
+  rewardLabel: string;
+  icon: typeof Swords;
+  bgIcon: string;
+  colorIcon: string;
+  barColor: string;
+  progress: number;
+};
+
 function useFakeLoading(duration = 900) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -113,7 +114,6 @@ function useFakeLoading(duration = 900) {
   return loading;
 }
 
-// ─── Счётчик ───
 function Counter({
   value,
   reduce,
@@ -153,7 +153,6 @@ function Counter({
   );
 }
 
-// ─── Прогресс-бар ───
 function ProgressBar({
   value,
   colorClass,
@@ -182,7 +181,6 @@ function ProgressBar({
   );
 }
 
-// ─── Skeleton: HERO ───
 function HeroSkeleton() {
   return (
     <div className="relative w-full overflow-hidden rounded-3xl bg-[var(--settings-card)] border border-[var(--settings-border)] shadow-sm">
@@ -196,7 +194,6 @@ function HeroSkeleton() {
         </div>
 
         <div className="flex flex-col md:flex-row items-center justify-between gap-8 w-full max-w-4xl mx-auto">
-          {/* Tangalar */}
           <div className="flex flex-col items-center gap-3 flex-1">
             <Skeleton circle width={80} height={80} />
             <Skeleton width={120} height={40} />
@@ -205,7 +202,6 @@ function HeroSkeleton() {
 
           <div className="hidden md:block w-px h-32 bg-[var(--settings-border)] opacity-50" />
 
-          {/* Ballar */}
           <div className="flex flex-col items-center gap-3 flex-1">
             <Skeleton circle width={80} height={80} />
             <Skeleton width={140} height={40} />
@@ -222,7 +218,6 @@ function HeroSkeleton() {
   );
 }
 
-// ─── Skeleton: карточка игры ───
 function GameCardSkeleton() {
   return (
     <div className="relative flex flex-col overflow-hidden rounded-3xl bg-[var(--settings-card)] border border-[var(--settings-border)] shadow-sm">
@@ -250,7 +245,6 @@ function GameCardSkeleton() {
   );
 }
 
-// ─── Skeleton: секция игр ───
 function GamesSkeleton() {
   return (
     <div>
@@ -270,16 +264,16 @@ function GamesSkeleton() {
   );
 }
 
-// ─── Карточка игры ───
 function GameCard({
   game,
   index,
   reduce,
 }: {
-  game: (typeof GAMES)[number];
+  game: Game;
   index: number;
   reduce: boolean;
 }) {
+  const { t } = useTranslation("studentCoins");
   const Icon = game.icon;
 
   const handlePlay = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -308,7 +302,6 @@ function GameCard({
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
       className="group relative flex flex-col overflow-hidden rounded-3xl bg-[var(--settings-card)] border border-[var(--settings-border)] hover:border-[#00b533]/40 shadow-sm hover:shadow-xl transition-colors duration-300"
     >
-      {/* ✨ Hover shine-эффект */}
       {!reduce && (
         <span
           aria-hidden="true"
@@ -361,7 +354,7 @@ function GameCard({
           <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--settings-text-muted)]">
             <span className="flex items-center gap-1">
               <TrendingUp className="size-3.5" />
-              Faollik
+              {t("games.activity")}
             </span>
           </div>
           <ProgressBar
@@ -372,14 +365,14 @@ function GameCard({
 
           <div className="flex items-center justify-between pt-3 border-t border-[var(--settings-border)]">
             <span className="text-xs font-semibold text-[var(--settings-text-muted)]">
-              Mukofot
+              {t("games.reward")}
             </span>
             <Button
               variant="primary"
               onClick={handlePlay}
               className="gap-2 px-4 py-2 rounded-xl font-bold text-sm group-hover:gap-3 transition-all duration-300"
             >
-              O'ynash
+              {t("games.play")}
               <motion.span
                 className="inline-flex"
                 whileHover={reduce ? undefined : { x: 2 }}
@@ -396,11 +389,31 @@ function GameCard({
   );
 }
 
-// ─── Главная страница ───
 export default function CoinPage() {
+  const { t } = useTranslation("studentCoins");
   const reduce = useReducedMotion() ?? false;
   const [activeStat, setActiveStat] = useState<"coins" | "points">("coins");
   const loading = useFakeLoading(900);
+
+  const games: Game[] = useMemo(
+    () =>
+      GAME_META.map((m) => ({
+        id: m.id,
+        key: m.key,
+        icon: m.icon,
+        bgIcon: m.bgIcon,
+        colorIcon: m.colorIcon,
+        barColor: m.barColor,
+        progress: m.progress,
+        rewardLabel: t("games.rewardLabel", { amount: m.reward }),
+        title: t(`games.items.${m.key}.title`),
+        description: t(`games.items.${m.key}.description`),
+        difficulty: t(
+          `games.difficulty.${t(`games.items.${m.key}.difficulty`)}`,
+        ),
+      })),
+    [t],
+  );
 
   return (
     <SkeletonTheme
@@ -409,7 +422,6 @@ export default function CoinPage() {
     >
       <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 transition-colors duration-300">
         <div className="w-full mx-auto max-w-7xl space-y-8">
-          {/* ═══════════ HERO ═══════════ */}
           <AnimatePresence mode="wait" initial={false}>
             {loading ? (
               <motion.div
@@ -429,7 +441,6 @@ export default function CoinPage() {
                 variants={heroBlock(0.05)}
                 className="group relative w-full overflow-hidden rounded-3xl bg-[var(--settings-card)] border border-[var(--settings-border)] shadow-sm"
               >
-                {/* ✨ Hover shine-эффект */}
                 {!reduce && (
                   <span
                     aria-hidden="true"
@@ -462,7 +473,7 @@ export default function CoinPage() {
                       >
                         <img
                           src={coins}
-                          alt="Tangalar"
+                          alt={t("hero.coinsAlt")}
                           className="size-16 sm:size-20 object-contain drop-shadow-md"
                         />
                       </motion.div>
@@ -473,7 +484,7 @@ export default function CoinPage() {
                         className="font-extrabold tracking-tight text-[var(--settings-text)] text-4xl sm:text-5xl leading-none tabular-nums"
                       />
                       <p className="text-sm font-semibold text-[var(--settings-text-muted)] tracking-wide uppercase">
-                        Tangalar
+                        {t("hero.coinsLabel")}
                       </p>
                     </motion.div>
 
@@ -502,7 +513,7 @@ export default function CoinPage() {
                       >
                         <img
                           src={stars}
-                          alt="Ballar"
+                          alt={t("hero.pointsAlt")}
                           className="size-16 sm:size-20 object-contain drop-shadow-md"
                         />
                       </motion.div>
@@ -513,7 +524,7 @@ export default function CoinPage() {
                         className="font-extrabold tracking-tight text-[var(--settings-text)] text-4xl sm:text-5xl leading-none tabular-nums"
                       />
                       <p className="text-sm font-semibold text-[var(--settings-text-muted)] tracking-wide uppercase">
-                        Ballar
+                        {t("hero.pointsLabel")}
                       </p>
                     </motion.div>
                   </div>
@@ -524,7 +535,7 @@ export default function CoinPage() {
                   >
                     <div className="flex items-center gap-1.5 text-[var(--settings-text-muted)] font-medium">
                       <Sparkles className="size-3.5 text-[#00b533]" />
-                      <span>Bugun +180 tanga ishladingiz</span>
+                      <span>{t("hero.todayEarned")}</span>
                     </div>
                   </motion.div>
                 </div>
@@ -532,7 +543,6 @@ export default function CoinPage() {
             )}
           </AnimatePresence>
 
-          {/* ═══════════ ИГРЫ ═══════════ */}
           <AnimatePresence mode="wait" initial={false}>
             {loading ? (
               <motion.div
@@ -556,20 +566,20 @@ export default function CoinPage() {
                   <div>
                     <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2 text-[var(--settings-text)]">
                       <Sparkles className="size-6 text-[#00b533]" />
-                      Tanga ishlash
+                      {t("games.title")}
                     </h2>
                     <p className="text-sm text-[var(--settings-text-muted)] mt-1">
-                      O'yinlarni tanlang va mukofot oling
+                      {t("games.subtitle")}
                     </p>
                   </div>
                   <span className="text-xs font-medium text-[var(--settings-text-muted)] hidden sm:inline">
-                    Eng yaxshi o'yinchilar bilan raqobatlashing
+                    {t("games.hint")}
                   </span>
                 </div>
 
                 <Link to="/typingrace">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-                    {GAMES.map((game, i) => (
+                    {games.map((game, i) => (
                       <GameCard
                         key={game.id}
                         game={game}

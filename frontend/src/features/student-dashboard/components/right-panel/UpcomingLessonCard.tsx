@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { UpcomingLesson } from "../../types/dashboard.types";
 import asd123 from "../../../../shared/assets/images/asd123.png";
+import { Button } from "../../../../shared/ui/Button/Button";
 
 function ScheduleRow({
   index,
@@ -122,10 +123,9 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
           <p className="truncate text-sm font-semibold">{lesson.teacherName}</p>
         </div>
 
-        <motion.button
+        <Button
           type="button"
           onClick={() => navigate("/lesson-book")}
-          whileTap={reduce ? undefined : { scale: 0.98 }}
           className="group/btn flex w-full cursor-pointer items-center justify-center gap-2
                      rounded-xl bg-[var(--primary)] py-3 text-sm font-semibold
                      text-[var(--primary-foreground)]
@@ -139,7 +139,7 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
                        motion-reduce:transition-none"
             aria-hidden="true"
           />
-        </motion.button>
+        </Button>
       </div>
     </motion.div>
   );

@@ -8,6 +8,8 @@ import asdImage from "../../../../shared/assets/images/asd123.png";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+const CARD_HEIGHT = "19rem";
+
 interface GroupLeadersCardProps {
   leaders?: GroupLeader[];
   maxHeight?: string;
@@ -164,9 +166,10 @@ export const GroupLeadersCard = memo(function GroupLeadersCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: EASE }}
       aria-labelledby="group-leaders-heading"
+      style={{ minHeight: CARD_HEIGHT }}
       className={`group/card relative isolate overflow-hidden
                  bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
-                 border border-[var(--pdp-card-border)]
+                 border border-[var(--pdp-card-border)]3
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  rounded-[28px]
                  p-[clamp(0.8rem,0.6vw+0.5rem,1.05rem)]

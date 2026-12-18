@@ -19,70 +19,31 @@ import {
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 import { Button } from "../../../shared/ui/Button/Button";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const STUDENT_INFO = {
-  name: "Azizbek Karimov",
-  role: "Frontend · Junior",
-  progress: "8-modul / 12 · 32 dars tugallandi",
-  percent: 66,
-};
-
-const LESSONS = [
-  {
-    id: 1,
-    title: "8.1 Git basics",
-    sub: "Nazariya · Kod · Amaliyot",
-    status: "done",
-    videoId: "RGOj5yH7evk",
-  },
-  {
-    id: 2,
-    title: "8.2 Git & GitHub",
-    sub: "Nazariya · Kod · Amaliyot",
-    status: "done",
-    videoId: "RGOj5yH7evk",
-  },
-  {
-    id: 3,
-    title: "8.3 REST API",
-    sub: "26-oktyabr, 2026 · 45 daqiqa",
-    status: "continue",
-    videoId: "7YcW25PHnAA",
-  },
-  {
-    id: 4,
-    title: "8.4 Async / Await",
-    sub: "Nazariya · Kod · Amaliyot",
-    status: "start",
-    videoId: "PoRJizFvM7s",
-  },
-  {
-    id: 5,
-    title: "8.5 Unit test",
-    sub: "Nazariya · Kod · Amaliyot",
-    status: "start",
-    videoId: "PoRJizFvM7s",
-  },
-  {
-    id: 6,
-    title: "8.6 Mini project · Weather app",
-    sub: "Avvalgi darslarni yakunlang",
-    status: "locked",
-    videoId: "",
-  },
-  {
-    id: 7,
-    title: "8.7 Final project · DevHub",
-    sub: "Avvalgi darslarni yakunlang",
-    status: "locked",
-    videoId: "",
-  },
+const LESSON_META = [
+  { id: 1, key: "l1", status: "done", videoId: "RGOj5yH7evk" },
+  { id: 2, key: "l2", status: "done", videoId: "RGOj5yH7evk" },
+  { id: 3, key: "l3", status: "continue", videoId: "7YcW25PHnAA" },
+  { id: 4, key: "l4", status: "start", videoId: "PoRJizFvM7s" },
+  { id: 5, key: "l5", status: "start", videoId: "PoRJizFvM7s" },
+  { id: 6, key: "l6", status: "locked", videoId: "" },
+  { id: 7, key: "l7", status: "locked", videoId: "" },
 ] as const;
 
-type Lesson = (typeof LESSONS)[number];
+type LessonStatus = (typeof LESSON_META)[number]["status"];
+
+type Lesson = {
+  id: number;
+  key: string;
+  title: string;
+  sub: string;
+  status: LessonStatus;
+  videoId: string;
+};
 
 const listVariants: Variants = {
   hidden: {},
@@ -197,49 +158,6 @@ const LessonsSkeleton = () => (
   </div>
 );
 
-const STATUS = {
-  done: {
-    badge: {
-      label: "Tugallandi",
-      cls: "bg-[#00b533]/10 text-[#00b533] border-[#00b533]/20",
-      Icon: CheckCircle2,
-    },
-    thumbOverlay: { Icon: CheckCircle2, cls: "text-white", dim: false },
-    rowTone: "opacity-90",
-  },
-  continue: {
-    badge: {
-      label: "Davom etish",
-      cls: "bg-[#00b533] text-white border-[#00b533]",
-      Icon: PlayCircle,
-    },
-    thumbOverlay: {
-      Icon: PlayCircle,
-      cls: "text-white animate-pulse",
-      dim: false,
-    },
-    rowTone: "",
-  },
-  start: {
-    badge: {
-      label: "Boshlash",
-      cls: "bg-[var(--settings-bg)] text-[var(--settings-text)] border-[var(--settings-border)]",
-      Icon: PlayCircle,
-    },
-    thumbOverlay: { Icon: PlayCircle, cls: "text-white/80", dim: true },
-    rowTone: "",
-  },
-  locked: {
-    badge: {
-      label: "Yopiq",
-      cls: "bg-[var(--muted)] text-[var(--muted-foreground)] border-[var(--settings-border)]",
-      Icon: Lock,
-    },
-    thumbOverlay: { Icon: Lock, cls: "text-white/60", dim: true },
-    rowTone: "opacity-70",
-  },
-} as const;
-
 function VideoModal({
   lesson,
   onClose,
@@ -247,6 +165,8 @@ function VideoModal({
   lesson: Lesson | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("studentLessons");
+
   useEffect(() => {
     if (!lesson) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -289,7 +209,7 @@ function VideoModal({
             <div className="flex items-center justify-between gap-3 border-b border-[var(--settings-border)] px-4 py-3 sm:px-5">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--settings-text-muted)]">
-                  Video dars
+                  {t("videoModal.eyebrow")}
                 </p>
                 <h3 className="truncate text-base font-bold tracking-[-0.01em] sm:text-lg">
                   {lesson.title}
@@ -298,7 +218,7 @@ function VideoModal({
               <motion.button
                 type="button"
                 onClick={onClose}
-                aria-label="Yopish"
+                aria-label={t("videoModal.close")}
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.92 }}
                 transition={SPRING}
@@ -325,7 +245,7 @@ function VideoModal({
                 />
               ) : (
                 <div className="grid h-full w-full place-items-center text-sm text-white/70">
-                  Video mavjud emas
+                  {t("videoModal.noVideo")}
                 </div>
               )}
             </div>
@@ -347,11 +267,34 @@ function LessonRow({
   reduce: boolean;
   onPlay: (lesson: Lesson) => void;
 }) {
-  const meta = STATUS[lesson.status];
+  const { t } = useTranslation("studentLessons");
+
   const isContinue = lesson.status === "continue";
   const isLocked = lesson.status === "locked";
-  const isDone = lesson.status === "done";
   const canPlay = !isLocked && Boolean(lesson.videoId);
+
+  const STATUS = {
+    done: {
+      thumbOverlay: { Icon: CheckCircle2, cls: "text-white", dim: false },
+      rowTone: "opacity-90",
+    },
+    continue: {
+      thumbOverlay: {
+        Icon: PlayCircle,
+        cls: "text-white animate-pulse",
+        dim: false,
+      },
+      rowTone: "",
+    },
+    start: {
+      thumbOverlay: { Icon: PlayCircle, cls: "text-white/80", dim: true },
+      rowTone: "",
+    },
+    locked: {
+      thumbOverlay: { Icon: Lock, cls: "text-white/60", dim: true },
+      rowTone: "opacity-70",
+    },
+  }[lesson.status];
 
   return (
     <motion.li
@@ -368,7 +311,7 @@ function LessonRow({
                     isContinue
                       ? "border-[#00b533]/50 ring-[#00b533]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(0,181,51,0.12)]"
                       : "border-[var(--settings-border)] hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]"
-                  } ${meta.rowTone}`}
+                  } ${STATUS.rowTone}`}
     >
       <span
         aria-hidden="true"
@@ -402,7 +345,9 @@ function LessonRow({
           type="button"
           onClick={() => canPlay && onPlay(lesson)}
           disabled={!canPlay}
-          aria-label={canPlay ? `${lesson.title} videosini ochish` : undefined}
+          aria-label={
+            canPlay ? `${lesson.title} ${t("videoModal.openAria")}` : undefined
+          }
           className={`relative h-16 w-24 sm:h-14 sm:w-20 shrink-0 overflow-hidden rounded-[14px]
                       bg-[var(--muted)]
                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -421,11 +366,11 @@ function LessonRow({
           />
           <div
             className={`absolute inset-0 flex items-center justify-center ${
-              meta.thumbOverlay.dim ? "bg-black/40" : "bg-black/30"
+              STATUS.thumbOverlay.dim ? "bg-black/40" : "bg-black/30"
             }`}
           >
-            <meta.thumbOverlay.Icon
-              className={`size-7 ${meta.thumbOverlay.cls}`}
+            <STATUS.thumbOverlay.Icon
+              className={`size-7 ${STATUS.thumbOverlay.cls}`}
             />
           </div>
         </button>
@@ -451,7 +396,7 @@ function LessonRow({
                              ring-1 ring-inset ring-[#00b533]/20
                              shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
             >
-              <Star className="size-3" /> Joriy
+              <Star className="size-3" /> {t("badges.current")}
             </span>
           )}
         </div>
@@ -487,7 +432,7 @@ function LessonRow({
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
                        transition-colors hover:bg-[#00b533]/15"
           >
-            <CheckCircle2 className="size-4" /> Tugallandi
+            <CheckCircle2 className="size-4" /> {t("statuses.done")}
           </motion.button>
         )}
         {lesson.status === "continue" && (
@@ -498,7 +443,7 @@ function LessonRow({
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
             onClick={() => canPlay && onPlay(lesson)}
           >
-            Davom etish <ChevronRight className="size-4" />
+            {t("statuses.continue")} <ChevronRight className="size-4" />
           </Button>
         )}
         {lesson.status === "start" && (
@@ -509,7 +454,7 @@ function LessonRow({
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
             onClick={() => canPlay && onPlay(lesson)}
           >
-            Boshlash
+            {t("statuses.start")}
           </Button>
         )}
         {lesson.status === "locked" && (
@@ -521,7 +466,7 @@ function LessonRow({
                            text-xs font-semibold text-[var(--muted-foreground)]
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
           >
-            <Lock className="size-4" /> Yopiq
+            <Lock className="size-4" /> {t("statuses.locked")}
           </span>
         )}
       </div>
@@ -530,6 +475,7 @@ function LessonRow({
 }
 
 export default function LessonsPage() {
+  const { t } = useTranslation("studentLessons");
   const [isLoading, setIsLoading] = useState(true);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const reduce = useReducedMotion() ?? false;
@@ -539,12 +485,26 @@ export default function LessonsPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  const { done, total } = useMemo(() => {
-    return {
-      done: LESSONS.filter((l) => l.status === "done").length,
-      total: LESSONS.length,
-    };
-  }, []);
+  const lessons: Lesson[] = useMemo(
+    () =>
+      LESSON_META.map((m) => ({
+        id: m.id,
+        key: m.key,
+        status: m.status,
+        videoId: m.videoId,
+        title: t(`lessons.${m.key}.title`),
+        sub: t(`lessons.${m.key}.sub`),
+      })),
+    [t],
+  );
+
+  const { done, total } = useMemo(
+    () => ({
+      done: lessons.filter((l) => l.status === "done").length,
+      total: lessons.length,
+    }),
+    [lessons],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -560,7 +520,7 @@ export default function LessonsPage() {
             className="mb-8 border-b border-white/20 pb-4"
           >
             <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--settings-text-muted)]">
-              Ta'lim yo'lingiz
+              {t("header.eyebrow")}
             </p>
 
             <div className="flex items-center gap-3">
@@ -573,10 +533,11 @@ export default function LessonsPage() {
                 <BookOpen className="size-5" />
               </span>
               <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-                Darslar
+                {t("header.title")}
               </h1>
             </div>
           </motion.header>
+
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div
@@ -638,19 +599,19 @@ export default function LessonsPage() {
                       </div>
                       <div className="min-w-0">
                         <h2 className="truncate text-lg font-bold tracking-[-0.01em] sm:text-xl">
-                          {STUDENT_INFO.name}
+                          {t("student.name")}
                         </h2>
                         <p className="truncate text-sm text-[var(--settings-text-muted)]">
-                          {STUDENT_INFO.role}
+                          {t("student.role")}
                         </p>
                       </div>
                     </div>
 
                     <div className="w-full shrink-0 sm:w-64">
                       <div className="mb-2 flex items-baseline justify-between text-xs font-semibold text-[var(--settings-text-muted)]">
-                        <span>Umumiy progress</span>
+                        <span>{t("progress.label")}</span>
                         <span className="text-[#00b533] tabular-nums">
-                          {STUDENT_INFO.percent}%
+                          {t("student.percent")}
                         </span>
                       </div>
                       <div
@@ -658,7 +619,7 @@ export default function LessonsPage() {
                                    bg-[var(--settings-border)]
                                    shadow-[inset_0_1px_2px_rgba(0,0,0,0.25),inset_0_-1px_0_rgba(255,255,255,0.08)]"
                         role="progressbar"
-                        aria-valuenow={STUDENT_INFO.percent}
+                        aria-valuenow={parseInt(t("student.percent"))}
                         aria-valuemin={0}
                         aria-valuemax={100}
                       >
@@ -666,9 +627,9 @@ export default function LessonsPage() {
                           className="h-full rounded-full bg-[#00b533]
                                      shadow-[0_0_12px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
                           initial={{
-                            width: reduce ? `${STUDENT_INFO.percent}%` : 0,
+                            width: reduce ? t("student.percent") : 0,
                           }}
-                          animate={{ width: `${STUDENT_INFO.percent}%` }}
+                          animate={{ width: t("student.percent") }}
                           transition={{
                             duration: 1.2,
                             ease: "easeOut",
@@ -677,7 +638,7 @@ export default function LessonsPage() {
                         />
                       </div>
                       <p className="mt-2 truncate text-right text-[11px] text-[var(--settings-text-muted)]">
-                        {STUDENT_INFO.progress}
+                        {t("student.progress")}
                       </p>
                     </div>
                   </div>
@@ -686,14 +647,18 @@ export default function LessonsPage() {
                 <motion.div
                   variants={rowVariants}
                   className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-3"
-                ></motion.div>
+                >
+                  <span className="text-xs font-semibold tabular-nums text-[var(--settings-text-muted)]">
+                    {done} / {total}
+                  </span>
+                </motion.div>
 
                 <motion.ul
                   layout
                   variants={listVariants}
                   className="flex flex-col gap-3 sm:gap-4"
                 >
-                  {LESSONS.map((lesson, i) => (
+                  {lessons.map((lesson, i) => (
                     <LessonRow
                       key={lesson.id}
                       lesson={lesson}

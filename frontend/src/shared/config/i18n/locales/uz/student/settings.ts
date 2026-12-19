@@ -1,27 +1,41 @@
+// locales/en/student/settings.ts
 export const settings = {
-  title: "Sozlamalar",
-  appearance: {
-    title: "Tashqi ko'rinish",
-    subtitle: "O'zingizga qulay muhitni tanlang.",
-    light: "Yorug'",
-    dark: "Qorong'i",
-    auto: "Avtomatik",
-    previewLabel: "Jonli ko'rinish",
-    previewValue: "PDP · Frontend",
-    continue: "Davom etish",
+  page: {
+    title: "Settings",
   },
-  language: {
-    title: "Til",
-    uz: "O'zbekcha",
-    ru: "Русский",
-    en: "English",
+  tabs: {
+    profile: "Personal data",
+    security: "Security",
   },
-  notifications: "Bildirishnomalar",
-  sounds: "Ovozlar va tebranish",
-  rows: {
-    password: "Parol",
-    cache: "Kesh",
-    branches: "Filiallar xaritasi",
-    branchesValue: "Chilonzor · Toshkent",
+  profile: {
+    fullName: "Full name",
+    birthDate: "Date of birth",
+    city: "City",
+    contactTitle: "Contact information",
+    phone: "Phone number",
+    backupEmail: "Backup Email",
+    telegram: "Telegram",
+    save: "Save",
+    subtitle: "Personal account details",
+  },
+  security: {
+    changePassword: "Change password",
+    currentPassword: "Current password",
+    newPassword: "New password",
+    newPasswordPlaceholder: "At least 8 characters",
+    confirmPassword: "Confirm new password",
+    submit: "Update password",
+    submitting: "Updating...",
+    activeSessions: "Active sessions",
+    current: "Current",
+    now: "Now",
+    logout: "Log out",
+    errors: {
+      currentRequired: "Enter your current password.",
+      minLength: "New password must be at least 8 characters.",
+      mismatch: "Passwords do not match.",
+      failed: "Failed to update password.",
+    },
+    success: "Password updated successfully.",
   },
 } as const;

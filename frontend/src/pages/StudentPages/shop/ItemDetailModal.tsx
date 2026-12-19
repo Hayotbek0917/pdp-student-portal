@@ -1,8 +1,10 @@
+// i18nItemDetailModal.tsx
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom"; // <-- PORTAL QO'SHILDI
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, MapPin, Phone } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
+import { useTranslation } from "react-i18next";
 
 interface ItemDetailModalProps {
   isOpen: boolean;
@@ -18,23 +20,27 @@ interface ItemDetailModalProps {
 
 const SIZES = ["XS", "S", "M", "L", "XL"];
 
+const BRANCH_KEYS = ["sergeli", "chilonzor", "yunusobod"] as const;
+type BranchKey = (typeof BRANCH_KEYS)[number];
+
 export default function ItemDetailModal({
   isOpen,
   onClose,
   product,
 }: ItemDetailModalProps) {
+  const { t } = useTranslation("studentItemDetailModal");
+
   const [selectedSize, setSelectedSize] = useState("M");
-  const [branch, setBranch] = useState("PDP Academy — Sergeli filiali");
+  const [branch, setBranch] = useState<BranchKey>("sergeli");
   const [phone, setPhone] = useState("+998 90 123 45 67");
   const [comment, setComment] = useState("");
 
   const userBalance = 1450;
   const remainingBalance = product ? userBalance - product.price : userBalance;
 
-  // SKROLLNI BLOKLASH VA PORTAL UCHUN
   useEffect(() => {
     if (isOpen) {
-      document.body.style.overflow = "hidden"; // Orqa fon skrollini to'xtatish
+      document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "unset";
       };
@@ -43,12 +49,10 @@ export default function ItemDetailModal({
 
   if (!product) return null;
 
-  // MODALNI BODY GA CHIQARISH (PORTAL)
   const modalContent = (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-0">
-          {/* Orqa fon */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -57,7 +61,6 @@ export default function ItemDetailModal({
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
 
-          {/* Modal Oyna */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -66,27 +69,25 @@ export default function ItemDetailModal({
             onClick={(e) => e.stopPropagation()}
             className="relative z-10 w-full max-w-lg bg-[var(--settings-card)] rounded-[24px] border border-[var(--settings-border)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
           >
-            {/* Sarlavha */}
             <div className="flex items-start justify-between p-6 pb-4 border-b border-[var(--settings-border)]">
               <div>
                 <h2 className="text-xl font-bold text-[var(--settings-text)]">
-                  Buyurtmani rasmiylashtirish
+                  {t("title")}
                 </h2>
                 <p className="text-xs text-[var(--settings-text-muted)] mt-1">
-                  Sovg'ani olish uchun ma'lumotlarni tasdiqlang
+                  {t("subtitle")}
                 </p>
               </div>
               <button
                 onClick={onClose}
+                aria-label={t("close")}
                 className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[var(--settings-text-muted)]"
               >
                 <X className="size-5" />
               </button>
             </div>
 
-            {/* Skroll bo'ladigan qism (faqat modal ichidagi kontent) */}
             <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-5">
-              {/* Mahsulot ma'lumotlari */}
               <div className="flex gap-4 p-3 rounded-2xl bg-[var(--settings-bg)] border border-[var(--settings-border)]">
                 <div className="size-20 shrink-0 rounded-xl bg-white dark:bg-black/20 p-2 flex items-center justify-center">
                   <img
@@ -106,7 +107,7 @@ export default function ItemDetailModal({
                     </div>
                   </div>
                   <p className="text-xs text-[var(--settings-text-muted)] mt-1">
-                    O'lchamni tanlang
+                    {t("product.chooseSize")}
                   </p>
 
                   <div className="flex flex-wrap gap-1.5 mt-2">
@@ -127,38 +128,38 @@ export default function ItemDetailModal({
                 </div>
               </div>
 
-              {/* Talaba ma'lumotlari */}
               <div>
                 <label className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5 block">
-                  Talaba ma'lumotlari
+                  {t("studentInfo.label")}
                 </label>
                 <div className="w-full px-4 py-3 rounded-xl bg-[var(--settings-bg)] border border-[var(--settings-border)] text-sm text-[var(--settings-text)]">
                   Azizbek Karimov • Frontend N32
                 </div>
               </div>
 
-              {/* Filial va Telefon */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5 block">
-                    Filial
+                    {t("branch.label")}
                   </label>
                   <div className="relative">
                     <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[var(--settings-text-muted)]" />
                     <select
                       value={branch}
-                      onChange={(e) => setBranch(e.target.value)}
+                      onChange={(e) => setBranch(e.target.value as BranchKey)}
                       className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--settings-bg)] border border-[var(--settings-border)] text-sm text-[var(--settings-text)] appearance-none focus:border-[#00b533] outline-none cursor-pointer"
                     >
-                      <option>PDP Academy — Sergeli filiali</option>
-                      <option>PDP Academy — Chilonzor filiali</option>
-                      <option>PDP Academy — Yunusobod filiali</option>
+                      {BRANCH_KEYS.map((key) => (
+                        <option key={key} value={key}>
+                          {t(`branch.options.${key}`)}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5 block">
-                    Telefon raqami
+                    {t("phone.label")}
                   </label>
                   <div className="relative">
                     <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[var(--settings-text-muted)]" />
@@ -172,25 +173,23 @@ export default function ItemDetailModal({
                 </div>
               </div>
 
-              {/* Izoh */}
               <div>
                 <label className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5 block">
-                  Izoh (ixtiyoriy)
+                  {t("comment.label")}
                 </label>
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Qo'shimcha izoh yozing..."
+                  placeholder={t("comment.placeholder")}
                   rows={2}
                   className="w-full px-4 py-3 rounded-xl bg-[var(--settings-bg)] border border-[var(--settings-border)] text-sm text-[var(--settings-text)] focus:border-[#00b533] outline-none resize-none"
                 />
               </div>
 
-              {/* Balans */}
               <div className="bg-[var(--settings-bg)] rounded-2xl p-4 border border-[var(--settings-border)] space-y-2.5">
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--settings-text-muted)]">
-                    Sizning balansingiz:
+                    {t("balance.your")}
                   </span>
                   <span className="font-bold text-[var(--settings-text)] flex items-center gap-1">
                     {userBalance.toLocaleString()}{" "}
@@ -199,7 +198,7 @@ export default function ItemDetailModal({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--settings-text-muted)]">
-                    Yechiladigan tangalar:
+                    {t("balance.deducted")}
                   </span>
                   <span className="font-bold text-red-500 flex items-center gap-1">
                     -{product.price.toLocaleString()}{" "}
@@ -208,7 +207,7 @@ export default function ItemDetailModal({
                 </div>
                 <div className="pt-2 border-t border-[var(--settings-border)] flex justify-between text-sm">
                   <span className="font-semibold text-[var(--settings-text)]">
-                    Qoladigan balans:
+                    {t("balance.remaining")}
                   </span>
                   <span
                     className={`font-bold flex items-center gap-1 ${remainingBalance < 0 ? "text-red-500" : "text-[#00b533]"}`}
@@ -220,28 +219,26 @@ export default function ItemDetailModal({
               </div>
             </div>
 
-            {/* Pastki tugmalar */}
             <div className="p-4 sm:p-6 bg-[var(--settings-card)] border-t border-[var(--settings-border)] flex items-center gap-3">
               <Button
                 type="button"
                 onClick={onClose}
-                // variant="secondary" ni olib tashladik va bg-red-600 ni !bg bilan kuchaytirdik
                 className="flex-1 py-3.5 rounded-xl font-bold !bg-red-600 !text-white hover:!bg-red-700 transition-colors"
               >
-                Bekor qilish
+                {t("actions.cancel")}
               </Button>
 
               <Button
                 variant="primary"
                 disabled={remainingBalance < 0}
                 onClick={() => {
-                  alert("Buyurtma muvaffaqiyatli rasmiylashtirildi!");
+                  alert(t("successAlert"));
                   onClose();
                 }}
                 className={`flex-1 py-3.5 rounded-xl font-bold gap-2 ${remainingBalance < 0 ? "opacity-50 cursor-not-allowed" : ""}`}
               >
                 <CheckCircle2 className="size-5" />
-                Buyurtmani tasdiqlash
+                {t("actions.confirm")}
               </Button>
             </div>
           </motion.div>
@@ -250,7 +247,6 @@ export default function ItemDetailModal({
     </AnimatePresence>
   );
 
-  // Modalni React Portal orqali butun hujjat tanasiga (body) chiqaramiz
   return typeof document !== "undefined"
     ? createPortal(modalContent, document.body)
     : null;

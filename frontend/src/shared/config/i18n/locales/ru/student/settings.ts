@@ -1,27 +1,41 @@
+// locales/ru/student/settings.ts
 export const settings = {
-  title: "Настройки",
-  appearance: {
-    title: "Внешний вид",
-    subtitle: "Выберите удобную для себя среду.",
-    light: "Светлая",
-    dark: "Тёмная",
-    auto: "Автоматически",
-    previewLabel: "Живой просмотр",
-    previewValue: "PDP · Frontend",
-    continue: "Продолжить",
+  page: {
+    title: "Настройки",
   },
-  language: {
-    title: "Язык",
-    uz: "O'zbekcha",
-    ru: "Русский",
-    en: "English",
+  tabs: {
+    profile: "Личные данные",
+    security: "Безопасность",
   },
-  notifications: "Уведомления",
-  sounds: "Звуки и вибрация",
-  rows: {
-    password: "Пароль",
-    cache: "Кэш",
-    branches: "Карта филиалов",
-    branchesValue: "Чиланзар · Ташкент",
+  profile: {
+    fullName: "Ф.И.О",
+    birthDate: "Дата рождения",
+    city: "Город",
+    contactTitle: "Контактные данные",
+    phone: "Телефон",
+    backupEmail: "Резервный Email",
+    telegram: "Telegram",
+    save: "Сохранить",
+    subtitle: "Данные личного аккаунта",
+  },
+  security: {
+    changePassword: "Смена пароля",
+    currentPassword: "Текущий пароль",
+    newPassword: "Новый пароль",
+    newPasswordPlaceholder: "Минимум 8 символов",
+    confirmPassword: "Подтверждение пароля",
+    submit: "Обновить пароль",
+    submitting: "Обновление...",
+    activeSessions: "Активные сеансы",
+    current: "Текущий",
+    now: "Сейчас",
+    logout: "Выйти",
+    errors: {
+      currentRequired: "Введите текущий пароль.",
+      minLength: "Новый пароль должен содержать минимум 8 символов.",
+      mismatch: "Пароли не совпадают.",
+      failed: "Ошибка при обновлении пароля.",
+    },
+    success: "Пароль успешно обновлён.",
   },
 } as const;

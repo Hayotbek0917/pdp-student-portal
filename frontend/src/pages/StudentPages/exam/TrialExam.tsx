@@ -1,10 +1,10 @@
+// i18nTrialExam.tsx
 import { useState, useEffect, type PointerEvent } from "react";
 import {
   motion,
   AnimatePresence,
   MotionConfig,
   useReducedMotion,
-  useScroll,
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
@@ -12,6 +12,7 @@ import { ChevronDown, CheckCircle2, BarChart3, FileText } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
+import { useTranslation } from "react-i18next";
 
 // ─── Namuna ma'lumotlar ───
 const USER_INFO = {
@@ -222,9 +223,9 @@ const QUESTIONS: Question[] = [
 ];
 
 const LEVELS = [
-  { label: "Junior", key: "junior" as const, data: STATS.junior },
-  { label: "Middle", key: "middle" as const, data: STATS.middle },
-  { label: "Senior", key: "senior" as const, data: STATS.senior },
+  { labelKey: "levels.junior", key: "junior" as const, data: STATS.junior },
+  { labelKey: "levels.middle", key: "middle" as const, data: STATS.middle },
+  { labelKey: "levels.senior", key: "senior" as const, data: STATS.senior },
 ];
 
 const PERCENT = Math.round(
@@ -240,7 +241,6 @@ const enter = (order: number) => ({
   transition: { ...SPRING, delay: order * 0.08 },
 });
 
-// 0 dan qiymatgacha sanaydi
 function Count({ value, suffix }: { value: number; suffix?: string }) {
   const [shown, setShown] = useState(0);
 
@@ -252,7 +252,6 @@ function Count({ value, suffix }: { value: number; suffix?: string }) {
   return <NumberFlow value={shown} suffix={suffix} />;
 }
 
-// Faqat transform animatsiya qilinadi
 function Bar({ percent, className }: { percent: number; className: string }) {
   return (
     <motion.div
@@ -309,6 +308,8 @@ const TrialExamSkeleton = () => {
 };
 
 export default function TrialExam() {
+  const { t } = useTranslation("studentTrialExam");
+
   const [isLoading, setIsLoading] = useState(true);
   const [expandedQuestion, setExpandedQuestion] = useState<number | null>(1);
   const [activeLevel, setActiveLevel] = useState<
@@ -320,7 +321,6 @@ export default function TrialExam() {
     2: true,
   });
   const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -336,9 +336,6 @@ export default function TrialExam() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 transition-colors duration-300">
-        {/* Scroll ko'rsatkichi */}
-        <motion.div />
-
         <div className="max-w-7xl mx-auto">
           <motion.header {...enter(0)} className="mb-6">
             <div className="flex items-center gap-3">
@@ -351,13 +348,12 @@ export default function TrialExam() {
                 <FileText className="size-5" />
               </span>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-                Sinov suhbati
+                {t("page.title")}
               </h1>
             </div>
 
             <p className="mt-2 max-w-2xl text-sm sm:text-base text-[var(--settings-text-muted)]">
-              O'qiyotgan yo'nalishingiz bo'yicha intervyu savollari va tayyor
-              namunaviy javoblar
+              {t("page.subtitle")}
             </p>
           </motion.header>
 
@@ -373,13 +369,13 @@ export default function TrialExam() {
                 animate={{ opacity: 1 }}
                 className="space-y-6"
               >
-                {/* Yo'nalish tanlash — круглые карточки */}
+                {/* Yo'nalish tanlash */}
                 <motion.section
                   {...enter(1)}
                   className="border-y border-[var(--settings-border)] p-5 sm:p-6"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {LEVELS.map(({ label, key, data }) => {
+                    {LEVELS.map(({ labelKey, key, data }) => {
                       const isActive = activeLevel === key;
                       return (
                         <button
@@ -400,7 +396,7 @@ export default function TrialExam() {
                               isActive ? "text-[#00b533]" : ""
                             }`}
                           >
-                            {label}
+                            {t(labelKey)}
                           </span>
                           <span className="text-xs text-[var(--settings-text-muted)] mt-1 tabular-nums">
                             {data.learned}/{data.total}
@@ -412,14 +408,14 @@ export default function TrialExam() {
                 </motion.section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                  {/* Asosiy element: savollar */}
+                  {/* Savollar */}
                   <div className="min-w-0 lg:col-span-2 space-y-4">
                     {filteredQuestions.length === 0 ? (
                       <motion.div
                         {...enter(2)}
                         className="rounded-2xl border border-[var(--settings-border)] p-8 text-center text-sm text-[var(--settings-text-muted)]"
                       >
-                        Bu daraja uchun savollar topilmadi
+                        {t("states.empty")}
                       </motion.div>
                     ) : (
                       filteredQuestions.map((q, index) => {
@@ -509,7 +505,7 @@ export default function TrialExam() {
                                     <div className="space-y-5 border-t border-[var(--settings-border)] p-4 sm:p-5">
                                       <div>
                                         <h4 className="text-xs font-semibold text-[var(--settings-text-muted)] mb-1.5">
-                                          Namunaviy javob (Suhbat uchun):
+                                          {t("states.sampleAnswer")}
                                         </h4>
                                         <p className="max-w-prose text-sm sm:text-base leading-relaxed break-words">
                                           {q.shortAnswer}
@@ -543,8 +539,8 @@ export default function TrialExam() {
                                           >
                                             <CheckCircle2 className="size-4" />{" "}
                                             {isLearned
-                                              ? "O'zlashtirildi ✓"
-                                              : "O'zlashtirildi"}
+                                              ? t("states.learnedDone")
+                                              : t("states.learned")}
                                           </Button>
                                         </motion.div>
                                         <div className="flex items-center gap-3"></div>
@@ -560,14 +556,14 @@ export default function TrialExam() {
                     )}
                   </div>
 
-                  {/* Statistika: ikkinchi darajali — sticky scroll */}
+                  {/* Statistika */}
                   <motion.aside
                     {...enter(3)}
                     className="min-w-0 lg:sticky lg:top-6 lg:self-start rounded-3xl p-5 sm:p-6 border border-[var(--settings-border)]"
                   >
                     <h3 className="text-base font-bold mb-4 flex items-center gap-2">
-                      <BarChart3 className="size-5 text-blue-500" /> Suhbat
-                      statistikasi
+                      <BarChart3 className="size-5 text-blue-500" />{" "}
+                      {t("stats.title")}
                     </h3>
 
                     <div className="flex items-end justify-between gap-3 mb-2 tabular-nums">
@@ -575,7 +571,7 @@ export default function TrialExam() {
                         <span className="text-4xl font-extrabold">
                           <Count value={PERCENT} suffix="%" />
                         </span>{" "}
-                        tugatildi
+                        {t("stats.completed")}
                       </span>
                       <span className="text-sm text-[var(--settings-text-muted)]">
                         {USER_INFO.progress} / {USER_INFO.totalProgress}
@@ -586,13 +582,13 @@ export default function TrialExam() {
                     </div>
 
                     <div className="space-y-3">
-                      {LEVELS.map(({ label, data }) => (
+                      {LEVELS.map(({ labelKey, data }) => (
                         <div
-                          key={label}
+                          key={labelKey}
                           className="grid grid-cols-[4rem_1fr_3.5rem] items-center gap-3 text-sm tabular-nums"
                         >
                           <span className="text-[var(--settings-text-muted)] font-medium">
-                            {label}
+                            {t(labelKey)}
                           </span>
                           <div className="h-1.5 bg-[var(--settings-card)] rounded-full overflow-hidden">
                             <Bar

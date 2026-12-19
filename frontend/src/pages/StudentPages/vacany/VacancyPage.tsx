@@ -1,3 +1,4 @@
+// i18nVacancyPage.tsx
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -166,6 +168,8 @@ const ListSkeleton = () => (
 );
 
 function VacancyCard({ v }: { v: Vacancy }) {
+  const { t } = useTranslation("studentVacancy");
+
   return (
     <motion.li
       variants={itemVariants}
@@ -263,9 +267,9 @@ function VacancyCard({ v }: { v: Vacancy }) {
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
                        transition-colors hover:border-[#00b533] hover:text-[#00b533]
                        focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
-            aria-label={`${v.title} — hh.ru'da ochish`}
+            aria-label={t("actions.openAria", { title: v.title })}
           >
-            Ochish
+            {t("actions.open")}
             <ExternalLink className="size-3.5" />
           </motion.a>
         )}
@@ -273,7 +277,10 @@ function VacancyCard({ v }: { v: Vacancy }) {
     </motion.li>
   );
 }
+
 export default function VacancyPage() {
+  const { t } = useTranslation("studentVacancy");
+
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -306,7 +313,7 @@ export default function VacancyPage() {
           setPage(pageToLoad);
           setHasMore(pageToLoad < totalPages && results.length > 0);
         } catch {
-          setError("Vakansiyalarni yuklab bo'lmadi");
+          setError(t("states.errorMessage"));
         } finally {
           setLoading(false);
           isFetchingRef.current = false;
@@ -315,7 +322,7 @@ export default function VacancyPage() {
 
       return () => clearTimeout(timer);
     },
-    [totalPages],
+    [totalPages, t],
   );
 
   useEffect(() => {
@@ -362,7 +369,7 @@ export default function VacancyPage() {
               className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]
                 text-[var(--settings-text-muted)]"
             >
-              Ish o'rinlari
+              {t("page.subtitle")}
             </p>
             <div className="flex items-end justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -376,7 +383,7 @@ export default function VacancyPage() {
                 </span>
 
                 <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-                  Vakansiyalar
+                  {t("page.title")}
                 </h1>
               </div>
 
@@ -389,7 +396,10 @@ export default function VacancyPage() {
                    text-xs font-semibold text-[var(--settings-text-muted)] tabular-nums
                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
                 >
-                  {Math.max(1, page)} / {totalPages}
+                  {t("states.pageOf", {
+                    page: Math.max(1, page),
+                    totalPages,
+                  })}
                 </span>
               )}
             </div>
@@ -413,7 +423,7 @@ export default function VacancyPage() {
                 <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-500" />
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-red-600 dark:text-red-400">
-                    Xatolik yuz berdi
+                    {t("states.errorTitle")}
                   </p>
                   <p className="mt-0.5 break-words text-[var(--settings-text-muted)]">
                     {error}
@@ -434,7 +444,7 @@ export default function VacancyPage() {
                              transition-colors hover:border-[#00b533] hover:text-[#00b533]"
                 >
                   <RefreshCw className="mr-1 inline size-3.5" />
-                  Qayta
+                  {t("actions.retry")}
                 </motion.button>
               </motion.div>
             )}
@@ -462,14 +472,18 @@ export default function VacancyPage() {
                 animate={{ opacity: 1 }}
                 className="inline-flex items-center gap-2 text-sm text-[var(--settings-text-muted)]"
               >
-                <RefreshCw className="size-4 animate-spin" /> Yuklanmoqda...
+                <RefreshCw className="size-4 animate-spin" />{" "}
+                {t("states.loading")}
               </motion.p>
             )}
 
             {!hasMore && !loading && vacancies.length > 0 && (
               <p className="text-sm text-[var(--settings-text-muted)]">
-                Hammasi tugadi — {shownCount} ta vakansiya ({Math.max(1, page)}{" "}
-                / {totalPages} sahifa)
+                {t("states.finished", {
+                  count: shownCount,
+                  page: Math.max(1, page),
+                  totalPages,
+                })}
               </p>
             )}
 
@@ -490,11 +504,10 @@ export default function VacancyPage() {
                   <Inbox className="size-7" />
                 </span>
                 <p className="font-bold tracking-[-0.01em]">
-                  Vakansiyalar topilmadi
+                  {t("states.emptyTitle")}
                 </p>
                 <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
-                  Hozircha faol vakansiyalar yo'q. Keyinroq qayta urinib
-                  ko'ring.
+                  {t("states.emptyDescription")}
                 </p>
               </div>
             )}

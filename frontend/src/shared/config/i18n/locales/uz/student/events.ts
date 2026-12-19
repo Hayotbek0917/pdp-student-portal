@@ -10,6 +10,12 @@ export const events = {
     confirmed: "Tasdiqlandi",
     free: "BEPUL",
     typeBadge: "{{type}}",
+    attendeesSuffix: "ta ishtirokchi",
+  },
+  months: {
+    oct: "okt",
+    nov: "noy",
+    dec: "dek",
   },
   items: {
     e1: {

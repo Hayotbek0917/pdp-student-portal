@@ -1,3 +1,4 @@
+// i18nShopPage.tsx
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   motion,
@@ -10,6 +11,7 @@ import { Coins, Search, X, ShoppingBag, Sparkles } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import ItemDetailModal from "./ItemDetailModal";
+import { useTranslation } from "react-i18next";
 
 import hoodieImg from "../../../shared/assets/images/huddie.png";
 import headcap from "../../../shared/assets/images/headcap.png";
@@ -24,7 +26,12 @@ import termiz from "../../../shared/assets/images/termiz.png";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const CATEGORIES = ["Barchasi", "Kiyimlar", "Aksessuarlar", "Texnika"];
+const CATEGORY_KEYS = [
+  { key: "all", value: "Barchasi" },
+  { key: "clothes", value: "Kiyimlar" },
+  { key: "accessories", value: "Aksessuarlar" },
+  { key: "tech", value: "Texnika" },
+] as const;
 
 interface Product {
   id: number;
@@ -174,6 +181,8 @@ function ProductCard({
   onClick: () => void;
   reduce: boolean;
 }) {
+  const { t } = useTranslation("studentShop");
+
   return (
     <motion.article
       layout
@@ -185,7 +194,10 @@ function ProductCard({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onClick()}
-      aria-label={`${product.title}, ${product.price} tanga`}
+      aria-label={t("card.priceAria", {
+        title: product.title,
+        price: product.price,
+      })}
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[24px]
                  border border-gray-100 bg-white p-4
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -282,7 +294,7 @@ function ProductCard({
                        text-sm font-bold text-[#00b533]
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
                        transition-colors hover:bg-[#00b533] hover:text-white"
-            aria-label={`${product.title} — sotib olish`}
+            aria-label={t("card.buyAria", { title: product.title })}
           >
             <ShoppingBag className="size-4" />
           </motion.button>
@@ -293,12 +305,19 @@ function ProductCard({
 }
 
 export default function ShopPage() {
+  const { t } = useTranslation("studentShop");
   const reduce = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState("Barchasi");
+  const [activeCategory, setActiveCategory] = useState<string>("Barchasi");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const categories = CATEGORY_KEYS.map((c) => ({
+    key: c.key,
+    value: c.value,
+    label: t(`categories.${c.key}`),
+  }));
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -318,6 +337,8 @@ export default function ShopPage() {
     [activeCategory, searchQuery],
   );
 
+  const emptyQuery = searchQuery || activeCategory;
+
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -336,14 +357,13 @@ export default function ShopPage() {
                             text-gray-500 dark:text-gray-400"
             >
               <Sparkles className="size-3.5 text-[#00b533]" />
-              Sovg'alar do'koni
+              {t("page.badge")}
             </div>
             <h1 className="text-3xl font-bold tracking-[-0.02em] text-[#0e1316] sm:text-4xl dark:text-white">
-              PDP Do'koni
+              {t("page.title")}
             </h1>
             <p className="mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">
-              Tangalaringizni foydali sovg'alarga almashtiring. Kategoriya
-              tanlang va o'zingizga mos mahsulotni toping.
+              {t("page.subtitle")}
             </p>
           </motion.header>
 
@@ -363,14 +383,14 @@ export default function ShopPage() {
                          [scrollbar-width:none] lg:w-auto
                          dark:border-white/10 dark:bg-[#1A2235]"
             >
-              {CATEGORIES.map((cat) => {
-                const active = activeCategory === cat;
+              {categories.map((cat) => {
+                const active = activeCategory === cat.value;
                 return (
                   <button
-                    key={cat}
+                    key={cat.key}
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setActiveCategory(cat)}
+                    onClick={() => setActiveCategory(cat.value)}
                     className="relative z-10 whitespace-nowrap rounded-[12px] px-4 py-2
                                text-sm font-semibold transition-colors
                                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
@@ -397,7 +417,7 @@ export default function ShopPage() {
                           : "text-gray-600 dark:text-gray-300"
                       }
                     >
-                      {cat}
+                      {cat.label}
                     </span>
                   </button>
                 );
@@ -409,10 +429,10 @@ export default function ShopPage() {
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Qidirish..."
+                placeholder={t("search.placeholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Mahsulot qidirish"
+                aria-label={t("search.ariaLabel")}
                 className="w-full rounded-[14px]
                            border border-gray-200 bg-white
                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -429,7 +449,7 @@ export default function ShopPage() {
                     setSearchQuery("");
                     inputRef.current?.focus();
                   }}
-                  aria-label="Qidiruvni tozalash"
+                  aria-label={t("search.clear")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1
                              text-gray-400 transition-colors
                              hover:bg-gray-100 hover:text-gray-700
@@ -475,11 +495,10 @@ export default function ShopPage() {
                   <ShoppingBag className="size-7" />
                 </span>
                 <p className="text-lg font-bold tracking-[-0.01em] text-gray-900 dark:text-white">
-                  Hech narsa topilmadi
+                  {t("empty.title")}
                 </p>
                 <p className="mt-1 max-w-xs text-sm text-gray-500 dark:text-gray-400">
-                  «{searchQuery || activeCategory}» bo'yicha natija yo'q.
-                  Filtrni o'zgartirib ko'ring.
+                  {t("empty.description", { query: emptyQuery })}
                 </p>
                 <motion.button
                   type="button"
@@ -495,7 +514,7 @@ export default function ShopPage() {
                              shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]
                              transition-colors hover:bg-[#00992b]"
                 >
-                  Filtrni tozalash
+                  {t("empty.clear")}
                 </motion.button>
               </motion.div>
             ) : (

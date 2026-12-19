@@ -1,8 +1,10 @@
+// i18nVideosPage.tsx
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
-import { Play, Search, X, Eye } from "lucide-react";
+import { Play, Search, X } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 
 // ─── Namuna videolar ───
 interface Video {
@@ -127,8 +129,9 @@ function Hero({ video, onOpen }: { video: Video; onOpen: () => void }) {
   );
 }
 
-// ─── Galereya kartasi: kengroq (16/10), markazda oq chiziq ───
+// ─── Galereya kartasi ───
 function GalleryCard({ video, index }: { video: Video; index: number }) {
+  const { t } = useTranslation("studentVideos");
   const youtubeUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
 
   return (
@@ -146,13 +149,12 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
       whileHover={{ y: -6 }}
       className="group relative flex flex-col overflow-hidden rounded-2xl bg-black shadow-sm transition-shadow hover:shadow-xl"
     >
-      {/* Tepadagi to'liq intro video — 16/10 (шире, не подкаст) */}
       <a
         href={youtubeUrl}
         target="_blank"
         rel="noopener noreferrer"
         className="relative block aspect-[16/10] overflow-hidden"
-        aria-label={`${video.title} — YouTube'da ochish`}
+        aria-label={t("card.openAria", { title: video.title })}
       >
         <Poster
           id={video.youtubeId}
@@ -169,10 +171,8 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
         </span>
       </a>
 
-      {/* Markazda oq chiziq */}
       <div className="h-px w-full bg-white/80" />
 
-      {/* Pastda nom va meta */}
       <div className="space-y-1 p-4">
         <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-white">
           <a
@@ -190,6 +190,7 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
 }
 
 export default function VideosPage() {
+  const { t } = useTranslation("studentVideos");
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -212,15 +213,15 @@ export default function VideosPage() {
           {/* Sarlavha va Qidiruv */}
           <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
             <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-              PDP Academy YouTube kanalidagi eng so'nggi va foydali videolar
+              {t("page.title")}
             </h1>
 
             <div className="group relative w-full shrink-0 sm:w-72">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />
               <input
                 type="text"
-                placeholder="Video qidirish..."
-                aria-label="Video qidirish"
+                placeholder={t("search.placeholder")}
+                aria-label={t("search.ariaLabel")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
@@ -229,7 +230,7 @@ export default function VideosPage() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  aria-label="Tozalash"
+                  aria-label={t("search.clear")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                 >
                   <X className="size-4" />
@@ -256,7 +257,7 @@ export default function VideosPage() {
                 className="py-20 text-center"
               >
                 <p className="text-lg text-[var(--settings-text-muted)]">
-                  Hech narsa topilmadi.
+                  {t("states.empty")}
                 </p>
               </motion.div>
             ) : (

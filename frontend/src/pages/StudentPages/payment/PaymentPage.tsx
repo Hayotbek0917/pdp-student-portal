@@ -1,3 +1,4 @@
+// i18nPaymentPage.tsx
 import { useState, useEffect, useMemo } from "react";
 import {
   motion,
@@ -18,6 +19,7 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
+import { useTranslation } from "react-i18next";
 
 import clickImg from "../../../shared/assets/images/click.jpg";
 import paymeImg from "../../../shared/assets/images/payme.jpg";
@@ -69,9 +71,9 @@ const PAYMENT_HISTORY = [
 type HistoryItem = (typeof PAYMENT_HISTORY)[number];
 
 const PAYMENT_METHODS = [
-  { key: "click", img: clickImg, alt: "Click" },
-  { key: "payme", img: paymeImg, alt: "Payme" },
-  { key: "uzum", img: uzumImg, alt: "Uzum" },
+  { key: "click", img: clickImg },
+  { key: "payme", img: paymeImg },
+  { key: "uzum", img: uzumImg },
 ] as const;
 
 type Method = (typeof PAYMENT_METHODS)[number];
@@ -107,6 +109,7 @@ const PaymentSkeleton = () => (
 );
 
 function BalanceCard() {
+  const { t } = useTranslation("studentPayment");
   const [value, setValue] = useState(0);
 
   useEffect(() => {
@@ -147,7 +150,7 @@ function BalanceCard() {
       <div className="relative z-20 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-white/80">
-            <Wallet className="size-4" /> Joriy balansingiz
+            <Wallet className="size-4" /> {t("balance.label")}
           </p>
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span
@@ -156,11 +159,12 @@ function BalanceCard() {
             >
               <NumberFlow value={value} locales="ru-RU" />
             </span>
-            <span className="text-lg font-bold sm:text-xl">so'm</span>
+            <span className="text-lg font-bold sm:text-xl">
+              {t("balance.currency")}
+            </span>
           </div>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-white/70">
-            <TrendingUp className="size-3.5 shrink-0" /> Oxirgi 30 kun ichida +1
-            650 000 so'm
+            <TrendingUp className="size-3.5 shrink-0" /> {t("balance.trend")}
           </p>
         </div>
 
@@ -175,7 +179,7 @@ function BalanceCard() {
                              shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_18px_rgba(0,0,0,0.18)]
                              hover:bg-gray-100 sm:w-auto"
           >
-            <Wallet className="size-5" /> To'ldirish
+            <Wallet className="size-5" /> {t("balance.topUp")}
           </Button>
         </motion.div>
       </div>
@@ -192,12 +196,15 @@ function MethodTile({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation("studentPayment");
+  const label = t(`methods.${method.key}`);
+
   return (
     <motion.button
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      aria-label={method.alt}
+      aria-label={label}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.96 }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
@@ -261,7 +268,7 @@ function MethodTile({
 
       <img
         src={method.img}
-        alt={method.alt}
+        alt={label}
         loading="lazy"
         draggable={false}
         className={`${LOGO_SIZE} ${LOGO_RADIUS} object-cover
@@ -341,6 +348,7 @@ function HistoryRow({ item, index }: { item: HistoryItem; index: number }) {
 }
 
 export default function PaymentPage() {
+  const { t } = useTranslation("studentPayment");
   const [isLoading, setIsLoading] = useState(true);
   const [selected, setSelected] = useState<Method["key"] | null>(null);
 
@@ -372,7 +380,7 @@ export default function PaymentPage() {
               className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]
                           text-[var(--settings-text-muted)]"
             >
-              Moliya bo'limi
+              {t("page.subtitle")}
             </p>
 
             <div className="flex items-center gap-3">
@@ -385,12 +393,12 @@ export default function PaymentPage() {
                 <Banknote className="size-5" />
               </span>
               <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-                To'lovlar
+                {t("page.title")}
               </h1>
             </div>
 
             <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
-              Balansingizni boshqaring va to'lovlar tarixini ko'ring.
+              {t("page.description")}
             </p>
           </motion.header>
           <AnimatePresence mode="wait">
@@ -450,7 +458,7 @@ export default function PaymentPage() {
                   >
                     <h2 className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
                       <History className="size-5 text-[#00b533]" />
-                      To'lovlar tarixi
+                      {t("history.title")}
                     </h2>
                     <div className="flex items-center gap-2 text-[11px] font-semibold">
                       <span
@@ -459,8 +467,8 @@ export default function PaymentPage() {
                                        ring-1 ring-inset ring-[#00b533]/20
                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                       >
-                        <ArrowDownToLine className="size-3" /> {stats.incoming}{" "}
-                        kirim
+                        <ArrowDownToLine className="size-3" />{" "}
+                        {t("history.incoming", { count: stats.incoming })}
                       </span>
                       <span
                         className="inline-flex items-center gap-1 rounded-full
@@ -468,8 +476,8 @@ export default function PaymentPage() {
                                        ring-1 ring-inset ring-red-500/20
                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                       >
-                        <CreditCard className="size-3" /> {stats.outgoing}{" "}
-                        chiqim
+                        <CreditCard className="size-3" />{" "}
+                        {t("history.outgoing", { count: stats.outgoing })}
                       </span>
                     </div>
                   </div>

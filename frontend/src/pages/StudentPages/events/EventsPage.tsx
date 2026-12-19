@@ -1,3 +1,4 @@
+// i18nEventsPage.tsx
 import {
   useState,
   useEffect,
@@ -29,7 +30,6 @@ import {
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../shared/ui/Button/Button";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -40,6 +40,9 @@ const EVENT_META = [
     image:
       "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600&auto=format&fit=crop",
     registeredCount: 124,
+    day: "28",
+    monthKey: "oct",
+    year: "2026",
   },
   {
     id: "№112233",
@@ -47,6 +50,9 @@ const EVENT_META = [
     image:
       "https://images.unsplash.com/photo-1591115765373-5207764f72e7?q=80&w=600&auto=format&fit=crop",
     registeredCount: 350,
+    day: "05",
+    monthKey: "nov",
+    year: "2026",
   },
   {
     id: "№998877",
@@ -54,6 +60,9 @@ const EVENT_META = [
     image:
       "https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=600&auto=format&fit=crop",
     registeredCount: 89,
+    day: "12",
+    monthKey: "dec",
+    year: "2026",
   },
 ] as const;
 
@@ -65,6 +74,9 @@ type EventItem = {
   title: string;
   type: string;
   date: string;
+  day: string;
+  month: string;
+  year: string;
   time: string;
   location: string;
   speaker: string;
@@ -72,14 +84,11 @@ type EventItem = {
   registeredCount: number;
 };
 
-const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
+const EventTicket = ({ event }: { event: EventItem }) => {
   const { t } = useTranslation("studentEvents");
   const [isRegistered, setIsRegistered] = useState(false);
   const rotateX = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
   const rotateY = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
-
-  const [day, rest] = event.date.split("-");
-  const month = rest?.split(",")[0] ?? "";
 
   const tilt = (e: PointerEvent<HTMLElement>) => {
     if (
@@ -110,6 +119,8 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
       disableForReducedMotion: true,
     });
   };
+
+  const attendees = event.registeredCount + (isRegistered ? 1 : 0);
 
   return (
     <motion.article
@@ -147,15 +158,9 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
         </span>
         <span className="absolute bottom-4 left-4 flex items-center gap-1.5 text-sm font-bold text-white">
           <Eye className="size-4" />
-          <NumberFlow
-            value={event.registeredCount + (isRegistered ? 1 : 0)}
-          />{" "}
-          {t("ticket.attendees", {
-            count: event.registeredCount + (isRegistered ? 1 : 0),
-          })}
+          <NumberFlow value={attendees} /> {t("ticket.attendeesSuffix")}
         </span>
       </div>
-
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
         <h3 className="line-clamp-2 text-xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-2xl">
           {event.title}
@@ -218,33 +223,36 @@ const EventTicket = ({ event, index }: { event: EventItem; index: number }) => {
           )}
         </AnimatePresence>
       </div>
-
       <div
-        className="relative flex w-full shrink-0 items-center justify-between
-                      border-t-2 border-dashed border-black/25 px-6 py-4
-                      md:w-24 md:flex-col md:justify-center md:gap-5
-                      md:border-l-2 md:border-t-0 md:px-0"
+        className="relative flex w-full shrink-0 items-center justify-between gap-3
+                border-t-2 border-dashed border-black/25 px-6 py-4
+                md:w-[8.5rem] md:flex-col md:justify-center md:gap-4
+                md:border-l-2 md:border-t-0 md:px-2"
       >
         <span className="absolute -left-4 -top-4 size-8 rounded-full bg-[var(--settings-bg)]" />
         <span className="absolute -right-4 -top-4 size-8 rounded-full bg-[var(--settings-bg)] md:-bottom-4 md:-left-4 md:right-auto md:top-auto" />
         <motion.div whileHover={{ rotate: 20, scale: 1.2 }} transition={SPRING}>
           <Ticket className="size-6 text-black/60" />
         </motion.div>
-        <div className="text-center leading-none">
+        <div className="flex flex-col items-center justify-center text-center leading-none">
           <p className="text-4xl font-bold tabular-nums tracking-[-0.02em]">
-            {day}
+            {event.day}
           </p>
-          <p className="mt-1 text-xs font-bold text-black/60">{month}</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-black/60">
+            {event.month}
+          </p>
+          <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-black/50">
+            {event.year}
+          </p>
         </div>
         <span
           className="rounded-full bg-black px-3 py-1 text-xs font-bold text-[#fbbf24]
-                         ring-1 ring-inset ring-white/10
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                   ring-1 ring-inset ring-white/10
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
         >
           {t("ticket.free")}
         </span>
-      </div>
-
+      </div>{" "}
       <div
         className="pointer-events-none absolute inset-0 -translate-x-full
                       bg-gradient-to-r from-transparent via-white/25 to-transparent
@@ -290,6 +298,9 @@ export default function EventsPage() {
         time: t(`items.${m.key}.time`),
         location: t(`items.${m.key}.location`),
         speaker: t(`items.${m.key}.speaker`),
+        day: m.day,
+        month: t(`months.${m.monthKey}`),
+        year: m.year,
       })),
     [t],
   );
@@ -325,8 +336,8 @@ export default function EventsPage() {
               </motion.div>
             ) : (
               <motion.div key="content" className="flex flex-col gap-6">
-                {events.map((event, index) => (
-                  <EventTicket key={event.id} event={event} index={index} />
+                {events.map((event) => (
+                  <EventTicket key={event.id} event={event} />
                 ))}
               </motion.div>
             )}

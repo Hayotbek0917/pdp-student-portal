@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button/Button";
 import { SupportModal } from "../../components/support/SupportModal";
 
-
 export default function NotFound() {
   const navigate = useNavigate();
   const { t } = useTranslation("notfound");

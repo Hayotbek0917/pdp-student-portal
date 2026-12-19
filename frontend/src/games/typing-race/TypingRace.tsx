@@ -19,14 +19,12 @@ import {
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
 import {
-  Gamepad,
   Gamepad2,
   Maximize2,
   Minimize2,
   RotateCcw,
   Star,
-  TypeIcon,
-  TypeOutline,
+  Trophy,
 } from "lucide-react";
 import Scene, {
   progressOf,
@@ -37,6 +35,31 @@ import Scene, {
 import { randomText } from "./Typing-words";
 
 type Status = "idle" | "running" | "done";
+type Level = "easy" | "normal" | "hard";
+
+const LEVELS: Record<Level, { label: string; k: number }> = {
+  easy: { label: "Oson", k: 0.75 },
+  normal: { label: "O'rta", k: 1 },
+  hard: { label: "Qiyin", k: 1.3 },
+};
+
+/** localStorage may be blocked (private mode, iframes): never throw. */
+const store = {
+  get(k: string) {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set(k: string, v: string) {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* ignore */
+    }
+  },
+};
 
 const BOTS = [
   { id: "turbo", name: "Turbo", color: "#a3e635", wpm: 52 },
@@ -124,6 +147,10 @@ export default function TypingRace() {
   const [keys, setKeys] = useState({ total: 0, wrong: 0 });
   const [, setTick] = useState(0);
   const [isFs, setIsFs] = useState(false);
+  const [level, setLevel] = useState<Level>("normal");
+  const [best, setBest] = useState(0);
+  const [isRecord, setIsRecord] = useState(false);
+  const textRef = useRef(text);
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const race = useRef<RaceState>({
@@ -173,17 +200,17 @@ export default function TypingRace() {
 
   /* ---------- effects ---------- */
   const restart = useCallback(() => {
-    setText((prev) => {
-      const t = randomText(prev);
-      race.current = {
-        start: 0,
-        end: null,
-        textLen: t.length,
-        speeds: {},
-        player: 0,
-      };
-      return t;
-    });
+    const t = randomText(textRef.current);
+    textRef.current = t;
+    race.current = {
+      start: 0,
+      end: null,
+      textLen: t.length,
+      speeds: {},
+      player: 0,
+    };
+    setText(t);
+    setIsRecord(false);
     setStatus("idle");
     setIdx(0);
     setInput("");
@@ -193,12 +220,35 @@ export default function TypingRace() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || (e.key === "Enter" && status === "done"))
+      if (e.key === "Tab") {
+        e.preventDefault();
+        restart();
+      } else if (
+        e.key === "Escape" ||
+        (e.key === "Enter" && status === "done")
+      )
         restart();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [restart, status]);
+
+  useEffect(() => {
+    const saved = store.get("tr-level") as Level | null;
+    if (saved && saved in LEVELS) setLevel(saved);
+  }, []);
+
+  useEffect(() => {
+    setBest(Number(store.get(`tr-best-${level}`)) || 0);
+  }, [level]);
+
+  useEffect(() => {
+    if (status !== "done" || wpm <= best) return;
+    store.set(`tr-best-${level}`, String(wpm));
+    setBest(wpm);
+    setIsRecord(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   useEffect(() => {
     if (status === "idle") inputRef.current?.focus();
@@ -238,7 +288,7 @@ export default function TypingRace() {
       race.current.start = t;
       race.current.textLen = text.length;
       race.current.speeds = Object.fromEntries(
-        BOTS.map((b) => [b.id, b.wpm * (0.85 + Math.random() * 0.3)]),
+        BOTS.map((b) => [b.id, b.wpm * LEVELS[level].k * (0.85 + Math.random() * 0.3)]),
       );
       setStatus("running");
     }
@@ -397,6 +447,14 @@ export default function TypingRace() {
                   <CountUp value={wpm} /> WPM ·{" "}
                   <CountUp value={accuracy} suffix="%" /> aniqlik
                 </motion.p>
+                {isRecord && (
+                  <motion.p
+                    variants={pop}
+                    className="m-0 rounded-full bg-[#ffc933]/15 px-3 py-1 text-xs font-extrabold text-[#ffc933] ring-1 ring-[#ffc933]/40"
+                  >
+                    🔥 Yangi rekord!
+                  </motion.p>
+                )}
                 <motion.ol variants={pop} className="tr-standings">
                   {ranked.map((x, i) => (
                     <li
@@ -435,6 +493,39 @@ export default function TypingRace() {
           variants={rise}
           onClick={() => inputRef.current?.focus()}
         >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="radiogroup"
+              aria-label="Qiyinlik darajasi"
+              className="flex gap-1 rounded-xl bg-white/5 p-1"
+            >
+              {(Object.keys(LEVELS) as Level[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={level === k}
+                  disabled={status === "running"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLevel(k);
+                    store.set("tr-level", k);
+                    inputRef.current?.focus();
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${
+                    level === k
+                      ? "bg-[#ff3d9a] text-white"
+                      : "text-[#7d78b5] hover:text-white"
+                  }`}
+                >
+                  {LEVELS[k].label}
+                </button>
+              ))}
+            </div>
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#ffc933]">
+              <Trophy size={14} aria-hidden /> Rekord: {best} WPM
+            </span>
+          </div>
           <p className="tr-text">
             {words.map((w, i) => (
               <span key={i}>
@@ -507,7 +598,7 @@ export default function TypingRace() {
           </div>
           <small className="tr-help">
             <kbd className="tr-kbd">Space</kbd> — keyingi so'z ·{" "}
-            <kbd className="tr-kbd">Esc</kbd> — qayta boshlash
+            <kbd className="tr-kbd">Esc</kbd> / <kbd className="tr-kbd">Tab</kbd> — qayta boshlash
           </small>
         </motion.section>
       </motion.div>

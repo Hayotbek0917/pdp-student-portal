@@ -1,3 +1,4 @@
+// i18nProfilePage.tsx
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   motion,
@@ -38,6 +39,7 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { authApi } from "../../../features/auth/api/auth.api";
+import { useTranslation } from "react-i18next";
 
 // ─── Ma'lumotlar ───
 const STUDENT_DATA = {
@@ -83,41 +85,6 @@ interface Certificate {
 const CERTIFICATES: Certificate[] = [
   { id: 1, title: "Foundation C++", progress: 100 },
   { id: 2, title: "Python Backend Course", progress: 0 },
-];
-
-const STATS: {
-  label: string;
-  value: number;
-  suffix?: string;
-  icon: LucideIcon;
-  color: string;
-}[] = [
-  {
-    label: "Reyting",
-    value: STUDENT_DATA.stats.rank,
-    suffix: "-o'rin",
-    icon: Trophy,
-    color: "text-yellow-500",
-  },
-  {
-    label: "Kurslar",
-    value: STUDENT_DATA.stats.courses,
-    icon: BookOpen,
-    color: "text-blue-500",
-  },
-  {
-    label: "Sertifikatlar",
-    value: STUDENT_DATA.stats.certificates,
-    icon: Award,
-    color: "text-purple-500",
-  },
-];
-
-const CONTACTS: { label: string; value: string; icon: LucideIcon }[] = [
-  { label: "Email", value: STUDENT_DATA.email, icon: Mail },
-  { label: "Telefon", value: STUDENT_DATA.phone, icon: Phone },
-  { label: "Manzil", value: STUDENT_DATA.location, icon: MapPin },
-  { label: "Qo'shilgan sana", value: STUDENT_DATA.joinedDate, icon: Calendar },
 ];
 
 const stagger: Variants = {
@@ -184,6 +151,7 @@ function Card({
 }
 
 function BillingBlock() {
+  const { t } = useTranslation("studentProfile");
   const [balance, setBalance] = useState(0);
 
   useEffect(() => {
@@ -195,7 +163,7 @@ function BillingBlock() {
     <div className="mt-6 border-t border-[var(--settings-border)] pt-6">
       <Link to="/payment">
         <h3 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
-          <CreditCard className="size-5 text-[#00b533]" /> Balans
+          <CreditCard className="size-5 text-[#00b533]" /> {t("billing.title")}
         </h3>
 
         <p
@@ -214,6 +182,8 @@ function BillingBlock() {
 }
 
 function HeroCard() {
+  const { t } = useTranslation("studentProfile");
+
   return (
     <Card className="shadow-lg">
       <div
@@ -234,7 +204,7 @@ function HeroCard() {
           </div>
           <motion.button
             type="button"
-            aria-label="Rasmni o'zgartirish"
+            aria-label={t("hero.changeAvatarAria")}
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             transition={SPRING}
@@ -256,7 +226,7 @@ function HeroCard() {
           className="shrink-0 gap-2 rounded-[14px] px-4 py-2.5
                      shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
         >
-          <Edit3 className="size-4" /> Tahrirlash
+          <Edit3 className="size-4" /> {t("hero.edit")}
         </Button>
       </div>
 
@@ -273,6 +243,7 @@ function HeroCard() {
 }
 
 function CertificatesSection() {
+  const { t } = useTranslation("studentProfile");
   const [selected, setSelected] = useState<Certificate | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -284,7 +255,7 @@ function CertificatesSection() {
   return (
     <Card>
       <h3 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
-        <Award className="size-5 text-[#00b533]" /> Sertifikatlar
+        <Award className="size-5 text-[#00b533]" /> {t("certificates.title")}
       </h3>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -297,7 +268,9 @@ function CertificatesSection() {
               onClick={unlocked ? () => open(c) : undefined}
               aria-disabled={!unlocked}
               aria-label={
-                unlocked ? `${c.title}: ko'rish` : `${c.title}: yopiq`
+                unlocked
+                  ? t("certificates.openAria", { title: c.title })
+                  : t("certificates.lockedAria", { title: c.title })
               }
               whileHover={unlocked ? { y: -4 } : undefined}
               whileTap={
@@ -348,7 +321,7 @@ function CertificatesSection() {
                     </span>
                     <p className="break-words text-sm font-bold">{c.title}</p>
                     <p className="text-xs text-[var(--settings-text-muted)]">
-                      Kursni tugatgach ochiladi
+                      {t("certificates.lockedHint")}
                     </p>
                   </div>
                 )}
@@ -362,7 +335,7 @@ function CertificatesSection() {
                                    ring-1 ring-white/20 backdrop-blur-md
                                    shadow-[0_2px_8px_rgba(0,0,0,0.16)]"
                   >
-                    <Eye className="size-3.5" /> Ko'rish
+                    <Eye className="size-3.5" /> {t("certificates.view")}
                   </span>
                 )}
               </div>
@@ -386,7 +359,7 @@ function CertificatesSection() {
       >
         <button
           type="button"
-          aria-label="Yopish"
+          aria-label={t("certificates.close")}
           onClick={() => dialog.current?.close()}
           className="ml-auto block p-1"
         >
@@ -394,7 +367,7 @@ function CertificatesSection() {
         </button>
         <img
           src={certificate}
-          alt={selected?.title ?? "Sertifikat"}
+          alt={selected?.title ?? t("certificates.certificateAlt")}
           className="mx-auto max-h-56 w-full object-contain
                      drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
         />
@@ -410,6 +383,7 @@ function CertificatesSection() {
 }
 
 function SkillsSection() {
+  const { t } = useTranslation("studentProfile");
   const [skills, setSkills] = useState<string[]>(STUDENT_DATA.skills);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -443,7 +417,7 @@ function SkillsSection() {
     <Card>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
-          <Briefcase className="size-5 text-[#00b533]" /> Ko'nikmalar
+          <Briefcase className="size-5 text-[#00b533]" /> {t("skills.title")}
         </h3>
         <motion.button
           type="button"
@@ -454,9 +428,7 @@ function SkillsSection() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.92 }}
           transition={SPRING}
-          aria-label={
-            editing ? "Tahrirlashni yopish" : "Ko'nikmalarni tahrirlash"
-          }
+          aria-label={editing ? t("skills.editClose") : t("skills.editOpen")}
           aria-pressed={editing}
           className={`inline-flex size-8 items-center justify-center rounded-[10px]
                       border border-[var(--settings-border)]
@@ -495,7 +467,7 @@ function SkillsSection() {
               <button
                 type="button"
                 onClick={() => removeSkill(skill)}
-                aria-label={`${skill} ni o'chirish`}
+                aria-label={t("skills.removeAria", { skill })}
                 className="rounded-full p-0.5 text-[var(--settings-text-muted)]
                            transition-colors hover:bg-red-500/10 hover:text-red-500"
               >
@@ -507,7 +479,7 @@ function SkillsSection() {
 
         {skills.length === 0 && !editing && (
           <span className="text-sm text-[var(--settings-text-muted)]">
-            Hozircha ko'nikmalar yo'q
+            {t("skills.empty")}
           </span>
         )}
       </div>
@@ -525,8 +497,8 @@ function SkillsSection() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Yangi ko'nikma qo'shish..."
-            aria-label="Yangi ko'nikma"
+            placeholder={t("skills.placeholder")}
+            aria-label={t("skills.inputAria")}
             className="min-w-0 flex-1 rounded-[12px]
                        border border-[var(--settings-border)]
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -540,7 +512,7 @@ function SkillsSection() {
             disabled={!draft.trim()}
             whileTap={{ scale: 0.92 }}
             transition={SPRING}
-            aria-label="Qo'shish"
+            aria-label={t("skills.addAria")}
             className="inline-flex size-9 shrink-0 items-center justify-center
                        rounded-[12px] bg-[#00b533] text-white
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]
@@ -554,14 +526,40 @@ function SkillsSection() {
     </Card>
   );
 }
+
 function ContactSection() {
+  const { t } = useTranslation("studentProfile");
+
+  const contacts: { label: string; value: string; icon: LucideIcon }[] = [
+    {
+      label: t("contacts.labels.email"),
+      value: STUDENT_DATA.email,
+      icon: Mail,
+    },
+    {
+      label: t("contacts.labels.phone"),
+      value: STUDENT_DATA.phone,
+      icon: Phone,
+    },
+    {
+      label: t("contacts.labels.location"),
+      value: STUDENT_DATA.location,
+      icon: MapPin,
+    },
+    {
+      label: t("contacts.labels.joined"),
+      value: STUDENT_DATA.joinedDate,
+      icon: Calendar,
+    },
+  ];
+
   return (
     <Card>
       <h3 className="mb-4 text-lg font-bold tracking-[-0.01em]">
-        Aloqa ma'lumotlari
+        {t("contacts.title")}
       </h3>
       <ul className="space-y-2">
-        {CONTACTS.map(({ label, value, icon: Icon }) => (
+        {contacts.map(({ label, value, icon: Icon }) => (
           <li
             key={label}
             className="flex items-center gap-3 rounded-[14px] p-2
@@ -594,6 +592,7 @@ function ContactSection() {
 }
 
 function LogoutSection() {
+  const { t } = useTranslation("studentProfile");
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -630,7 +629,7 @@ function LogoutSection() {
         ) : (
           <LogOut className="size-4" />
         )}
-        <span>{loggingOut ? "Chiqilmoqda..." : "Chiqish"}</span>
+        <span>{loggingOut ? t("logout.loading") : t("logout.button")}</span>
       </motion.button>
     </motion.div>
   );
@@ -652,6 +651,7 @@ const ProfileSkeleton = () => (
 );
 
 export default function ProfilePage() {
+  const { t } = useTranslation("studentProfile");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -676,7 +676,7 @@ export default function ProfilePage() {
               <User2 className="size-5" />
             </span>
             <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-              Profil
+              {t("page.title")}
             </h1>
           </div>
 

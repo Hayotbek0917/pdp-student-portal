@@ -1,3 +1,4 @@
+// i18nLibraryPage.tsx
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Search,
@@ -17,6 +18,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -181,6 +183,8 @@ function BookCard({
   reduce: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation("studentLibrary");
+
   return (
     <motion.article
       layout
@@ -210,7 +214,9 @@ function BookCard({
                      ? "hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]"
                      : ""
                  }`}
-      aria-label={`${book.title}, ${book.author}${book.inStock ? "" : " — mavjud emas"}`}
+      aria-label={`${book.title}, ${book.author}${
+        book.inStock ? "" : ` — ${t("card.outOfStockAria")}`
+      }`}
     >
       <span
         aria-hidden="true"
@@ -246,7 +252,7 @@ function BookCard({
                            border border-green-500/20
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
           >
-            <CheckCircle2 className="size-3" /> Mavjud
+            <CheckCircle2 className="size-3" /> {t("status.available")}
           </span>
         ) : (
           <span
@@ -256,7 +262,7 @@ function BookCard({
                            border border-red-500/20
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
           >
-            <XCircle className="size-3" /> Yo'q
+            <XCircle className="size-3" /> {t("status.outOfStock")}
           </span>
         )}
       </div>
@@ -305,6 +311,7 @@ function BookCard({
 }
 
 export default function LibraryPage() {
+  const { t } = useTranslation("studentLibrary");
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
@@ -338,7 +345,6 @@ export default function LibraryPage() {
   );
 
   const total = MOCK_BOOKS.length;
-  const available = MOCK_BOOKS.filter((b) => b.inStock).length;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -368,17 +374,17 @@ export default function LibraryPage() {
                     className="text-[25px] font-bold uppercase tracking-[0.12em]
                       text-gray-400 dark:text-gray-500"
                   >
-                    Kutubxona
+                    {t("page.title")}
                   </p>
                 </div>
                 <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 max-w-md">
-                  Jami: {total} kitob mavjud
+                  {t("page.totalBooks", { count: total })}
                 </p>
               </div>
 
               <div className="w-full lg:w-96">
                 <label htmlFor="lib-search" className="sr-only">
-                  Kitob yoki yozuvchi bo'yicha qidirish
+                  {t("search.label")}
                 </label>
                 <div className="group relative">
                   <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
@@ -388,7 +394,7 @@ export default function LibraryPage() {
                     id="lib-search"
                     ref={inputRef}
                     type="text"
-                    placeholder="Kitob yoki yozuvchi…"
+                    placeholder={t("search.placeholder")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full rounded-[14px]
@@ -407,7 +413,7 @@ export default function LibraryPage() {
                       {searchQuery && (
                         <motion.button
                           type="button"
-                          aria-label="Qidiruvni tozalash"
+                          aria-label={t("search.clear")}
                           onClick={() => {
                             setSearchQuery("");
                             inputRef.current?.focus();
@@ -491,11 +497,10 @@ export default function LibraryPage() {
                   <BookX className="size-7" />
                 </span>
                 <p className="text-lg font-bold text-gray-900 dark:text-white tracking-[-0.01em]">
-                  Hech narsa topilmadi
+                  {t("empty.title")}
                 </p>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
-                  «{searchQuery}» bo'yicha natija yo'q. Boshqa so'z bilan
-                  qidirib ko'ring.
+                  {t("empty.description", { query: searchQuery })}
                 </p>
                 <motion.button
                   type="button"
@@ -511,7 +516,7 @@ export default function LibraryPage() {
                              shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
                              hover:bg-[#00992b] transition-colors"
                 >
-                  Qidiruvni tozalash
+                  {t("empty.clear")}
                 </motion.button>
               </motion.div>
             )}

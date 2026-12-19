@@ -550,8 +550,9 @@ function Scene({ racers, race }: { racers: RacerMeta[]; race: RaceRef }) {
   return (
     <Canvas
       camera={{ fov: 58, position: [0, 3.4, 8], near: 0.1, far: 260 }}
-      dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      dpr={[1, 1.25]}
+      gl={{ antialias: true, powerPreference: "high-performance", stencil: false }}
+      performance={{ min: 0.5 }}
       style={{ pointerEvents: "none" }}
     >
       <color attach="background" args={["#160d3d"]} />

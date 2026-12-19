@@ -1,3 +1,4 @@
+// i18nPodcastsPage.tsx
 import { useState, useEffect, useRef } from "react";
 import {
   motion,
@@ -5,9 +6,10 @@ import {
   MotionConfig,
   type Variants,
 } from "framer-motion";
-import { CheckCircle2, MicrochipIcon, Play, Search, X } from "lucide-react";
+import { MicrochipIcon, Play, Search, X } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 
 // ─── Namuna videolar (YouTube ID lari) ───
 interface Video {
@@ -123,15 +125,12 @@ function Poster({
   );
 }
 
-// ─── Карточка как на референсе: вертикальная, картинка сверху, текст снизу ───
 function VideoCard({
   video,
-  index,
   playing,
   onPlay,
 }: {
   video: Video;
-  index: number;
   playing: boolean;
   onPlay: () => void;
 }) {
@@ -156,7 +155,6 @@ function VideoCard({
         <Poster video={video} title={video.title} onPlay={onPlay} />
       </div>
 
-      {/* Нижний текст: заголовок + автор */}
       <div className="mt-3 min-w-0 px-0.5 pb-1">
         <h3
           className="line-clamp-2 break-words text-sm font-bold leading-snug
@@ -174,6 +172,7 @@ function VideoCard({
 }
 
 export default function PodcastsPage() {
+  const { t } = useTranslation("studentPodcasts");
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeVideo, setActiveVideo] = useState<Video | null>(null);
@@ -224,7 +223,6 @@ export default function PodcastsPage() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
         <div className="mx-auto max-w-7xl">
-          {/* Sarlavha va Qidiruv */}
           <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <span
@@ -236,7 +234,7 @@ export default function PodcastsPage() {
                 <MicrochipIcon className="size-5" />
               </span>
               <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                Eng so'nggi Podcatslar
+                {t("page.title")}
               </h1>
             </div>
 
@@ -244,8 +242,8 @@ export default function PodcastsPage() {
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />
               <input
                 type="text"
-                placeholder="Podcast qidirish..."
-                aria-label=" Podcast qidirish"
+                placeholder={t("search.placeholder")}
+                aria-label={t("search.ariaLabel")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
@@ -254,7 +252,7 @@ export default function PodcastsPage() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  aria-label="Tozalash"
+                  aria-label={t("search.clear")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                 >
                   <X className="size-4" />
@@ -281,7 +279,7 @@ export default function PodcastsPage() {
                 className="py-20 text-center"
               >
                 <p className="text-lg text-[var(--settings-text-muted)]">
-                  Hech narsa topilmadi.
+                  {t("states.empty")}
                 </p>
               </motion.div>
             ) : (
@@ -292,11 +290,10 @@ export default function PodcastsPage() {
                 animate="show"
                 className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4"
               >
-                {filteredVideos.map((video, i) => (
+                {filteredVideos.map((video) => (
                   <VideoCard
                     key={video.id}
                     video={video}
-                    index={i}
                     playing={activeVideo?.id === video.id}
                     onPlay={() => openFullscreen(video)}
                   />
@@ -307,7 +304,6 @@ export default function PodcastsPage() {
         </div>
       </div>
 
-      {/* FULLSCREEN O'YNA */}
       <AnimatePresence>
         {activeVideo && (
           <motion.div
@@ -321,7 +317,7 @@ export default function PodcastsPage() {
             <button
               type="button"
               onClick={closeFullscreen}
-              aria-label="Yopish"
+              aria-label={t("player.close")}
               className="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20"
             >
               <X className="size-5" />

@@ -1,3 +1,4 @@
+// i18nRatingPage.tsx
 import { useState, useEffect } from "react";
 import {
   motion,
@@ -11,6 +12,7 @@ import { Trophy, Flame, Crown, CalendarDays } from "lucide-react";
 import confetti from "canvas-confetti";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -65,13 +67,7 @@ const LEADERBOARD = [
 
 const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
 
-const TABS = [
-  { key: "my", label: "Guruh Bo'yicha" },
-  { key: "all", label: "Fillial Bo'yicha" },
-  { key: "filial", label: "Barcha Filliallar" },
-] as const;
-
-type TabKey = (typeof TABS)[number]["key"];
+type TabKey = "my" | "all" | "filial";
 
 const PODIUM = {
   1: {
@@ -129,6 +125,7 @@ function CountUp({ value }: { value: number }) {
 }
 
 function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
+  const { t } = useTranslation("studentRating");
   const place = user.place as 1 | 2 | 3;
   const s = PODIUM[place];
   const first = place === 1;
@@ -150,7 +147,7 @@ function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
           <motion.button
             type="button"
             onClick={celebrate}
-            aria-label="G'olibni tabriklash"
+            aria-label={t("podium.celebrateAria")}
             animate={{ y: [0, -6, 0], rotate: [-4, 4, -4] }}
             transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             whileTap={{ scale: 0.85 }}
@@ -255,6 +252,7 @@ const RatingSkeleton = () => {
 };
 
 function MyRankCard() {
+  const { t } = useTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
   return (
@@ -308,7 +306,7 @@ function MyRankCard() {
           </div>
         </div>
         <span className="truncate text-sm font-semibold tracking-[-0.01em]">
-          {MY_RANK.name} (Siz)
+          {MY_RANK.name} {t("rank.you")}
         </span>
       </div>
       <span
@@ -332,6 +330,7 @@ function LeaderRow({
   maxScore: number;
   activeTab: TabKey;
 }) {
+  const { t } = useTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
   return (
@@ -403,7 +402,7 @@ function LeaderRow({
           }`}
         >
           {index === 0 ? (
-            <Crown className="size-5" aria-label="1-o'rin" />
+            <Crown className="size-5" aria-label={t("rank.first")} />
           ) : (
             index + 1
           )}
@@ -433,7 +432,8 @@ function LeaderRow({
 
       <div className="relative z-20 flex items-center gap-4 sm:gap-8 shrink-0">
         <span className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--settings-text-muted)]">
-          <CalendarDays className="size-3.5" /> {user.days} kun
+          <CalendarDays className="size-3.5" />{" "}
+          {t("rank.days", { count: user.days })}
         </span>
         <span className="min-w-[4rem] text-right text-sm sm:text-lg font-bold tabular-nums">
           <CountUp value={user.score} />
@@ -444,9 +444,16 @@ function LeaderRow({
 }
 
 export default function RatingPage() {
+  const { t } = useTranslation("studentRating");
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const maxScore = Math.max(...LEADERBOARD.map((u) => u.score));
+
+  const TABS: { key: TabKey; label: string }[] = [
+    { key: "my", label: t("tabs.my") },
+    { key: "all", label: t("tabs.all") },
+    { key: "filial", label: t("tabs.filial") },
+  ];
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -471,7 +478,7 @@ export default function RatingPage() {
               <Trophy className="size-5" />
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em]">
-              Reyting
+              {t("page.title")}
             </h1>
           </div>
           <AnimatePresence mode="wait">
@@ -526,19 +533,18 @@ export default function RatingPage() {
                                       uppercase tracking-[0.12em]
                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                       >
-                        <Flame className="size-3.5" /> PDP Reyting Tizimi
+                        <Flame className="size-3.5" /> {t("hero.badge")}
                       </div>
                       <h2
                         className="text-3xl sm:text-5xl font-bold tracking-[-0.03em]
                                      text-white leading-[1.05] mb-4"
                       >
-                        Birga o'samiz.
+                        {t("hero.titleLine1")}
                         <br />
-                        Birga yutamiz.
+                        {t("hero.titleLine2")}
                       </h2>
                       <p className="text-sm text-gray-400 mb-6 max-w-sm">
-                        Vazifalarni o'z vaqtida topshiring, qo'shimcha darslarda
-                        qatnashing va Top-3 liderlar qatoridan joy oling.
+                        {t("hero.subtitle")}
                       </p>
                       <div
                         className="w-full max-w-sm rounded-[20px] bg-black/40
@@ -547,8 +553,10 @@ export default function RatingPage() {
                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
                       >
                         <div className="flex justify-between text-xs font-semibold text-gray-300 mb-2">
-                          <span>Top-3 gacha masofa:</span>
-                          <span className="text-[#00b533]">+1,100 ball</span>
+                          <span>{t("hero.distanceLabel")}</span>
+                          <span className="text-[#00b533]">
+                            {t("hero.distanceValue")}
+                          </span>
                         </div>
                         <div
                           className="h-2 w-full rounded-full bg-gray-700/50 overflow-hidden

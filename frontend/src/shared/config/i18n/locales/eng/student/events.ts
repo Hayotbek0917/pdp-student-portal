@@ -10,7 +10,14 @@ export const events = {
     confirmed: "Confirmed",
     free: "FREE",
     typeBadge: "{{type}}",
+    attendeesSuffix: "people",
   },
+  months: {
+    oct: "Oct",
+    nov: "Nov",
+    dec: "Dec",
+  },
+
   items: {
     e1: {
       title: "New Trends in Frontend Development",

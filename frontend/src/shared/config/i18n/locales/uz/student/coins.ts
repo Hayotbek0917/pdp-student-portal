@@ -22,7 +22,7 @@ export const coins = {
       rewardLabel: "+{{amount}} tanga",
       items: {
         duel: {
-          title: "Duel",
+          title: "Typing Race",
           description:
             "Do'stingizni jangga chorlang va bilimingizni sinab ko'ring. G'olib tanga oladi.",
           difficulty: "medium",

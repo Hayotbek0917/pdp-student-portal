@@ -1,27 +1,41 @@
+// locales/uz/student/settings.ts
 export const settings = {
-  title: "Settings",
-  appearance: {
-    title: "Appearance",
-    subtitle: "Choose a comfortable environment for yourself.",
-    light: "Light",
-    dark: "Dark",
-    auto: "Auto",
-    previewLabel: "Live preview",
-    previewValue: "PDP · Frontend",
-    continue: "Continue",
+  page: {
+    title: "Sozlamalar",
   },
-  language: {
-    title: "Language",
-    uz: "O'zbekcha",
-    ru: "Русский",
-    en: "English",
+  tabs: {
+    profile: "Shaxsiy ma'lumotlar",
+    security: "Xavfsizlik",
   },
-  notifications: "Notifications",
-  sounds: "Sounds and vibration",
-  rows: {
-    password: "Password",
-    cache: "Cache",
-    branches: "Branches map",
-    branchesValue: "Chilonzor · Tashkent",
+  profile: {
+    fullName: "F.I.SH",
+    birthDate: "Tug'ilgan sana",
+    city: "Shahar",
+    contactTitle: "Kontakt ma'lumotlari",
+    phone: "Telefon raqam",
+    backupEmail: "Zaxira Email",
+    telegram: "Telegram",
+    save: "Saqlash",
+    subtitle: "Shaxsiy hisob ma'lumotlari",
+  },
+  security: {
+    changePassword: "Parolni o'zgartirish",
+    currentPassword: "Joriy parol",
+    newPassword: "Yangi parol",
+    newPasswordPlaceholder: "Kamida 8 ta belgi",
+    confirmPassword: "Yangi parolni tasdiqlash",
+    submit: "Parolni yangilash",
+    submitting: "Yangilanmoqda...",
+    activeSessions: "Faol seanslar",
+    current: "Joriy",
+    now: "Hozir",
+    logout: "Chiqish",
+    errors: {
+      currentRequired: "Joriy parolni kiriting.",
+      minLength: "Yangi parol kamida 8 ta belgidan iborat bo'lishi kerak.",
+      mismatch: "Yangi parol va tasdiqlash paroli mos kelmadi.",
+      failed: "Parolni yangilashda xatolik yuz berdi.",
+    },
+    success: "Parol muvaffaqiyatli yangilandi.",
   },
 } as const;

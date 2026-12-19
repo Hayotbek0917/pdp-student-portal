@@ -1,3 +1,4 @@
+// i18nMockPage.tsx
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   motion,
@@ -22,9 +23,9 @@ import {
   FileQuestion,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
-
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
+import { useTranslation } from "react-i18next";
 
 const MOCK_EXAMS = [
   { id: 1, title: "MODULE 1" },
@@ -162,7 +163,7 @@ Pagination (limit/offset)
 Throttling qo‘shish (optional)`,
   },
   {
-    id: 1,
+    id: 2,
     heading: "Model struktura",
     subtitle: "Murakkabroq — quyidagi modellarni yarat",
     body: `Quyidagi modellarni yarat:
@@ -193,85 +194,7 @@ user
 post
 
 👉 Constraint qo‘shing:
-1 user 1 postga faqat 1 marta like bosishi mumkin
-
-🔄 2. Serializer (advanced logic)
-PostSerializer:
-author read-only
-likes_count (annotate yoki method field)
-is_liked (request.user ga qarab)
-tags nested yoki slug orqali
-
-👉 Bonus:
-create/update da taglarni avtomatik create qilsin
-
-🔐 3. JWT Auth
-djangorestframework-simplejwt
-
-Qo‘shimcha:
-Custom token ichiga role qo‘shing
-
-🔑 4. Permission (murakkab)
-Custom permission yoz:
-
-Rules:
-ADMIN → hamma narsani qila oladi
-AUTHOR → faqat o‘z postini edit/delete
-READER → faqat o‘qiydi
-
-👉 Custom class yoz (IsAuthorOrAdmin kabi)
-
-🔎 5. Advanced Filter/Search
-django-filter
-
-Filter:
-category
-tags (multi filter)
-created_at range
-views_count > X
-
-Search:
-title
-content
-
-Ordering:
-created_at
-views_count
-likes_count
-
-⚡️ 6. ViewSet (pro level)
-PostViewSet:
-CRUD
-/like/ custom action
-/unlike/ custom action
-/popular/ → eng ko‘p ko‘rilgan postlar
-/my-posts/ → user postlari
-
-👉 views_count:
-retrieve qilinganda +1 bo‘lsin
-
-🛠 7. Admin panel (pro customization)
-Admin’da:
-Inline Like ko‘rsatish
-list_display:
-title, author, views_count, is_published
-filter:
-category, is_published
-search:
-title, content
-
-👉 Bonus:
-views_count ni readonly qiling
-
-🧠 8. Performance (important)
-select_related
-prefetch_related
-annotate bilan likes_count
-
-📄 9. Default Settings
-DEFAULT_PERMISSION → IsAuthenticated
-Pagination (limit/offset)
-Throttling qo‘shish (optional)`,
+1 user 1 postga faqat 1 marta like bosishi mumkin`,
   },
 ];
 
@@ -347,9 +270,8 @@ function ExamRow({
   isActive: boolean;
   onStart: () => void;
 }) {
-  // детерминированный «рандом» — стабильный между рендерами
+  const { t } = useTranslation("studentMock");
 
-  // внутри ExamRow, вместо const marks = Array.from(...):
   const marks = useMemo(
     () =>
       Array.from({ length: 12 }, (_, i) => ({
@@ -360,7 +282,7 @@ function ExamRow({
         opacity: [0.06, 0.1, 0.14, 0.18, 0.24][Math.floor(Math.random() * 5)],
         rotate: Math.round(Math.random() * 40 - 20),
       })),
-    [index], // пересчитывается при смене строки
+    [index],
   );
 
   return (
@@ -374,7 +296,6 @@ function ExamRow({
                   transition-[border-color,box-shadow] duration-300
                   ${isActive ? "border-[#00b533]/40 shadow-[var(--pdp-card-hover-sh)]" : ""}`}
     >
-      {/* россыпь «?» по всей строке */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -442,15 +363,15 @@ function ExamRow({
                      transition-transform hover:scale-105 active:scale-95
                      motion-reduce:transform-none motion-reduce:transition-none"
         >
-          <Play className="size-3 fill-current" /> Boshlash
+          <Play className="size-3 fill-current" /> {t("exam.start")}
         </Button>
       </div>
     </motion.div>
   );
 }
 
-function LockedOverlay({ onUnlock }: { onUnlock: () => void }) {
-  void onUnlock;
+function LockedOverlay() {
+  const { t } = useTranslation("studentMock");
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -482,7 +403,7 @@ function LockedOverlay({ onUnlock }: { onUnlock: () => void }) {
           </div>
         </div>
         <h3 className="text-lg font-bold tracking-[-0.01em] text-[var(--settings-text)]">
-          Savollar qulflangan
+          {t("locked.title")}
         </h3>
       </motion.div>
     </motion.div>
@@ -498,6 +419,7 @@ function FinishModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation("studentMock");
   return (
     <AnimatePresence>
       {open && (
@@ -527,7 +449,7 @@ function FinishModal({
             <button
               type="button"
               onClick={onCancel}
-              aria-label="Yopish"
+              aria-label={t("finish.close")}
               className="absolute right-4 top-4 grid size-8 place-items-center rounded-full
                          text-[var(--settings-text-muted)] transition-colors
                          hover:bg-[var(--settings-bg)] hover:text-[var(--settings-text)]
@@ -537,11 +459,10 @@ function FinishModal({
             </button>
 
             <h3 className="text-xl font-bold tracking-[-0.01em] text-[var(--settings-text)]">
-              Imtihonni tugatish?
+              {t("finish.modalTitle")}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--settings-text-muted)]">
-              Barcha javoblaringiz o'chiriladi va natija saqlanmaydi. Davom
-              etasizmi?
+              {t("finish.modalDescription")}
             </p>
 
             <div className="mt-7 flex items-center justify-end gap-2">
@@ -551,7 +472,7 @@ function FinishModal({
                 className="rounded-[14px] px-4 py-2.5 text-sm font-bold
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
               >
-                Bekor qilish
+                {t("finish.cancel")}
               </Button>
               <motion.button
                 onClick={onConfirm}
@@ -562,7 +483,7 @@ function FinishModal({
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]
                            hover:bg-red-700"
               >
-                Ha, tugatish
+                {t("finish.confirm")}
               </motion.button>
             </div>
           </motion.div>
@@ -619,6 +540,7 @@ function QuestionText({ body }: { body: string }) {
     </div>
   );
 }
+
 function QuestionCard({
   reduce,
   currentIndex,
@@ -627,7 +549,6 @@ function QuestionCard({
   onPrev,
   onFinish,
   isLocked,
-  onUnlock,
   isFinished,
   onRestart,
 }: {
@@ -638,10 +559,10 @@ function QuestionCard({
   onPrev: () => void;
   onFinish: () => void;
   isLocked: boolean;
-  onUnlock: () => void;
   isFinished: boolean;
   onRestart: () => void;
 }) {
+  const { t } = useTranslation("studentMock");
   const question = MOCK_QUESTIONS[currentIndex];
   const current = currentIndex + 1;
   const progressPct = Math.round((current / total) * 100);
@@ -653,8 +574,8 @@ function QuestionCard({
   const spotlight = useMotionTemplate`radial-gradient(420px circle at ${mx}px ${my}px, rgba(0,181,51,0.10), transparent 70%)`;
 
   useEffect(() => {
-    const t = setTimeout(() => setShownPct(progressPct), 200);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setShownPct(progressPct), 200);
+    return () => clearTimeout(timer);
   }, [progressPct]);
 
   return (
@@ -679,9 +600,7 @@ function QuestionCard({
         />
       )}
 
-      <AnimatePresence>
-        {isLocked && <LockedOverlay onUnlock={onUnlock} />}
-      </AnimatePresence>
+      <AnimatePresence>{isLocked && <LockedOverlay />}</AnimatePresence>
 
       <div
         className={`relative z-10 transition-[filter] duration-500 ease-out ${
@@ -701,7 +620,7 @@ function QuestionCard({
               <HelpCircle className="size-5" />
             </span>
             <p className="text-3xl font-bold tracking-[-0.02em] text-[var(--settings-text)] sm:text-4xl">
-              Savollar
+              {t("questions.heading")}
             </p>
           </motion.div>
 
@@ -709,7 +628,7 @@ function QuestionCard({
             <div className="mb-3 flex items-end justify-between gap-4">
               <div className="flex items-baseline gap-2">
                 <span className="text-sm font-semibold uppercase tracking-wider text-[var(--settings-text-muted)]">
-                  Savol
+                  {t("questions.question")}
                 </span>
                 <span className="text-3xl font-extrabold tabular-nums leading-none text-[var(--settings-text)] sm:text-4xl">
                   <NumberFlow value={current} />
@@ -771,11 +690,10 @@ function QuestionCard({
                   <ShieldCheck className="size-8" />
                 </motion.span>
                 <h3 className="text-2xl font-bold tracking-[-0.02em] text-[var(--settings-text)]">
-                  Imtihon yakunlandi
+                  {t("finished.title")}
                 </h3>
                 <p className="max-w-sm text-sm leading-relaxed text-[var(--settings-text-muted)]">
-                  Barcha savollarni ko'rib chiqdingiz. Qaytadan boshlash uchun
-                  quyidagi tugmani bosing.
+                  {t("finished.description")}
                 </p>
                 <Button
                   variant="primary"
@@ -785,7 +703,7 @@ function QuestionCard({
                              transition-transform hover:scale-105 active:scale-95
                              motion-reduce:transform-none"
                 >
-                  Qaytadan boshlash
+                  {t("finished.restart")}
                 </Button>
               </motion.div>
             ) : (
@@ -824,7 +742,7 @@ function QuestionCard({
                                  transition-transform active:scale-95 disabled:opacity-40
                                  motion-reduce:transform-none"
                     >
-                      <ChevronLeft className="size-4" /> Orqaga
+                      <ChevronLeft className="size-4" /> {t("nav.prev")}
                     </Button>
                     <Button
                       variant="primary"
@@ -835,7 +753,7 @@ function QuestionCard({
                                  transition-transform hover:scale-105 active:scale-95
                                  motion-reduce:transform-none"
                     >
-                      Keyingi savol <ChevronRight className="size-4" />
+                      {t("nav.next")} <ChevronRight className="size-4" />
                     </Button>
                   </div>
                   <motion.button
@@ -849,7 +767,7 @@ function QuestionCard({
                                transition-transform hover:bg-red-700 active:scale-95
                                disabled:opacity-40 motion-reduce:transform-none"
                   >
-                    Tugatish
+                    {t("nav.finish")}
                   </motion.button>
                 </div>
               </motion.div>
@@ -862,6 +780,7 @@ function QuestionCard({
 }
 
 export default function MockPage() {
+  const { t } = useTranslation("studentMock");
   const reduce = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(true);
   const [isLocked, setIsLocked] = useState(true);
@@ -929,12 +848,12 @@ export default function MockPage() {
                 <FileQuestion className="size-5" />
               </span>
               <h1 className="break-words bg-gradient-to-r from-[var(--settings-text)] via-[var(--settings-text)] to-[#00b533] bg-clip-text text-4xl font-bold tracking-[-0.02em] text-transparent sm:text-5xl lg:text-6xl">
-                Mock imtihoni
+                {t("page.title")}
               </h1>
             </div>
 
             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--settings-text-muted)]">
-              Ustoz tomonidan tuzilgan sinov imtihonlari va savollar ro'yxati.
+              {t("page.subtitle")}
             </p>
 
             <div className="mt-10 border-t border-white/15 pt-6 sm:mt-14"></div>
@@ -970,7 +889,6 @@ export default function MockPage() {
                     onPrev={handlePrev}
                     onFinish={handleFinish}
                     isLocked={isLocked}
-                    onUnlock={() => setIsLocked(false)}
                     isFinished={isFinished}
                     onRestart={handleRestart}
                   />
@@ -998,7 +916,7 @@ export default function MockPage() {
 
           <div className="mt-10 border-t border-white/15 pt-6 sm:mt-14"></div>
           <p className="text-center text-sm leading-relaxed text-[var(--settings-text-muted)]">
-            Ustoz tomonidan tuzilgan sinov imtihonlari va savollar ro'yxati.
+            {t("page.footer")}
           </p>
         </div>
       </div>

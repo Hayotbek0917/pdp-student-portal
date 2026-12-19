@@ -1,3 +1,4 @@
+// i18nSettingsPage.tsx
 import {
   useState,
   useEffect,
@@ -15,26 +16,24 @@ import {
 import {
   User,
   Shield,
-  CreditCard,
-  Smartphone,
   Mail,
   MapPin,
   Calendar,
   Key,
   Monitor,
   CheckCircle2,
-  Download,
   ChevronRight,
   Loader2,
   AlertCircle,
   type LucideIcon,
+  Smartphone,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import NumberFlow from "@number-flow/react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { authApi } from "../../../features/auth/api/auth.api";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
+import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -45,29 +44,7 @@ const USER_DATA = {
   phone: "+998 90 123 45 67",
   backupEmail: "azizbek.backup@gmail.com",
   telegram: "@azizbek_k",
-  balance: 1500000,
 };
-
-const PAYMENT_HISTORY = [
-  {
-    id: "INV-2026-001",
-    date: "01-Oktabr, 2026",
-    amount: "1 500 000 so'm",
-    status: "To'langan",
-  },
-  {
-    id: "INV-2026-002",
-    date: "01-Sentabr, 2026",
-    amount: "1 500 000 so'm",
-    status: "To'langan",
-  },
-  {
-    id: "INV-2026-003",
-    date: "01-Avgust, 2026",
-    amount: "1 500 000 so'm",
-    status: "To'langan",
-  },
-];
 
 const ACTIVE_SESSIONS = [
   {
@@ -86,12 +63,7 @@ const ACTIVE_SESSIONS = [
   },
 ];
 
-type TabId = "profile" | "security" | "billing";
-
-const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
-  { id: "profile", label: "Shaxsiy ma'lumotlar", icon: User },
-  { id: "security", label: "Xavfsizlik", icon: Shield },
-];
+type TabId = "profile" | "security";
 
 const container: Variants = {
   hidden: { opacity: 0 },
@@ -244,6 +216,7 @@ const SettingsSkeleton = () => (
 );
 
 function ProfileTab() {
+  const { t } = useTranslation("studentSettings");
   return (
     <>
       <Panel primary>
@@ -264,45 +237,49 @@ function ProfileTab() {
               {USER_DATA.fullName}
             </h2>
             <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
-              Shaxsiy hisob ma'lumotlari
+              {t("profile.subtitle")}
             </p>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
-            label="F.I.SH"
+            label={t("profile.fullName")}
             icon={User}
             defaultValue={USER_DATA.fullName}
             className="sm:col-span-2"
           />
           <Field
-            label="Tug'ilgan sana"
+            label={t("profile.birthDate")}
             icon={Calendar}
             defaultValue={USER_DATA.birthDate}
           />
-          <Field label="Shahar" icon={MapPin} defaultValue={USER_DATA.city} />
+          <Field
+            label={t("profile.city")}
+            icon={MapPin}
+            defaultValue={USER_DATA.city}
+          />
         </div>
       </Panel>
 
       <Panel>
         <h3 className="mb-6 text-lg font-bold tracking-[-0.01em]">
-          Kontakt ma'lumotlari
+          {t("profile.contactTitle")}
         </h3>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
-            label="Telefon raqam"
+            label={t("profile.phone")}
             icon={Smartphone}
             type="tel"
             defaultValue={USER_DATA.phone}
           />
           <Field
-            label="Zaxira Email"
+            label={t("profile.backupEmail")}
             icon={Mail}
             type="email"
             defaultValue={USER_DATA.backupEmail}
           />
           <Field
-            label="Telegram"
+            label={t("profile.telegram")}
             prefix="@"
             defaultValue={USER_DATA.telegram.replace("@", "")}
             className="sm:col-span-2"
@@ -318,7 +295,7 @@ function ProfileTab() {
             className="w-full rounded-[14px] px-6 py-3 sm:w-auto
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
           >
-            Saqlash
+            {t("profile.save")}
           </Button>
         </motion.div>
       </Panel>
@@ -327,6 +304,8 @@ function ProfileTab() {
 }
 
 function SecurityTab() {
+  const { t } = useTranslation("studentSettings");
+
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -376,15 +355,15 @@ function SecurityTab() {
     setSuccessMsg(null);
 
     if (!currentPassword) {
-      setErrorMsg("Joriy parolni kiriting.");
+      setErrorMsg(t("security.errors.currentRequired"));
       return;
     }
     if (password.length < 8) {
-      setErrorMsg("Yangi parol kamida 8 ta belgidan iborat bo'lishi kerak.");
+      setErrorMsg(t("security.errors.minLength"));
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg("Yangi parol va tasdiqlash paroli mos kelmadi.");
+      setErrorMsg(t("security.errors.mismatch"));
       return;
     }
 
@@ -395,14 +374,13 @@ function SecurityTab() {
         new_password: password,
         confirm_password: confirmPassword,
       });
-      setSuccessMsg(res.detail || "Parol muvaffaqiyatli yangilandi.");
+      setSuccessMsg(res.detail || t("security.success"));
       setCurrentPassword("");
       setPassword("");
       setConfirmPassword("");
     } catch (err: any) {
       const msg =
-        err?.response?.data?.error?.message ||
-        "Parolni yangilashda xatolik yuz berdi.";
+        err?.response?.data?.error?.message || t("security.errors.failed");
       setErrorMsg(msg);
     } finally {
       setSubmitting(false);
@@ -425,13 +403,13 @@ function SecurityTab() {
   return (
     <>
       <Panel primary>
-        <Title icon={Key}>Parolni o'zgartirish</Title>
+        <Title icon={Key}>{t("security.changePassword")}</Title>
         <form
           onSubmit={handlePasswordSubmit}
           className="mt-6 max-w-md space-y-5"
         >
           <Field
-            label="Joriy parol"
+            label={t("security.currentPassword")}
             type="password"
             placeholder="••••••••"
             autoComplete="current-password"
@@ -440,9 +418,9 @@ function SecurityTab() {
           />
           <div>
             <Field
-              label="Yangi parol"
+              label={t("security.newPassword")}
               type="password"
-              placeholder="Kamida 8 ta belgi"
+              placeholder={t("security.newPasswordPlaceholder")}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -461,7 +439,7 @@ function SecurityTab() {
             </div>
           </div>
           <Field
-            label="Yangi parolni tasdiqlash"
+            label={t("security.confirmPassword")}
             type="password"
             placeholder="••••••••"
             autoComplete="new-password"
@@ -503,10 +481,10 @@ function SecurityTab() {
               {submitting ? (
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="size-4 animate-spin" />
-                  Yangilanmoqda...
+                  {t("security.submitting")}
                 </span>
               ) : (
-                "Parolni yangilash"
+                t("security.submit")
               )}
             </Button>
           </motion.div>
@@ -514,7 +492,7 @@ function SecurityTab() {
       </Panel>
 
       <Panel>
-        <Title icon={Monitor}>Faol seanslar</Title>
+        <Title icon={Monitor}>{t("security.activeSessions")}</Title>
         {sessionsLoading ? (
           <div className="mt-4 space-y-3">
             <Skeleton height={48} borderRadius={14} />
@@ -552,15 +530,15 @@ function SecurityTab() {
                                        text-[10px] font-semibold uppercase tracking-[0.1em] text-[#00b533]
                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                       >
-                        Joriy
+                        {t("security.current")}
                       </span>
                     )}
                   </p>
                   <p className="text-xs text-[var(--settings-text-muted)]">
                     {session.location} ·{" "}
                     {session.is_current
-                      ? "Hozir"
-                      : new Date(session.last_active).toLocaleString("uz-UZ")}
+                      ? t("security.now")
+                      : new Date(session.last_active).toLocaleString()}
                   </p>
                 </div>
                 {!session.is_current && (
@@ -573,7 +551,7 @@ function SecurityTab() {
                                transition-colors hover:bg-red-500/10 hover:text-red-600
                                disabled:opacity-50"
                   >
-                    {revokingId === session.id ? "..." : "Chiqish"}
+                    {revokingId === session.id ? "..." : t("security.logout")}
                   </button>
                 )}
               </motion.li>
@@ -585,105 +563,21 @@ function SecurityTab() {
   );
 }
 
-function BillingTab() {
-  const [balance, setBalance] = useState(0);
-  const reduce = useReducedMotion() ?? false;
-
-  useEffect(() => {
-    const timer = setTimeout(() => setBalance(USER_DATA.balance), 200);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return (
-    <>
-      <Panel primary>
-        <p className="text-sm text-[var(--settings-text-muted)]">
-          Joriy balans
-        </p>
-        <p
-          className="mt-1 text-[clamp(1.5rem,7vw,3.5rem)] font-bold
-                      tabular-nums tracking-[-0.03em] text-[#00b533]
-                      [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.16)]"
-        >
-          <NumberFlow
-            value={balance}
-            format={{ style: "currency", currency: "UZS" }}
-          />
-        </p>
-      </Panel>
-
-      <Panel>
-        <ul className="mt-4 divide-y divide-[var(--settings-border)]">
-          {PAYMENT_HISTORY.map((payment) => (
-            <motion.li
-              key={payment.id}
-              whileHover={{ x: 4 }}
-              transition={SPRING}
-              className="group relative overflow-hidden grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 py-4 sm:grid-cols-[1fr_auto_auto_auto]"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
-              >
-                {!reduce && (
-                  <span
-                    className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
-                               bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                               transition-transform duration-[900ms] ease-out
-                               group-hover:translate-x-[340%]"
-                  />
-                )}
-              </span>
-              <div className="relative z-20 min-w-0">
-                <p className="text-sm font-bold tracking-[-0.01em]">
-                  {payment.id}
-                </p>
-                <p className="text-xs text-[var(--settings-text-muted)]">
-                  {payment.date}
-                </p>
-              </div>
-              <span className="relative z-20 text-right text-sm font-bold tabular-nums">
-                {payment.amount}
-              </span>
-              <span
-                className="relative z-20 inline-flex items-center gap-1 justify-self-start
-                               rounded-full border border-[#00b533]/20 bg-[#00b533]/10
-                               px-2.5 py-1 text-xs font-semibold text-[#00b533]
-                               shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-              >
-                <CheckCircle2 className="size-3.5" />
-                {payment.status}
-              </span>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.85 }}
-                transition={SPRING}
-                title="Yuklab olish"
-                aria-label="Yuklab olish"
-                className="relative z-20 justify-self-end rounded-[10px] p-2
-                           text-[var(--settings-text-muted)]
-                           transition-colors hover:bg-[var(--settings-card)] hover:text-[#00b533]"
-              >
-                <Download className="size-4" />
-              </motion.button>
-            </motion.li>
-          ))}
-        </ul>
-      </Panel>
-    </>
-  );
-}
-
 const CONTENT: Record<TabId, () => ReactNode> = {
   profile: ProfileTab,
   security: SecurityTab,
-  billing: BillingTab,
 };
 
 export default function SettingsPage() {
+  const { t } = useTranslation("studentSettings");
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>("profile");
   const ActiveContent = CONTENT[activeTab];
+
+  const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
+    { id: "profile", label: t("tabs.profile"), icon: User },
+    { id: "security", label: t("tabs.security"), icon: Shield },
+  ];
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -699,7 +593,7 @@ export default function SettingsPage() {
         <div className="mx-auto flex w-full flex-col gap-8 lg:flex-row">
           <aside className="w-full shrink-0 lg:sticky lg:top-8 lg:w-64 lg:self-start">
             <h1 className="mb-6 px-1 text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-              Sozlamalar
+              {t("page.title")}
             </h1>
             <nav className="grid grid-cols-3 gap-2 lg:grid-cols-1">
               {TABS.map(({ id, label, icon: Icon }) => {

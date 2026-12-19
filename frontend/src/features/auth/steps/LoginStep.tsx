@@ -26,7 +26,6 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  // Храним ТОЛЬКО 9 цифр — без "+998" и без пробелов
   const [phoneDigits, setPhoneDigits] = useState("");
   const [passwordValue, setPasswordValue] = useState("");
 
@@ -178,7 +177,6 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
 
   /* ---------- Обработчик ввода телефона ---------- */
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Пользователь может стереть/вставить что угодно — нормализуем до 9 цифр
     const digits = normalizeUzPhoneDigits(e.target.value);
     setPhoneDigits(digits);
   };
@@ -247,7 +245,7 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
         <div className="relative inline-block">
           <h1
             data-shared="title"
-            className="login-title font-heading text-2xl font-bold leading-tight tracking-tight text-[var(--foreground)] sm:text-[2rem]"
+            className="login-title font-heading text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-[2rem]"
           >
             {t("loginTitle")}
           </h1>
@@ -265,24 +263,20 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
               strokeLinecap="round"
             />
           </svg>
+          <p className="text-sm text-white/80">{t("loginSubtitle")}</p>
         </div>
-
-        <p className="text-sm text-[var(--muted-foreground)]">
-          {t("loginSubtitle")}
-        </p>
       </div>
 
       <div className="login-item space-y-3.5">
         {/* ---------- Телефон ---------- */}
         <div className="group relative">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-            <Phone className="h-4 w-4 text-[var(--muted-foreground)] transition-colors group-focus-within:text-[var(--primary)]" />
+            <Phone className="h-4 w-4 text-[var(--settings-text-muted)] transition-colors group-focus-within:text-[var(--primary)]" />
           </div>
-          <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] transition-[border-color,box-shadow] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20">
-            {/* Статичный префикс +998 — удалить нельзя */}
+          <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20">
             <span
               aria-hidden="true"
-              className="flex select-none items-center pl-10 pr-1.5 text-sm font-medium text-[var(--muted-foreground)]"
+              className="flex select-none items-center pl-10 pr-1.5 text-sm font-medium text-[var(--settings-text-muted)]"
             >
               +998
             </span>
@@ -294,9 +288,9 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
               placeholder="90 123 45 67"
               value={formatUzPhone(phoneDigits)}
               onChange={handlePhoneChange}
-              maxLength={12} // 9 цифр + 3 пробела
+              maxLength={12}
               aria-invalid={phoneInvalid}
-              className="pdp-focus w-full flex-1 bg-transparent py-3.5 pr-4 text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
+              className="pdp-focus w-full flex-1 bg-transparent py-3.5 pr-4 text-sm text-[var(--settings-text)] outline-none placeholder:text-[var(--settings-text-muted)]"
             />
           </div>
         </div>
@@ -304,7 +298,7 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
         {/* ---------- Пароль ---------- */}
         <div className="group relative">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-            <Lock className="h-4 w-4 text-[var(--muted-foreground)] transition-colors group-focus-within:text-[var(--primary)]" />
+            <Lock className="h-4 w-4 text-[var(--settings-text-muted)] transition-colors group-focus-within:text-[var(--primary)]" />
           </div>
           <input
             ref={passwordRef}
@@ -314,14 +308,14 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
             value={passwordValue}
             onChange={(e) => setPasswordValue(e.target.value)}
             aria-invalid={passwordInvalid}
-            className="pdp-focus w-full rounded-xl border border-[var(--border)] bg-[var(--card)] py-3.5 pl-10 pr-11 text-sm text-[var(--foreground)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20"
+            className="pdp-focus w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3.5 pl-10 pr-11 text-sm text-[var(--settings-text)] outline-none shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] placeholder:text-[var(--settings-text-muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-pressed={showPassword}
             aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-            className="pdp-focus absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
+            className="pdp-focus absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[var(--settings-text-muted)] transition-colors hover:text-[var(--settings-text)]"
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" />

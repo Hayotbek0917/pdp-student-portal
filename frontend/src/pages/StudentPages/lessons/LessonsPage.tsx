@@ -302,10 +302,10 @@ function LessonRow({
       variants={rowVariants}
       whileHover={reduce || isLocked ? undefined : { y: -3 }}
       className={`group relative flex flex-col gap-4 overflow-hidden rounded-[20px]
-                  border bg-[var(--settings-card)] p-4
+                  border bg-[var(--settings-card)] p-4 pl-5
                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
-                  sm:flex-row sm:items-center sm:gap-5 sm:p-5
+                  sm:flex-row sm:items-center sm:gap-5 sm:p-5 sm:pl-6
                   transition-[border-color,box-shadow,transform] duration-300
                   ${
                     isContinue
@@ -313,6 +313,14 @@ function LessonRow({
                       : "border-[var(--settings-border)] hover:border-[#00b533]/40 hover:shadow-[var(--pdp-card-hover-sh)]"
                   } ${STATUS.rowTone}`}
     >
+      {/* зелёная линия слева */}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-1 transition-colors duration-300 ${
+          isContinue ? "bg-[#00b533]" : "bg-[#00b533]/50"
+        }`}
+      />
+
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"

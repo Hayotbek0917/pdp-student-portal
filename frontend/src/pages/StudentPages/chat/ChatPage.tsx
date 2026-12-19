@@ -15,6 +15,12 @@ import {
   MoreVertical,
   X,
   Paperclip,
+  FileText,
+  Download,
+  Pencil,
+  Pin,
+  PinOff,
+  Check,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -22,12 +28,13 @@ import "react-loading-skeleton/dist/skeleton.css";
 import choco from "../../../shared/assets/images/asd123.png";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
-// ChatPage.tsx — исправление интерфейса Message
+
 interface Message {
   id: number;
   sender: "me" | "them";
   text: string;
   time: string;
+  edited?: boolean;
   attachment?: {
     name: string;
     size: number;
@@ -45,6 +52,7 @@ interface Chat {
   avatar: string;
   unread: number;
   isRead: boolean;
+  pinnedMessageId?: number | null;
   messages: Message[];
 }
 
@@ -58,6 +66,7 @@ const CHATS: Chat[] = [
     avatar: "https://i.pravatar.cc/150?u=eng",
     unread: 2,
     isRead: false,
+    pinnedMessageId: null,
     messages: [
       {
         id: 1,
@@ -88,6 +97,7 @@ const CHATS: Chat[] = [
     avatar: "https://i.pravatar.cc/150?u=academic",
     unread: 0,
     isRead: true,
+    pinnedMessageId: null,
     messages: [
       {
         id: 1,
@@ -112,6 +122,7 @@ const CHATS: Chat[] = [
     avatar: "https://i.pravatar.cc/150?u=admin",
     unread: 0,
     isRead: true,
+    pinnedMessageId: null,
     messages: [],
   },
   {
@@ -123,6 +134,7 @@ const CHATS: Chat[] = [
     avatar: "https://i.pravatar.cc/150?u=sardor",
     unread: 1,
     isRead: false,
+    pinnedMessageId: null,
     messages: [
       {
         id: 1,
@@ -139,6 +151,26 @@ const CHATS: Chat[] = [
     ],
   },
 ];
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ACCEPT_FILES = "image/*,application/pdf,.doc,.docx,.txt,.zip";
+const IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/heic",
+];
+
+function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isImageAttachment(a?: Message["attachment"]) {
+  return !!a && (a.type.startsWith("image/") || IMAGE_TYPES.includes(a.type));
+}
 
 function Shine() {
   return (
@@ -221,8 +253,7 @@ function ChatRow({
         transition={SPRING}
         aria-current={active ? "true" : undefined}
         className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[16px]
-                   p-3 text-left transition-colors
-                   hover:bg-[var(--settings-bg)]
+                   p-3 text-left transition-colors hover:bg-[var(--settings-bg)]
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
       >
         <span
@@ -230,11 +261,7 @@ function ChatRow({
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
         >
           <Shine />
-          <span
-            className="absolute inset-0
-                       bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
-                       opacity-70"
-          />
+          <span className="absolute inset-0 bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)] opacity-70" />
         </span>
 
         {active && (
@@ -273,9 +300,7 @@ function ChatRow({
         <div className="relative z-20 min-w-0 flex-1">
           <div className="mb-0.5 flex items-baseline justify-between gap-2">
             <h3
-              className={`truncate text-sm ${
-                hasUnread ? "font-bold" : "font-semibold"
-              }`}
+              className={`truncate text-sm ${hasUnread ? "font-bold" : "font-semibold"}`}
             >
               {chat.name}
             </h3>
@@ -285,9 +310,7 @@ function ChatRow({
           </div>
           <div className="flex items-center justify-between gap-2">
             <p
-              className={`truncate text-xs ${
-                hasUnread ? "font-medium" : "text-[var(--settings-text-muted)]"
-              }`}
+              className={`truncate text-xs ${hasUnread ? "font-medium" : "text-[var(--settings-text-muted)]"}`}
             >
               {chat.subtitle}
             </p>
@@ -301,34 +324,183 @@ function ChatRow({
   );
 }
 
-function MessageBubble({ msg, grouped }: { msg: Message; grouped: boolean }) {
+function MessageBubble({
+  msg,
+  grouped,
+  isPinned,
+  onPin,
+  onEdit,
+}: {
+  msg: Message;
+  grouped: boolean;
+  isPinned: boolean;
+  onPin: () => void;
+  onEdit: (newText: string) => void;
+}) {
   const isMe = msg.sender === "me";
+  const att = msg.attachment;
+  const isImg = isImageAttachment(att);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(msg.text);
+
+  const saveEdit = () => {
+    const t = draft.trim();
+    if (!t) return;
+    onEdit(t);
+    setEditing(false);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 300, damping: 26 }}
       style={{ transformOrigin: isMe ? "bottom right" : "bottom left" }}
-      className={`flex ${isMe ? "justify-end" : "justify-start"} ${grouped ? "-mt-1.5" : ""}`}
+      className={`group/msg flex ${isMe ? "justify-end" : "justify-start"} ${grouped ? "-mt-1.5" : ""}`}
     >
-      <div
-        className={`max-w-[85%] rounded-[20px] px-4 py-2.5 sm:max-w-[70%]
-                    ${
-                      isMe
-                        ? "rounded-br-[6px] bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.25)]"
-                        : "rounded-bl-[6px] border border-[var(--settings-border)] bg-[var(--settings-bg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
-                    }`}
-      >
-        <p className="break-words text-sm leading-relaxed [overflow-wrap:anywhere]">
-          {msg.text}
-        </p>
+      <div className="relative max-w-[85%] sm:max-w-[70%]">
+        {/* actions */}
         <div
-          className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
-            isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"
-          }`}
+          className={`absolute -top-3 z-30 flex items-center gap-1 rounded-full border border-[var(--settings-border)]
+                      bg-[var(--settings-card)] px-1 py-0.5 shadow-sm opacity-0
+                      transition-opacity group-hover/msg:opacity-100
+                      ${isMe ? "-left-2" : "-right-2"}`}
         >
-          {msg.time}
-          {isMe && <CheckCheck className="size-3" />}
+          <button
+            type="button"
+            onClick={onPin}
+            aria-label={isPinned ? "Открепить" : "Закрепить"}
+            className="rounded-full p-1 text-[var(--settings-text-muted)] hover:text-[#00b533]"
+          >
+            {isPinned ? (
+              <PinOff className="size-3.5" />
+            ) : (
+              <Pin className="size-3.5" />
+            )}
+          </button>
+          {isMe && !att && !editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(msg.text);
+                setEditing(true);
+              }}
+              aria-label="Редактировать"
+              className="rounded-full p-1 text-[var(--settings-text-muted)] hover:text-[#00b533]"
+            >
+              <Pencil className="size-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div
+          className={`rounded-[20px] px-4 py-2.5
+                      ${
+                        isMe
+                          ? "rounded-br-[6px] bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.25)]"
+                          : "rounded-bl-[6px] border border-[var(--settings-border)] bg-[var(--settings-bg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
+                      } ${isPinned ? "ring-2 ring-[#00b533]/40" : ""}`}
+        >
+          {att && (
+            <div className={`${msg.text ? "mb-2" : "mb-0"}`}>
+              {isImg ? (
+                <a
+                  href={att.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block overflow-hidden rounded-[12px] ring-1 ring-inset ring-white/20 dark:ring-white/10"
+                >
+                  <img
+                    src={att.url}
+                    alt={att.name}
+                    className="max-h-64 w-full object-cover"
+                    loading="lazy"
+                  />
+                </a>
+              ) : (
+                <a
+                  href={att.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={att.name}
+                  className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 ring-1 ring-inset transition-colors
+                              ${
+                                isMe
+                                  ? "bg-white/15 ring-white/20 hover:bg-white/20"
+                                  : "bg-[var(--settings-card)] ring-[var(--settings-border)] hover:bg-[var(--settings-bg)]"
+                              }`}
+                >
+                  <span
+                    className={`grid size-9 shrink-0 place-items-center rounded-[10px]
+                                    ${isMe ? "bg-white/20 text-white" : "bg-[#00b533]/10 text-[#00b533]"}`}
+                  >
+                    <FileText className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold">
+                      {att.name}
+                    </span>
+                    <span
+                      className={`block text-[10px] tabular-nums ${isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"}`}
+                    >
+                      {formatSize(att.size)}
+                    </span>
+                  </span>
+                  <Download className="size-4 shrink-0 opacity-70" />
+                </a>
+              )}
+            </div>
+          )}
+
+          {editing ? (
+            <div className="flex items-end gap-2">
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={1}
+                autoFocus
+                className="min-w-[160px] resize-none rounded-[10px] bg-black/10 px-2 py-1
+                           text-sm text-white outline-none placeholder:text-white/60"
+              />
+              <button
+                type="button"
+                onClick={saveEdit}
+                aria-label="Saqlash"
+                className="rounded-full bg-white/20 p-1.5 text-white hover:bg-white/30"
+              >
+                <Check className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                aria-label="Bekor qilish"
+                className="rounded-full bg-white/10 p-1.5 text-white hover:bg-white/20"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          ) : (
+            msg.text && (
+              <p className="break-words text-sm leading-relaxed [overflow-wrap:anywhere]">
+                {msg.text}
+                {msg.edited && (
+                  <span
+                    className={`ml-1 text-[10px] ${isMe ? "text-white/70" : "text-[var(--settings-text-muted)]"}`}
+                  >
+                    (tahrirlangan)
+                  </span>
+                )}
+              </p>
+            )
+          )}
+
+          <div
+            className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums
+                          ${isMe ? "text-white/75" : "text-[var(--settings-text-muted)]"}`}
+          >
+            {msg.time}
+            {isMe && <CheckCheck className="size-3" />}
+          </div>
         </div>
       </div>
     </motion.div>
@@ -348,8 +520,6 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
@@ -396,6 +566,18 @@ export default function ChatPage() {
       e.target.value = "";
       return;
     }
+    const okType =
+      file.type.startsWith("image/") ||
+      ["application/pdf", "text/plain", "application/zip"].includes(
+        file.type,
+      ) ||
+      /\.(docx?|txt|zip)$/i.test(file.name);
+    if (!okType) {
+      setFileError("Bu fayl turi qo'llab-quvvatlanmaydi");
+      setAttachedFile(null);
+      e.target.value = "";
+      return;
+    }
     setAttachedFile(file);
   };
 
@@ -433,7 +615,9 @@ export default function ChatPage() {
           ? {
               ...c,
               messages: [...c.messages, newMsg],
-              subtitle: attachedFile ? `📎 ${attachedFile.name}` : newMessage,
+              subtitle: attachedFile
+                ? `📎 ${attachedFile.name}`
+                : newMessage.trim() || c.subtitle,
               time: "Hozir",
             }
           : c,
@@ -443,34 +627,53 @@ export default function ChatPage() {
     clearAttachment();
   };
 
+  const togglePin = (chatId: number, msgId: number) => {
+    setChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId
+          ? {
+              ...c,
+              pinnedMessageId: c.pinnedMessageId === msgId ? null : msgId,
+            }
+          : c,
+      ),
+    );
+  };
+
+  const editMessage = (chatId: number, msgId: number, newText: string) => {
+    setChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === msgId ? { ...m, text: newText, edited: true } : m,
+              ),
+              subtitle:
+                c.messages[c.messages.length - 1]?.id === msgId
+                  ? newText
+                  : c.subtitle,
+            }
+          : c,
+      ),
+    );
+  };
+
+  const pinnedMsg = activeChat?.messages.find(
+    (m) => m.id === activeChat.pinnedMessageId,
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2
-                      text-[var(--settings-text)] transition-colors duration-300
-                      supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:p-4 md:p-6"
-      >
-        <div
-          className="mx-auto flex w-full max-w-[1900px] overflow-hidden rounded-[28px]
-                        border border-[var(--settings-border)]
-                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                        bg-[var(--settings-card)]
-                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_40px_-12px_rgba(0,0,0,0.28)]
-                        before:pointer-events-none before:absolute before:inset-0
-                        before:rounded-[inherit]
-                        before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
-                        relative"
-        >
+      <div className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2 text-[var(--settings-text)] transition-colors duration-300 supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:p-4 md:p-6">
+        <div className="mx-auto flex w-full max-w-[1900px] overflow-hidden rounded-[28px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] bg-[var(--settings-card)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_40px_-12px_rgba(0,0,0,0.28)] relative">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-0 h-px z-30
-                       bg-gradient-to-r from-transparent via-white/25 to-transparent"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px z-30 bg-gradient-to-r from-transparent via-white/25 to-transparent"
           />
 
           <aside
-            className={`min-w-0 flex-col md:w-80 md:shrink-0
-                        md:border-r md:border-[var(--settings-border)] lg:w-96 w-full
-                        ${activeChatId ? "hidden md:flex" : "flex"}`}
+            className={`min-w-0 flex-col md:w-80 md:shrink-0 md:border-r md:border-[var(--settings-border)] lg:w-96 w-full ${activeChatId ? "hidden md:flex" : "flex"}`}
           >
             <div className="px-3 pb-3 pt-4 sm:px-4 sm:pt-5">
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -478,12 +681,7 @@ export default function ChatPage() {
                   Xabarlar
                 </h1>
                 {totalUnread > 0 && (
-                  <span
-                    className="rounded-full bg-[#00b533]/10 px-2.5 py-1
-                                   text-[11px] font-semibold tabular-nums text-[#00b533]
-                                   ring-1 ring-inset ring-[#00b533]/20
-                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                  >
+                  <span className="rounded-full bg-[#00b533]/10 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#00b533] ring-1 ring-inset ring-[#00b533]/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
                     <NumberFlow value={totalUnread} /> yangi
                   </span>
                 )}
@@ -496,22 +694,14 @@ export default function ChatPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Qidirish..."
                   aria-label="Suhbatlarni qidirish"
-                  className="w-full rounded-[14px]
-                             border border-[var(--settings-border)]
-                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
-                             bg-[var(--settings-bg)] py-3 pl-10 pr-10 text-base
-                             outline-none transition-all
-                             focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15
-                             sm:text-sm"
+                  className="w-full rounded-[14px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)] bg-[var(--settings-bg)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Tozalash"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] p-1.5
-                               text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                   >
                     <X className="size-4" />
                   </button>
@@ -542,14 +732,9 @@ export default function ChatPage() {
           </aside>
 
           <section
-            className={`relative min-w-0 flex-1 flex-col overflow-hidden bg-[var(--settings-bg)]/40 ${
-              !activeChatId ? "hidden md:flex" : "flex"
-            }`}
+            className={`relative min-w-0 flex-1 flex-col overflow-hidden bg-[var(--settings-bg)]/40 ${!activeChatId ? "hidden md:flex" : "flex"}`}
           >
-            <div
-              className="pointer-events-none absolute -right-20 -top-20 size-64
-                            rounded-full bg-[#00b533]/10 blur-[64px]"
-            />
+            <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#00b533]/10 blur-[64px]" />
 
             {!activeChat ? (
               <div className="relative flex flex-1 flex-col items-center justify-center p-8 text-center text-[var(--settings-text-muted)]">
@@ -566,10 +751,7 @@ export default function ChatPage() {
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="flex size-20 items-center justify-center rounded-full
-                               border border-[#00b533]/30 bg-[var(--settings-bg)]
-                               ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                               shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_rgba(0,0,0,0.18)]"
+                    className="flex size-20 items-center justify-center rounded-full border border-[#00b533]/30 bg-[var(--settings-bg)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_rgba(0,0,0,0.18)]"
                   >
                     <MessageSquare className="size-9 text-[#00b533]" />
                   </motion.div>
@@ -592,11 +774,7 @@ export default function ChatPage() {
                   transition={{ duration: 0.2 }}
                   className="relative flex min-h-0 flex-1 flex-col"
                 >
-                  <header
-                    className="flex items-center justify-between gap-3
-                                     border-b border-[var(--settings-border)]
-                                     px-3 py-3 sm:px-5"
-                  >
+                  <header className="flex items-center justify-between gap-3 border-b border-[var(--settings-border)] px-3 py-3 sm:px-5">
                     <div className="flex min-w-0 items-center gap-3">
                       <motion.button
                         type="button"
@@ -618,10 +796,7 @@ export default function ChatPage() {
                           {activeChat.name}
                         </h3>
                         <p className="flex items-center gap-1.5 text-xs text-[#00b533]">
-                          <span
-                            className="size-1.5 animate-pulse rounded-full bg-[#00b533]
-                                           shadow-[0_0_6px_#00b533] motion-reduce:animate-none"
-                          />
+                          <span className="size-1.5 animate-pulse rounded-full bg-[#00b533] shadow-[0_0_6px_#00b533] motion-reduce:animate-none" />
                           Online
                         </p>
                       </div>
@@ -629,12 +804,48 @@ export default function ChatPage() {
                     <button
                       type="button"
                       aria-label="Ko'proq"
-                      className="rounded-[12px] p-2 text-[var(--settings-text-muted)]
-                                 hover:bg-[var(--settings-bg)]"
+                      className="rounded-[12px] p-2 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                     >
                       <MoreVertical className="size-5" />
                     </button>
                   </header>
+
+                  {/* pinned banner */}
+                  <AnimatePresence>
+                    {pinnedMsg && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden border-b border-[var(--settings-border)]"
+                      >
+                        <div className="flex items-center gap-2 px-4 py-2 sm:px-5">
+                          <Pin className="size-4 shrink-0 text-[#00b533]" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#00b533]">
+                              Pin
+                            </p>
+                            <p className="truncate text-xs text-[var(--settings-text-muted)]">
+                              {pinnedMsg.text ||
+                                pinnedMsg.attachment?.name ||
+                                "Attachment"}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              activeChat &&
+                              togglePin(activeChat.id, pinnedMsg.id)
+                            }
+                            aria-label="Открепить"
+                            className="rounded-[8px] p-1 text-[var(--settings-text-muted)] hover:text-[#00b533]"
+                          >
+                            <PinOff className="size-4" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
                     {activeChat.messages.length === 0 ? (
@@ -652,6 +863,11 @@ export default function ChatPage() {
                                 activeChat.messages[i - 1]?.sender ===
                                 msg.sender
                               }
+                              isPinned={activeChat.pinnedMessageId === msg.id}
+                              onPin={() => togglePin(activeChat.id, msg.id)}
+                              onEdit={(text) =>
+                                editMessage(activeChat.id, msg.id, text)
+                              }
                             />
                           ))}
                         </AnimatePresence>
@@ -660,29 +876,29 @@ export default function ChatPage() {
                     )}
                   </div>
 
-                  <div
-                    className="border-t border-[var(--settings-border)] px-3 pt-3
-                                  pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5"
-                  >
+                  <div className="border-t border-[var(--settings-border)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
                     {attachedFile && (
-                      <div
-                        className="mb-2 flex items-center gap-2 rounded-[12px]
-                                      border border-[var(--settings-border)]
-                                      bg-[var(--settings-bg)] px-3 py-2 text-xs"
-                      >
-                        <Paperclip className="size-3.5 shrink-0 text-[#00b533]" />
+                      <div className="mb-2 flex items-center gap-2 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-2 text-xs">
+                        {attachedFile.type.startsWith("image/") ? (
+                          <img
+                            src={URL.createObjectURL(attachedFile)}
+                            alt=""
+                            className="size-10 shrink-0 rounded-[8px] object-cover ring-1 ring-white/10"
+                          />
+                        ) : (
+                          <Paperclip className="size-3.5 shrink-0 text-[#00b533]" />
+                        )}
                         <span className="min-w-0 flex-1 truncate font-medium">
                           {attachedFile.name}
                         </span>
                         <span className="shrink-0 tabular-nums text-[var(--settings-text-muted)]">
-                          {(attachedFile.size / 1024).toFixed(0)} KB
+                          {formatSize(attachedFile.size)}
                         </span>
                         <button
                           type="button"
                           onClick={clearAttachment}
                           aria-label="Faylni olib tashlash"
-                          className="rounded-[8px] p-1 text-[var(--settings-text-muted)]
-                                     hover:bg-[var(--settings-card)] hover:text-red-500"
+                          className="rounded-[8px] p-1 text-[var(--settings-text-muted)] hover:bg-[var(--settings-card)] hover:text-red-500"
                         >
                           <X className="size-3.5" />
                         </button>
@@ -697,39 +913,17 @@ export default function ChatPage() {
 
                     <form
                       onSubmit={handleSendMessage}
-                      className="group relative flex items-center gap-2 overflow-hidden
-                                 rounded-[18px]
-                                 border border-[var(--settings-border)]
-                                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
-                                 bg-[var(--settings-bg)] p-1.5 transition-all
-                                 focus-within:border-[#00b533]
-                                 focus-within:ring-2 focus-within:ring-[#00b533]/20"
+                      className="group relative flex items-center gap-2 overflow-hidden rounded-[18px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)] bg-[var(--settings-bg)] p-1.5 transition-all focus-within:border-[#00b533] focus-within:ring-2 focus-within:ring-[#00b533]/20"
                     >
                       <Shine />
-
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*,application/pdf,.doc,.docx,.txt,.zip"
+                        accept={ACCEPT_FILES}
                         onChange={handleFileChange}
                         className="sr-only"
                         aria-label="Fayl biriktirish"
                       />
-
-                      <motion.button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        whileTap={{ scale: 0.88 }}
-                        transition={SPRING}
-                        aria-label="Fayl yoki rasm biriktirish"
-                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center
-                                   rounded-[12px] text-[var(--settings-text-muted)]
-                                   transition-colors hover:bg-[var(--settings-bg)] hover:text-[#00b533]
-                                   focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
-                      >
-                        <Paperclip className="size-4" />
-                      </motion.button>
 
                       <input
                         ref={inputRef}
@@ -739,10 +933,19 @@ export default function ChatPage() {
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         aria-label="Xabar matni"
-                        className="relative z-20 min-w-0 flex-1 bg-transparent px-3 py-2
-                                   text-base outline-none placeholder:text-[var(--settings-text-muted)]
-                                   sm:text-sm"
+                        className="relative z-20 min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none placeholder:text-[var(--settings-text-muted)] sm:text-sm"
                       />
+
+                      <motion.button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        whileTap={{ scale: 0.88 }}
+                        transition={SPRING}
+                        aria-label="Fayl yoki rasm biriktirish"
+                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] text-[var(--settings-text-muted)] transition-colors hover:bg-[var(--settings-bg)] hover:text-[#00b533] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
+                      >
+                        <Paperclip className="size-4" />
+                      </motion.button>
 
                       <motion.button
                         type="submit"
@@ -751,11 +954,7 @@ export default function ChatPage() {
                         whileTap={canSend ? { scale: 0.88 } : undefined}
                         transition={SPRING}
                         aria-label="Yuborish"
-                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center
-                                   rounded-[12px] bg-[#00b533] text-white
-                                   shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]
-                                   transition-colors hover:bg-[#00992b]
-                                   disabled:cursor-not-allowed disabled:opacity-50"
+                        className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)] transition-colors hover:bg-[#00992b] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Send className="size-4" />
                       </motion.button>

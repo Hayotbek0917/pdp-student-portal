@@ -8,7 +8,7 @@ import asdImage from "../../../../shared/assets/images/asd123.png";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const CARD_HEIGHT = "19rem";
+const CARD_HEIGHT = "18rem";
 
 interface GroupLeadersCardProps {
   leaders?: GroupLeader[];

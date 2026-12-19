@@ -5,7 +5,7 @@ import {
   MotionConfig,
   type Variants,
 } from "framer-motion";
-import { MicrochipIcon, Play, Search, X } from "lucide-react";
+import { CheckCircle2, MicrochipIcon, Play, Search, X } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
@@ -72,9 +72,9 @@ const VideoSkeleton = () => (
     baseColor="var(--settings-border)"
     highlightColor="var(--settings-card)"
   >
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-      {[1, 2, 3, 4, 5, 6].map((i) => (
-        <Skeleton key={i} height={170} borderRadius={24} />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <Skeleton key={i} height={300} borderRadius={24} />
       ))}
     </div>
   </SkeletonTheme>
@@ -108,28 +108,30 @@ function Poster({
         type="button"
         onClick={onPlay}
         aria-label={title}
-        className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#00b533]/60"
+        className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors hover:bg-black/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#00b533]/60"
       >
         <motion.span
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.92 }}
           transition={{ type: "spring", stiffness: 300, damping: 18 }}
-          className="flex size-10 items-center justify-center rounded-full bg-red-600 text-white shadow-xl sm:size-14"
+          className="flex size-10 items-center justify-center rounded-full bg-red-600 text-white shadow-xl sm:size-12"
         >
-          <Play className="ml-0.5 size-4 fill-current sm:size-6" />
+          <Play className="ml-0.5 size-4 fill-current sm:size-5" />
         </motion.span>
       </button>
     </>
   );
 }
 
-// ─── Har bir video: chapda video (to'liq), o'rtada oq chiziq, o'ngda faqat sarlavha ───
+// ─── Карточка как на референсе: вертикальная, картинка сверху, текст снизу ───
 function VideoCard({
   video,
+  index,
   playing,
   onPlay,
 }: {
   video: Video;
+  index: number;
   playing: boolean;
   onPlay: () => void;
 }) {
@@ -138,29 +140,34 @@ function VideoCard({
       layout
       variants={rise}
       whileHover={{ y: -4 }}
-      className={`group relative flex min-w-0 items-stretch overflow-hidden rounded-3xl border bg-[var(--settings-card)] shadow-sm transition-[border-color,box-shadow] duration-300 hover:shadow-lg ${
-        playing
-          ? "border-[#00b533]/50 shadow-lg"
-          : "border-[var(--settings-border)] hover:border-[#00b533]/30"
-      }`}
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[24px]
+                  border bg-[var(--settings-card)] p-3 shadow-sm
+                  transition-[border-color,box-shadow] duration-300 hover:shadow-lg
+                  ${
+                    playing
+                      ? "border-[#00b533]/50 shadow-lg"
+                      : "border-[var(--settings-border)] hover:border-[#00b533]/30"
+                  }`}
     >
       {playing && (
         <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#00b533]/10 blur-3xl" />
       )}
-
-      {/* CHAP: video — kartaning butun chap tomonini to'liq qoplaydi */}
-      <div className="relative aspect-video w-[55%] shrink-0 overflow-hidden bg-black sm:w-[58%]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-black">
         <Poster video={video} title={video.title} onPlay={onPlay} />
       </div>
 
-      {/* O'RTA: oq vertikal chiziq */}
-      <div className="w-px shrink-0 self-stretch bg-white/80" />
-
-      {/* O'NG: faqat sarlavha */}
-      <div className="relative flex min-w-0 flex-1 items-center p-3 sm:p-4">
-        <h3 className="line-clamp-4 break-words text-sm font-bold leading-snug transition-colors group-hover:text-[#00b533] sm:line-clamp-5 sm:text-base lg:text-lg">
+      {/* Нижний текст: заголовок + автор */}
+      <div className="mt-3 min-w-0 px-0.5 pb-1">
+        <h3
+          className="line-clamp-2 break-words text-sm font-bold leading-snug
+                     transition-colors group-hover:text-[#00b533] sm:text-base"
+          title={video.title}
+        >
           {video.title}
         </h3>
+        <p className="mt-1 truncate text-xs font-medium text-[var(--settings-text-muted)]">
+          {video.author}
+        </p>
       </div>
     </motion.article>
   );
@@ -173,13 +180,10 @@ export default function PodcastsPage() {
 
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  // Клик по видео: открываем оверлей и просим fullscreen
   const openFullscreen = (video: Video) => {
     setActiveVideo(video);
     requestAnimationFrame(() => {
-      overlayRef.current?.requestFullscreen?.().catch(() => {
-        // fullscreen API недоступен — остаёмся в оверлее на весь экран окна
-      });
+      overlayRef.current?.requestFullscreen?.().catch(() => {});
     });
   };
 
@@ -190,7 +194,6 @@ export default function PodcastsPage() {
     setActiveVideo(null);
   };
 
-  // Esc / выход из fullscreen — закрываем оверлей
   useEffect(() => {
     const onFullscreenChange = () => {
       if (!document.fullscreenElement) setActiveVideo(null);
@@ -233,7 +236,7 @@ export default function PodcastsPage() {
                 <MicrochipIcon className="size-5" />
               </span>
               <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                PDP Academy YouTube kanalidagi eng so'nggi videolar
+                Eng so'nggi Podcatslar
               </h1>
             </div>
 
@@ -241,8 +244,8 @@ export default function PodcastsPage() {
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />
               <input
                 type="text"
-                placeholder="Video qidirish..."
-                aria-label="Video qidirish"
+                placeholder="Podcast qidirish..."
+                aria-label=" Podcast qidirish"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
@@ -287,12 +290,13 @@ export default function PodcastsPage() {
                 variants={stagger}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4"
               >
-                {filteredVideos.map((video) => (
+                {filteredVideos.map((video, i) => (
                   <VideoCard
                     key={video.id}
                     video={video}
+                    index={i}
                     playing={activeVideo?.id === video.id}
                     onPlay={() => openFullscreen(video)}
                   />

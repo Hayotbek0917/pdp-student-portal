@@ -310,10 +310,11 @@ export function VerifyCodeStep({ onVerify, onBackToLogin, phone }: Props) {
         <div className="relative inline-block">
           <h1
             data-shared="title"
-            className="vc-title font-heading text-2xl font-bold leading-tight tracking-tight text-[var(--foreground)]"
+            className="login-title font-heading text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-[2rem]"
           >
             {t("verifyTitle")}
           </h1>
+
           <svg
             className="vc-underline absolute -bottom-1 left-0 h-2 w-full"
             viewBox="0 0 140 8"
@@ -329,7 +330,8 @@ export function VerifyCodeStep({ onVerify, onBackToLogin, phone }: Props) {
             />
           </svg>
         </div>
-        <p className="text-sm text-[var(--muted-foreground)]">
+
+        <p className="text-white/80 text-sm ">
           {masked
             ? t("verifySubtitleWithPhone", { phone: masked })
             : t("verifySubtitle")}

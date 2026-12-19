@@ -8,15 +8,7 @@ import {
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
-import {
-  ChevronDown,
-  CheckCircle2,
-  Bookmark,
-  Share2,
-  BarChart3,
-  Sparkles,
-  FileText,
-} from "lucide-react";
+import { ChevronDown, CheckCircle2, BarChart3, FileText } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
@@ -141,6 +133,90 @@ const QUESTIONS: Question[] = [
       "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
     codeExample: null,
     tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
+    isLearned: false,
+  },
+  // ─── Qo'shimcha Junior savollar (7/8) ───
+  {
+    id: 9,
+    title: "9. `var`, `let` va `const` o'rtasidagi farq nima?",
+    level: "Junior · JavaScript Core",
+    tier: "junior",
+    shortAnswer:
+      "`var` — function scope, hoisting bilan, qayta e'lon qilish mumkin. `let` va `const` — block scope, hoisting bor lekin TDZ (Temporal Dead Zone) tufayli ishlatishdan oldin murojaat xato beradi. `const` qayta tayinlanmaydi, lekin obyekt/array ichidagi qiymatlar o'zgarishi mumkin.",
+    codeExample:
+      "var a = 1; // function scope\nlet b = 2; // block scope\nconst c = 3; // block scope, re-assign yo'q",
+    tip: "TDZ va hoisting farqini alohida ta'kidlang.",
+    isLearned: false,
+  },
+  {
+    id: 10,
+    title: "10. `==` va `===` operatorlari farqi nimada?",
+    level: "Junior · JavaScript Core",
+    tier: "junior",
+    shortAnswer:
+      "`==` — loose equality, turini o'zgartirib (type coercion) solishtiradi. `===` — strict equality, turi va qiymati bir xil bo'lishi shart. Har doim `===` ishlatish tavsiya etiladi.",
+    codeExample: "1 == '1' // true\n1 === '1' // false",
+    tip: "`null == undefined` true ekanligini misol qilib keltiring.",
+    isLearned: false,
+  },
+  {
+    id: 11,
+    title: "11. Array metodlari: `map`, `filter`, `forEach` farqi?",
+    level: "Junior · JavaScript Core",
+    tier: "junior",
+    shortAnswer:
+      "`map` — har bir elementni o'zgartirib yangi array qaytaradi. `filter` — shartga mos elementlardan yangi array qaytaradi. `forEach` — shunchaki iteratsiya qiladi, qiymat qaytarmaydi (undefined).",
+    codeExample:
+      "[1,2,3].map(x => x*2); // [2,4,6]\n[1,2,3].filter(x => x>1); // [2,3]\n[1,2,3].forEach(x => console.log(x));",
+    tip: "`map` va `forEach` farqini ko'rsating — `map` return qiladi.",
+    isLearned: false,
+  },
+  {
+    id: 12,
+    title: "12. React-da `useState` hook qanday ishlaydi?",
+    level: "Junior · React",
+    tier: "junior",
+    shortAnswer:
+      "`useState` funksional komponentga state qo'shadi. U massiv qaytaradi: `[value, setValue]`. `setValue` chaqirilganda komponent qayta render bo'ladi. Initial qiymat faqat birinchi renderda hisoblanadi.",
+    codeExample:
+      "const [count, setCount] = useState(0);\nsetCount(count + 1);\n// yoki funksional:\nsetCount(prev => prev + 1);",
+    tip: "Funksional update (`prev => prev + 1`) qachon kerakligini tushuntiring.",
+    isLearned: false,
+  },
+  {
+    id: 13,
+    title: "13. JSX nima va u qanday kompilyatsiya qilinadi?",
+    level: "Junior · React",
+    tier: "junior",
+    shortAnswer:
+      "JSX — JavaScript ichida HTML-ga o'xshash sintaksis. Babel yoki TypeScript kompilyatori uni `React.createElement` (yoki yangi JSX transform) chaqiruvlariga aylantiradi.",
+    codeExample:
+      "const el = <h1>Salom</h1>;\n// kompilyatsiya:\nconst el = React.createElement('h1', null, 'Salom');",
+    tip: "JSX ichida `{}` bilan JS ifodalari ishlatilishini ko'rsating.",
+    isLearned: false,
+  },
+  {
+    id: 14,
+    title: "14. Event bubbling va capturing nima?",
+    level: "Junior · JavaScript Core",
+    tier: "junior",
+    shortAnswer:
+      "Event capturing — event eng tashqi elementdan ichkariga qarab tarqaladi. Event bubbling — ichki elementdan tashqariga qarab tarqaladi. `addEventListener` da uchinchi argument (`true`) capturing uchun.",
+    codeExample:
+      "element.addEventListener('click', handler, true); // capturing\n// stopPropagation() bilan to'xtatish mumkin",
+    tip: "`stopPropagation` va `preventDefault` farqini ayting.",
+    isLearned: false,
+  },
+  {
+    id: 15,
+    title: "15. Promise nima va `async/await` qanday ishlaydi?",
+    level: "Junior · JavaScript Core",
+    tier: "junior",
+    shortAnswer:
+      "Promise — asinxron operatsiya natijasini ifodalovchi obyekt (pending, fulfilled, rejected). `async/await` — Promise ustida ishlashning sintaktik qulayligi; `await` Promise tugashini kutadi va kodni sinxron ko'rinishda yozish imkonini beradi.",
+    codeExample:
+      "async function fetchData() {\n  const res = await fetch('/api');\n  return res.json();\n}",
+    tip: "`try/catch` bilan xatolarni ushlashni ko'rsating.",
     isLearned: false,
   },
 ];
@@ -297,7 +373,7 @@ export default function TrialExam() {
                 animate={{ opacity: 1 }}
                 className="space-y-6"
               >
-                {/* Yo'nalish tanlash */}
+                {/* Yo'nalish tanlash — круглые карточки */}
                 <motion.section
                   {...enter(1)}
                   className="border-y border-[var(--settings-border)] p-5 sm:p-6"
@@ -313,7 +389,7 @@ export default function TrialExam() {
                             setActiveLevel(key);
                             setExpandedQuestion(null);
                           }}
-                          className={`border rounded-lg p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer ${
+                          className={`rounded-[40px] sm:rounded-[60px] border p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer ${
                             isActive
                               ? "border-[#00b533] bg-[#00b533]/10"
                               : "border-[var(--settings-border)] hover:border-[#00b533]/40"
@@ -484,10 +560,10 @@ export default function TrialExam() {
                     )}
                   </div>
 
-                  {/* Statistika: ikkinchi darajali */}
+                  {/* Statistika: ikkinchi darajali — sticky scroll */}
                   <motion.aside
                     {...enter(3)}
-                    className="min-w-0 lg:sticky lg:top-6 rounded-3xl p-5 sm:p-6 border border-[var(--settings-border)]"
+                    className="min-w-0 lg:sticky lg:top-6 lg:self-start rounded-3xl p-5 sm:p-6 border border-[var(--settings-border)]"
                   >
                     <h3 className="text-base font-bold mb-4 flex items-center gap-2">
                       <BarChart3 className="size-5 text-blue-500" /> Suhbat

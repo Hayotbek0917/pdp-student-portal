@@ -52,19 +52,16 @@ const STATS: Stat[] = [
     id: "average-grade",
     labelKey: "stats.averageGrade",
     value: 86,
-    trend: "+2.4%",
   },
   {
     id: "average-attendance",
     labelKey: "stats.highestResult",
     value: 92,
-    trend: "+1.2%",
   },
   {
     id: "lowest-result",
     labelKey: "stats.lowestResult",
     value: 62,
-    trend: "-1.2%",
     isLow: true,
   },
 ];
@@ -328,18 +325,6 @@ function StatCard({
         </p>
         {stat.subtext && (
           <p className={`mt-1 text-xs font-medium ${MUTED}`}>{stat.subtext}</p>
-        )}
-        {stat.trend && (
-          <p
-            className={`mt-1 flex items-center gap-1 text-xs font-semibold ${isNegative ? "text-red-500" : "text-emerald-500"}`}
-          >
-            {isNegative ? (
-              <TrendingDown className="size-3" />
-            ) : (
-              <TrendingUp className="size-3" />
-            )}
-            {stat.trend}
-          </p>
         )}
       </div>
     </motion.div>

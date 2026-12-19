@@ -532,12 +532,7 @@ export default function CoinPage() {
                   <motion.div
                     variants={heroBlock(0.4)}
                     className="mt-8 pt-6 border-t border-[var(--settings-border)] flex items-center justify-center sm:justify-between flex-wrap gap-3 text-xs"
-                  >
-                    <div className="flex items-center gap-1.5 text-[var(--settings-text-muted)] font-medium">
-                      <Sparkles className="size-3.5 text-[#00b533]" />
-                      <span>{t("hero.todayEarned")}</span>
-                    </div>
-                  </motion.div>
+                  ></motion.div>
                 </div>
               </motion.section>
             )}
@@ -568,13 +563,7 @@ export default function CoinPage() {
                       <Sparkles className="size-6 text-[#00b533]" />
                       {t("games.title")}
                     </h2>
-                    <p className="text-sm text-[var(--settings-text-muted)] mt-1">
-                      {t("games.subtitle")}
-                    </p>
                   </div>
-                  <span className="text-xs font-medium text-[var(--settings-text-muted)] hidden sm:inline">
-                    {t("games.hint")}
-                  </span>
                 </div>
 
                 <Link to="/typingrace">

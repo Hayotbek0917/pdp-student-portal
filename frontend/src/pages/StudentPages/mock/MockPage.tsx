@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   motion,
   AnimatePresence,
@@ -22,6 +22,7 @@ import {
   FileQuestion,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
+
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 
@@ -346,19 +347,21 @@ function ExamRow({
   isActive: boolean;
   onStart: () => void;
 }) {
-  const positions = [
-    { top: "-6px", right: "-4px", rotate: -12, size: 64 },
-    { bottom: "-8px", left: "18%", rotate: 8, size: 56 },
-    { top: "8px", left: "-6px", rotate: -6, size: 60 },
-    { bottom: "-4px", right: "22%", rotate: 14, size: 52 },
-    { top: "-10px", left: "42%", rotate: -18, size: 58 },
-    { bottom: "6px", right: "-8px", rotate: 6, size: 62 },
-    { top: "14px", right: "30%", rotate: -10, size: 54 },
-    { bottom: "-10px", left: "-2px", rotate: 12, size: 66 },
-    { top: "-4px", left: "24%", rotate: -8, size: 50 },
-    { bottom: "4px", right: "10%", rotate: 16, size: 60 },
-  ];
-  const pos = positions[index % positions.length];
+  // детерминированный «рандом» — стабильный между рендерами
+
+  // внутри ExamRow, вместо const marks = Array.from(...):
+  const marks = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        left: `${Math.round(Math.random() * 96)}%`,
+        top: `${Math.round(Math.random() * 86)}%`,
+        size: [14, 18, 22, 26, 32, 40][Math.floor(Math.random() * 6)],
+        opacity: [0.06, 0.1, 0.14, 0.18, 0.24][Math.floor(Math.random() * 5)],
+        rotate: Math.round(Math.random() * 40 - 20),
+      })),
+    [index], // пересчитывается при смене строки
+  );
 
   return (
     <motion.div
@@ -371,21 +374,28 @@ function ExamRow({
                   transition-[border-color,box-shadow] duration-300
                   ${isActive ? "border-[#00b533]/40 shadow-[var(--pdp-card-hover-sh)]" : ""}`}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          top: pos.top,
-          bottom: pos.bottom,
-          left: pos.left,
-          right: pos.right,
-          fontSize: pos.size,
-          transform: `rotate(${pos.rotate}deg)`,
-        }}
-        className="pointer-events-none select-none absolute z-0 font-black leading-none
-                   text-[#00b533]/[0.18] drop-shadow-[0_0_12px_rgba(0,181,51,0.25)]"
+      {/* россыпь «?» по всей строке */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        ?
-      </span>
+        {marks.map((m) => (
+          <span
+            key={m.id}
+            style={{
+              left: m.left,
+              top: m.top,
+              fontSize: m.size,
+              opacity: m.opacity,
+              transform: `rotate(${m.rotate}deg)`,
+            }}
+            className="pointer-events-none select-none absolute font-black leading-none
+                       text-[#00b533] drop-shadow-[0_0_12px_rgba(0,181,51,0.25)]"
+          >
+            ?
+          </span>
+        ))}
+      </div>
 
       <span
         aria-hidden="true"

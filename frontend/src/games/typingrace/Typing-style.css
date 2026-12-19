@@ -33,16 +33,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.tr-scroll-bar {
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--tr-cyan), var(--tr-accent));
-  transform-origin: 0 50%;
-  z-index: 20;
-  pointer-events: none;
-}
-
 .tr-app {
   max-width: 1200px;
   margin: 0 auto;

@@ -446,34 +446,34 @@ export default function LessonBron() {
                 </div>
               </div>
             </div>
+            <div className="mt-8 space-y-3">
+              {[
+                { date: "28", time: "16:00" },
+                { date: "30", time: "10:00" },
+                { date: "31", time: "14:30" },
+              ].map((lesson, i) => (
+                <div
+                  key={i}
+                  className="relative overflow-hidden rounded-[18px]
+                 border border-[var(--border)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 bg-[var(--lesson-bron-card)]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                >
+                  {/* зелёная полоска слева */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 w-1 bg-[#00b533]"
+                  />
 
-            <div className="mt-8">
-              <h2 className="text-lg font-bold mb-4 tracking-[-0.01em]">
-                {t("title")}
-              </h2>
-              <div
-                className="bg-[var(--lesson-bron-card)] rounded-[24px]
-                              border border-[var(--border)]
-                              ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                              shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
-                              divide-y divide-[var(--border)]"
-              >
-                {[
-                  { date: "28", time: "16:00" },
-                  { date: "30", time: "10:00" },
-                  { date: "31", time: "14:30" },
-                ].map((lesson, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between p-4 first:rounded-t-[24px] last:rounded-b-[24px]
-                               hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-                  >
+                  <div className="flex items-center justify-between p-4 pl-5">
                     <div className="flex items-center gap-3">
                       <div
                         className="size-10 rounded-full bg-[#00b533]/10 text-[#00b533]
-                                      flex items-center justify-center font-bold text-sm
-                                      ring-1 ring-inset ring-[#00b533]/20
-                                      shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                          flex items-center justify-center font-bold text-sm
+                          ring-1 ring-inset ring-[#00b533]/20
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                       >
                         {lesson.date}
                       </div>
@@ -490,8 +490,8 @@ export default function LessonBron() {
                       {lesson.time}
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           </motion.div>
         )}

@@ -195,32 +195,28 @@ export function ForgotPasswordStep({ onSendCode, onBackToLogin }: Props) {
       noValidate
       className="space-y-4"
     >
-      <div className="fp-item space-y-1.5">
-        <div className="relative inline-block">
-          <h1
-            data-shared="title"
-            className="fp-title font-heading text-2xl font-bold leading-tight tracking-tight text-[var(--foreground)]"
-          >
-            {t("forgotTitle")}
-          </h1>
-          <svg
-            className="fp-underline absolute -bottom-1 left-0 h-2 w-full"
-            viewBox="0 0 160 8"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M2 6 C 45 1, 110 1, 158 5"
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-        <p className="text-sm text-[var(--muted-foreground)]">
-          {t("forgotSubtitle")}
-        </p>
+      <div className="relative inline-block">
+        <h1
+          data-shared="title"
+          className="login-title font-heading text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-[2rem]"
+        >
+          {t("forgotTitle")}
+        </h1>
+        <svg
+          className="login-underline absolute -bottom-1 left-0 h-2 w-full"
+          viewBox="0 0 120 8"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 6 C 30 1, 60 1, 118 5"
+            fill="none"
+            stroke="var(--primary)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </svg>
+        <p className="text-sm text-white/80">{t("forgotSubtitle")}</p>
       </div>
 
       <div className="fp-item">

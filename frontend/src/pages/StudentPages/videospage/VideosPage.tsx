@@ -10,9 +10,7 @@ interface Video {
   youtubeId: string;
   title: string;
   author: string;
-  views: string;
   duration: string;
-  date: string;
 }
 
 const YOUTUBE_VIDEOS: Video[] = [
@@ -21,36 +19,28 @@ const YOUTUBE_VIDEOS: Video[] = [
     youtubeId: "dQw4w9WgXcQ",
     title: "React 19 yangiliklari: Server Components va Actions",
     author: "PDP Academy",
-    views: "12K ko'rishlar",
     duration: "15:42",
-    date: "2 kun oldin",
   },
   {
     id: 2,
     youtubeId: "9bZkp7q19f0",
     title: "JavaScript-da tezkor kod yozish sirlari",
     author: "Sardor Mirzayev",
-    views: "8.5K ko'rishlar",
     duration: "22:10",
-    date: "1 hafta oldin",
   },
   {
     id: 3,
     youtubeId: "3JZ_D3ELwOQ",
     title: "Karyera va IT: Junior-dan Middle-ga qanday o'tish mumkin?",
     author: "Azizbek Karimov",
-    views: "24K ko'rishlar",
     duration: "45:05",
-    date: "3 hafta oldin",
   },
   {
     id: 4,
     youtubeId: "kJQP7kiw5Fk",
     title: "Dizayn tizimlari va UI/UX asoslari",
     author: "Madina Ergasheva",
-    views: "15K ko'rishlar",
     duration: "30:20",
-    date: "1 oy oldin",
   },
 ];
 
@@ -61,9 +51,14 @@ const VideoSkeleton = () => (
   >
     <div className="space-y-6">
       <Skeleton height={360} borderRadius={28} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} height={200} borderRadius={20} />
+      <div
+        className="grid gap-4 sm:gap-6"
+        style={{
+          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+        }}
+      >
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} height={230} borderRadius={20} />
         ))}
       </div>
     </div>
@@ -92,21 +87,7 @@ const Duration = ({ value }: { value: string }) => (
   </span>
 );
 
-function Meta({ video }: { video: Video }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/75">
-      <span className="font-semibold text-white/90">{video.author}</span>
-      <span>•</span>
-      <span className="flex items-center gap-1">
-        <Eye className="size-3" /> {video.views}
-      </span>
-      <span>•</span>
-      <span>{video.date}</span>
-    </div>
-  );
-}
-
-// ─── Asosiy video: keng kinematik banner (o'zgarishsiz) ───
+// ─── Asosiy video: keng kinematik banner ───
 function Hero({ video, onOpen }: { video: Video; onOpen: () => void }) {
   return (
     <motion.article
@@ -114,7 +95,7 @@ function Hero({ video, onOpen }: { video: Video; onOpen: () => void }) {
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 220, damping: 26 }}
-      className="group relative aspect-[4/3] overflow-hidden rounded-3xl bg-black shadow-xl focus-within:ring-2 focus-within:ring-[#00b533] sm:aspect-video lg:aspect-[21/9]"
+      className="group relative aspect-[16/10] overflow-hidden rounded-3xl bg-black shadow-xl focus-within:ring-2 focus-within:ring-[#00b533] sm:aspect-[16/8] lg:aspect-[21/8]"
     >
       <Poster
         id={video.youtubeId}
@@ -141,13 +122,12 @@ function Hero({ video, onOpen }: { video: Video; onOpen: () => void }) {
             {video.title}
           </button>
         </h2>
-        <Meta video={video} />
       </div>
     </motion.article>
   );
 }
 
-// ─── Galereya kartasi: markazda oq chiziq, tepada video, pastda nom ───
+// ─── Galereya kartasi: kengroq (16/10), markazda oq chiziq ───
 function GalleryCard({ video, index }: { video: Video; index: number }) {
   const youtubeUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
 
@@ -166,12 +146,12 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
       whileHover={{ y: -6 }}
       className="group relative flex flex-col overflow-hidden rounded-2xl bg-black shadow-sm transition-shadow hover:shadow-xl"
     >
-      {/* Tepadagi to'liq intro video */}
+      {/* Tepadagi to'liq intro video — 16/10 (шире, не подкаст) */}
       <a
         href={youtubeUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative block aspect-video overflow-hidden"
+        className="relative block aspect-[16/10] overflow-hidden"
         aria-label={`${video.title} — YouTube'da ochish`}
       >
         <Poster
@@ -204,7 +184,6 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
             {video.title}
           </a>
         </h3>
-        <Meta video={video} />
       </div>
     </motion.article>
   );
@@ -298,7 +277,13 @@ export default function VideosPage() {
                   }
                 />
                 {rest.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+                  <div
+                    className="grid gap-4 sm:gap-6"
+                    style={{
+                      gridTemplateColumns:
+                        "repeat(auto-fill, minmax(300px, 1fr))",
+                    }}
+                  >
                     {rest.map((video, i) => (
                       <GalleryCard key={video.id} video={video} index={i} />
                     ))}

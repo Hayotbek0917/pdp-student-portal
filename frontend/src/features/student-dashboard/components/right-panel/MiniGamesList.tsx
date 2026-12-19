@@ -28,7 +28,7 @@ const MotionLink = motion.create(Link);
 // Одна колонка, компактная высота
 const CARD_SIZE = {
   W: "w-full",
-  H: "h-[96px]",
+  H: "h-[88px]",
 };
 
 function GameCard({

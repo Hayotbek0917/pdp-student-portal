@@ -4,7 +4,7 @@ import { gsap } from "gsap";
 import { AuthLeftBanner } from "../../features/auth/component/AuthLeftBanner";
 import { LanguageSwitcher } from "../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../shared/ui/Theme/ThemeToggle";
-import pdpVideo from "../../shared/assets/videos/pdp-view-video.mp4";
+import pdpVideo from "../../shared/assets/videos/video_2026-12-19_11-55-44.mp4";
 
 interface AuthLayoutProps {
   children?: ReactNode;

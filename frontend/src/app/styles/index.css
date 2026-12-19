@@ -18,6 +18,7 @@
   font-display: swap;
 }
 
+/* ===== LIGHT THEME (по умолчанию) ===== */
 :root {
   color-scheme: light;
 
@@ -63,38 +64,147 @@
     "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-heading: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "DejaVu Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* PDP dashboard токены (light) */
+  --pdp-app-bg: #f4f6f8;
+  --pdp-card-bg: #ffffff;
+  --pdp-card-border: #e3e7e9;
+  --pdp-card-hover-br: #b6c2c9;
+  --pdp-card-hover-sh: 0 14px 32px -14px rgba(29, 42, 50, 0.25);
+  --pdp-stat-bg: #ffffff;
+  --pdp-stat-fg: #1d2a32;
+  --pdp-stat-fg-muted: #667780;
+  --pdp-stat-accent-soft: #e3f0ea;
+  --pdp-stat-accent-fg: #2e5d47;
+  --pdp-stat-success: #2e5d47;
+  --pdp-stat-coin: #9c7a3f;
+  --pdp-card-accent: #1d2a32;
+  --pdp-shine: rgba(29, 42, 50, 0.1);
+  --pdp-nav-hover-bg: rgba(14, 19, 22, 0.05);
+  --pdp-welcome-bg: linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
+  --pdp-welcome-border: #a7f3d0;
+  --pdp-welcome-fg: #0f172a;
+  --pdp-welcome-muted: #64748b;
+  --pdp-welcome-accent: #10b981;
+  --pdp-welcome-badge-bg: rgba(16, 185, 129, 0.12);
+  --pdp-welcome-badge-border: rgba(16, 185, 129, 0.3);
 }
 
+/* ===== DARK THEME ===== */
 .dark {
   color-scheme: dark;
 
-  --background: #0b0f19;
-  --foreground: #f8fafc;
-  --card: #111827;
-  --card-foreground: #f8fafc;
-  --popover: #111827;
-  --popover-foreground: #f8fafc;
+  --background: #0b0f14;
+  --foreground: #f1f5f9;
+  --card: #141b24;
+  --card-foreground: #f1f5f9;
+  --popover: #141b24;
+  --popover-foreground: #f1f5f9;
 
-  --primary-hover: #00cc3a;
-  --primary-active: #00992b;
-  --primary-soft: rgba(0, 181, 51, 0.15);
+  --primary: #22c55e;
+  --primary-hover: #16a34a;
+  --primary-active: #15803d;
+  --primary-soft: rgba(34, 197, 94, 0.15);
 
   --secondary: #1e293b;
-  --secondary-foreground: #f8fafc;
+  --secondary-foreground: #f1f5f9;
   --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: rgba(0, 181, 51, 0.15);
-  --accent-foreground: #00e640;
+  --muted-foreground: #8b9bb0;
+  --accent: rgba(34, 197, 94, 0.15);
+  --accent-foreground: #4ade80;
 
-  --border: #1e293b;
+  --border: #1e2936;
   --input: #334155;
+  --ring: #22c55e;
 
   --sidebar-bg: #0f172a;
   --pdp-sidebar-bg: #0a0c0d;
   --sidebar-foreground: #94a3b8;
   --sidebar-border: #1e293b;
-  --sidebar-active-bg: rgba(0, 181, 51, 0.16);
-  --sidebar-active-text: #00e640;
+  --sidebar-active-bg: rgba(34, 197, 94, 0.16);
+  --sidebar-active-text: #4ade80;
+
+  /* PDP dashboard токены (dark) — ТОЧНО КАК НА ФОТО */
+  --pdp-app-bg: #0b0f14;
+  --pdp-card-bg: #141b24;
+  --pdp-card-border: #1e2936;
+  --pdp-card-hover-br: #2c3e50;
+  --pdp-card-hover-sh: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --pdp-stat-bg: #10161e;
+  --pdp-stat-fg: #f1f5f9;
+  --pdp-stat-fg-muted: #8b9bb0;
+  --pdp-stat-accent-soft: rgba(34, 197, 94, 0.12);
+  --pdp-stat-accent-fg: #22c55e;
+  --pdp-stat-success: #22c55e;
+  --pdp-stat-coin: #f59e0b;
+  --pdp-card-accent: #6366f1;
+  --pdp-shine: rgba(255, 255, 255, 0.08);
+  --pdp-nav-hover-bg: #1e293b;
+  --pdp-welcome-bg: linear-gradient(135deg, #143322 0%, #0f2318 100%);
+  --pdp-welcome-border: #1e4d33;
+  --pdp-welcome-fg: #ffffff;
+  --pdp-welcome-muted: #a3b3a8;
+  --pdp-welcome-accent: #4ade80;
+  --pdp-welcome-badge-bg: rgba(34, 197, 94, 0.16);
+  --pdp-welcome-badge-border: rgba(34, 197, 94, 0.28);
+}
+
+/* Базовые стили — ВАЖНО: используем переменные, а не хардкод */
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
+/* Фон приложения — теперь реагирует на тему */
+.pdp-app-bg {
+  background-color: var(--pdp-app-bg);
+  color: var(--foreground);
+  transition: background-color 0.25s ease;
+}
+
+@keyframes pdp-ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.pdp-ping {
+  animation: pdp-ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.pdp-focus:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.font-heading {
+  font-family: var(--font-heading);
 }
 
 /* ==========================================================================

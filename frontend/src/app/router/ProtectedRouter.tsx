@@ -1,9 +1,15 @@
+import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
+import i18n from "i18next";
 import { tokenStorage } from "../../shared/api/axiosInstance";
 import {
   useAuthStore,
   type UserRole,
 } from "../../shared/store/auth/useAuthStore";
+import {
+  loadRoleNamespaces,
+  normalizeLang,
+} from "../../shared/config/i18n/i18n";
 
 interface ProtectedRouteProps {
   allowedRole: UserRole;
@@ -12,10 +18,38 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   const accessToken = tokenStorage.getAccess();
   const role = useAuthStore((state) => state.role);
+  const [i18nReady, setI18nReady] = useState(false);
 
-  if (!accessToken || !role) {
-    return <Navigate to="/auth" replace />;
-  }
+  useEffect(() => {
+    let cancelled = false;
+    if (role === "student" || role === "teacher") {
+      loadRoleNamespaces(normalizeLang(i18n.language ?? "en"), role).finally(
+        () => {
+          if (!cancelled) setI18nReady(true);
+        },
+      );
+    } else {
+      setI18nReady(true);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [role]);
+
+  // ⚠️ Перезапуск при смене языка
+  useEffect(() => {
+    const handler = async (lng: string) => {
+      if (role === "student" || role === "teacher") {
+        await loadRoleNamespaces(normalizeLang(lng), role);
+      }
+    };
+    i18n.on("languageChanged", handler);
+    return () => {
+      i18n.off("languageChanged", handler);
+    };
+  }, [role]);
+
+  if (!accessToken || !role) return <Navigate to="/auth" replace />;
 
   if (role !== allowedRole) {
     return (
@@ -23,6 +57,14 @@ export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
         to={role === "teacher" ? "/teacher/dashboard" : "/dashboard"}
         replace
       />
+    );
+  }
+
+  if (!i18nReady) {
+    return (
+      <div className="flex h-[60vh] w-full items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[#00b533]" />
+      </div>
     );
   }
 

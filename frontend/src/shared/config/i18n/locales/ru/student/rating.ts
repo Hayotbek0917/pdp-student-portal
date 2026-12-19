@@ -1,28 +1,28 @@
-// locales/en/student/rating.ts
+// locales/ru/student/rating.ts
 export const rating = {
   page: {
-    title: "Rating",
+    title: "Рейтинг",
   },
   tabs: {
-    my: "By group",
-    all: "By branch",
-    filial: "All branches",
+    my: "По группе",
+    all: "По филиалу",
+    filial: "Все филиалы",
   },
   hero: {
-    badge: "PDP Rating System",
-    titleLine1: "Grow together.",
-    titleLine2: "Win together.",
+    badge: "Рейтинговая система PDP",
+    titleLine1: "Растём вместе.",
+    titleLine2: "Побеждаем вместе.",
     subtitle:
-      "Submit tasks on time, attend extra lessons and get into the Top-3 leaders.",
-    distanceLabel: "Distance to Top-3:",
-    distanceValue: "+1,100 points",
+      "Сдавайте задания вовремя, посещайте дополнительные занятия и попадите в Топ-3 лидеров.",
+    distanceLabel: "До Топ-3:",
+    distanceValue: "+1 100 баллов",
   },
   podium: {
-    celebrateAria: "Congratulate the winner",
+    celebrateAria: "Поздравить победителя",
   },
   rank: {
-    you: "(You)",
-    first: "1st place",
-    days: "{{count}} days",
+    you: "(Вы)",
+    first: "1-е место",
+    days: "{{count}} дней",
   },
 } as const;

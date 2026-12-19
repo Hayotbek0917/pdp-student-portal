@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
+import i18n from "i18next";
+import { useAuthStore } from "../store/auth/useAuthStore";
+import { loadRoleNamespaces, normalizeLang } from "../config/i18n/i18n";
 
 const LANGS = [
   { code: "uz", name: "O‘zbekcha" },
@@ -26,12 +29,13 @@ export function LanguageSwitcher() {
 
   const current = i18n.language?.split("-")[0] ?? "en";
 
-  const changeLang = (code: string) => {
-    i18n.changeLanguage(code);
-    localStorage.setItem("pdp_lang", code);
-    setOpen(false);
-    setFast(true);
-    window.setTimeout(() => setFast(false), 900);
+  const changeLang = async (next: "en" | "ru" | "uz") => {
+    await i18n.changeLanguage(next);
+    localStorage.setItem("pdp_lang", next);
+    const role = useAuthStore.getState().role;
+    if (role === "student" || role === "teacher") {
+      await loadRoleNamespaces(normalizeLang(next), role);
+    }
   };
 
   useEffect(() => {

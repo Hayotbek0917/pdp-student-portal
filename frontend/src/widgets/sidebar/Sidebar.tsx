@@ -1,7 +1,7 @@
 import { memo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../shared/config/i18n/useLazyTranslation";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "../../shared/utils/cn";
 import { AnimatedLogo } from "./ui/AnimatedLogo";
@@ -38,7 +38,6 @@ export const Sidebar = memo(function Sidebar({
   ns = "sidebar",
   className,
 }: SidebarShellProps) {
-  const { t } = useTranslation(ns);
   const reduce = useReducedMotion() ?? false;
 
   useEffect(() => {
@@ -63,6 +62,14 @@ export const Sidebar = memo(function Sidebar({
     hidden: { opacity: 0, x: -18 },
     show: { opacity: 1, x: 0, transition: { duration: 0.5, ease: EASE } },
   };
+
+  const { t, ready } = useLazyTranslation("sidebar");
+
+  if (!ready) {
+    return (
+      <aside className="w-64 shrink-0 border-r border-[var(--settings-border)] bg-[var(--settings-card)]" />
+    );
+  }
 
   return (
     <>

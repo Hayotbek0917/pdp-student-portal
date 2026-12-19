@@ -1,9 +1,9 @@
-// locales/uz/student/trialExam.ts
+// locales/en/student/trialExam.ts
 export const trialExam = {
   page: {
-    title: "Sinov suhbati",
+    title: "Trial interview",
     subtitle:
-      "O'qiyotgan yo'nalishingiz bo'yicha intervyu savollari va tayyor namunaviy javoblar",
+      "Interview questions and ready-made sample answers for your field of study",
   },
   levels: {
     junior: "Junior",
@@ -11,13 +11,13 @@ export const trialExam = {
     senior: "Senior",
   },
   states: {
-    empty: "Bu daraja uchun savollar topilmadi",
-    sampleAnswer: "Namunaviy javob (Suhbat uchun):",
-    learned: "O'zlashtirildi",
-    learnedDone: "O'zlashtirildi ✓",
+    empty: "No questions found for this level",
+    sampleAnswer: "Sample answer (for interview):",
+    learned: "Learned",
+    learnedDone: "Learned ✓",
   },
   stats: {
-    title: "Suhbat statistikasi",
-    completed: "tugatildi",
+    title: "Interview statistics",
+    completed: "completed",
   },
 } as const;

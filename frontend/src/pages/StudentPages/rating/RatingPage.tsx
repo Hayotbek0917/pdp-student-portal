@@ -12,7 +12,7 @@ import { Trophy, Flame, Crown, CalendarDays } from "lucide-react";
 import confetti from "canvas-confetti";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -125,7 +125,7 @@ function CountUp({ value }: { value: number }) {
 }
 
 function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
-  const { t } = useTranslation("studentRating");
+  const { t } = useLazyTranslation("studentRating");
   const place = user.place as 1 | 2 | 3;
   const s = PODIUM[place];
   const first = place === 1;
@@ -202,17 +202,17 @@ function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
         }}
         style={{ originY: 1 }}
         className={`relative w-full overflow-hidden rounded-t-[20px]
-                    border-t-2 bg-gradient-to-b to-[#0f172a]
-                    flex justify-center pt-4
-                    ring-1 ring-inset ring-white/10
-                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
-                    ${s.block}`}
+                      border-t-2 bg-gradient-to-b to-[#0f172a]
+                      flex justify-center pt-4
+                      ring-1 ring-inset ring-white/10
+                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                      ${s.block}`}
       >
         {first && (
           <motion.div
             aria-hidden
             className="absolute inset-y-0 w-1/2 -skew-x-12
-                       bg-gradient-to-r from-transparent via-yellow-500/15 to-transparent"
+                        bg-gradient-to-r from-transparent via-yellow-500/15 to-transparent"
             initial={{ left: "-60%" }}
             animate={{ left: "130%" }}
             transition={{
@@ -252,7 +252,7 @@ const RatingSkeleton = () => {
 };
 
 function MyRankCard() {
-  const { t } = useTranslation("studentRating");
+  const { t } = useLazyTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
   return (
@@ -260,11 +260,11 @@ function MyRankCard() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="group relative overflow-hidden flex items-center justify-between gap-3
-                 bg-[#00b533]/10 backdrop-blur-xl rounded-[20px] p-4
-                 border border-[#00b533]/30
-                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_20px_-10px_rgba(0,181,51,0.25)]
-                 w-full"
+                  bg-[#00b533]/10 backdrop-blur-xl rounded-[20px] p-4
+                  border border-[#00b533]/30
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_20px_-10px_rgba(0,181,51,0.25)]
+                  w-full"
     >
       <span
         aria-hidden="true"
@@ -273,15 +273,15 @@ function MyRankCard() {
         {!reduce && (
           <span
             className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
-                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                       transition-transform duration-[900ms] ease-out
-                       group-hover:translate-x-[340%]"
+                        bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                        transition-transform duration-[900ms] ease-out
+                        group-hover:translate-x-[340%]"
           />
         )}
         <span
           className="absolute inset-0
-                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
-                     opacity-70"
+                      bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                      opacity-70"
         />
       </span>
 
@@ -298,9 +298,9 @@ function MyRankCard() {
           />
           <div
             className="size-10 rounded-full bg-[#00b533]/20 flex items-center justify-center
-                          text-xs font-bold text-[#00b533]
-                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                          shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                            text-xs font-bold text-[#00b533]
+                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                            shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
           >
             {MY_RANK.initials}
           </div>
@@ -311,7 +311,7 @@ function MyRankCard() {
       </div>
       <span
         className="relative z-20 text-base font-bold text-[#00b533] tabular-nums
-                       [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
+                        [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
       >
         <CountUp value={MY_RANK.score} />
       </span>
@@ -330,7 +330,7 @@ function LeaderRow({
   maxScore: number;
   activeTab: TabKey;
 }) {
-  const { t } = useTranslation("studentRating");
+  const { t } = useLazyTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
   return (
@@ -346,19 +346,19 @@ function LeaderRow({
         delay: index * 0.06,
       }}
       className="group relative overflow-hidden flex items-center justify-between gap-3
-                 w-full rounded-[20px] p-4
-                 bg-[var(--settings-card)]
-                 border border-[var(--settings-border)]
-                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
-                 hover:border-[#00b533]/50 hover:shadow-[var(--pdp-card-hover-sh)]
-                 transition-[border-color,box-shadow] duration-300
-                 before:pointer-events-none before:absolute before:inset-0
-                 before:rounded-[inherit]
-                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
-                 after:pointer-events-none after:absolute after:inset-x-4 after:top-0
-                 after:h-px after:bg-gradient-to-r after:from-transparent
-                 after:via-white/25 after:to-transparent"
+                  w-full rounded-[20px] p-4
+                  bg-[var(--settings-card)]
+                  border border-[var(--settings-border)]
+                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                  hover:border-[#00b533]/50 hover:shadow-[var(--pdp-card-hover-sh)]
+                  transition-[border-color,box-shadow] duration-300
+                  before:pointer-events-none before:absolute before:inset-0
+                  before:rounded-[inherit]
+                  before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                  after:pointer-events-none after:absolute after:inset-x-4 after:top-0
+                  after:h-px after:bg-gradient-to-r after:from-transparent
+                  after:via-white/25 after:to-transparent"
     >
       <span
         aria-hidden="true"
@@ -367,15 +367,15 @@ function LeaderRow({
         {!reduce && (
           <span
             className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full
-                       bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                       transition-transform duration-[900ms] ease-out
-                       group-hover:translate-x-[340%]"
+                        bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                        transition-transform duration-[900ms] ease-out
+                        group-hover:translate-x-[340%]"
           />
         )}
         <span
           className="absolute inset-0
-                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
-                     opacity-70"
+                      bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
+                      opacity-70"
         />
       </span>
 
@@ -383,8 +383,8 @@ function LeaderRow({
         key={`${activeTab}-${user.id}`}
         aria-hidden
         className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#00b533] to-yellow-400
-                   opacity-60 group-hover:opacity-100 z-10
-                   shadow-[0_0_6px_#00b533]"
+                    opacity-60 group-hover:opacity-100 z-10
+                    shadow-[0_0_6px_#00b533]"
         initial={{ width: 0 }}
         animate={{ width: `${(user.score / maxScore) * 100}%` }}
         transition={{
@@ -409,14 +409,14 @@ function LeaderRow({
         </span>
         <div
           className={`size-10 shrink-0 rounded-full border flex items-center justify-center
-                      text-xs font-bold transition-transform
-                      group-hover:rotate-6 group-hover:scale-110
-                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                      shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
-                      ${
-                        RANK_STYLE[index] ??
-                        "border-transparent bg-gray-700 text-gray-300"
-                      }`}
+                        text-xs font-bold transition-transform
+                        group-hover:rotate-6 group-hover:scale-110
+                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                        ${
+                          RANK_STYLE[index] ??
+                          "border-transparent bg-gray-700 text-gray-300"
+                        }`}
         >
           {user.initials}
         </div>
@@ -444,7 +444,7 @@ function LeaderRow({
 }
 
 export default function RatingPage() {
-  const { t } = useTranslation("studentRating");
+  const { t, ready } = useLazyTranslation("studentRating");
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const maxScore = Math.max(...LEADERBOARD.map((u) => u.score));
@@ -460,20 +460,27 @@ export default function RatingPage() {
     return () => clearTimeout(timer);
   }, []);
 
+  if (!ready) {
+    return (
+      <div className="min-h-screen bg-[var(--settings-bg)] p-4 sm:p-6 lg:p-8">
+        <RatingSkeleton />
+      </div>
+    );
+  }
   return (
     <MotionConfig reducedMotion="user">
       <div
         className="min-h-screen bg-[var(--settings-bg)] p-4
-                      text-[var(--settings-text)] transition-colors duration-300
-                      sm:p-6 lg:p-8 w-full"
+                        text-[var(--settings-text)] transition-colors duration-300
+                        sm:p-6 lg:p-8 w-full"
       >
         <div className="w-full mx-auto">
           <div className="mb-6 flex items-center gap-3 border-b border-white/20 pb-4">
             <span
               className="inline-flex size-10 items-center justify-center rounded-[14px]
-                         bg-[#00b533]/10 text-[#00b533]
-                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+                          bg-[#00b533]/10 text-[#00b533]
+                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
             >
               <Trophy className="size-5" />
             </span>
@@ -495,16 +502,16 @@ export default function RatingPage() {
               >
                 <section
                   className="relative w-full overflow-hidden rounded-[28px]
-                             bg-[#0f172a] dark:bg-[#1A2235]
-                             border border-white/5
-                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                             shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_60px_-12px_rgba(0,0,0,0.35)]
-                             px-4 pt-6 sm:px-10 sm:pt-10 mb-8"
+                              bg-[#0f172a] dark:bg-[#1A2235]
+                              border border-white/5
+                              ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                              shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_60px_-12px_rgba(0,0,0,0.35)]
+                              px-4 pt-6 sm:px-10 sm:pt-10 mb-8"
                 >
                   <motion.div
                     aria-hidden
                     className="absolute -top-24 left-1/4 size-96 rounded-full
-                               bg-[#00b533]/20 blur-[100px] pointer-events-none"
+                                bg-[#00b533]/20 blur-[100px] pointer-events-none"
                     animate={{ x: [0, 80, 0], y: [0, 40, 0] }}
                     transition={{
                       duration: 10,
@@ -515,7 +522,7 @@ export default function RatingPage() {
                   <motion.div
                     aria-hidden
                     className="absolute -bottom-24 right-1/4 size-96 rounded-full
-                               bg-blue-500/20 blur-[100px] pointer-events-none"
+                                bg-blue-500/20 blur-[100px] pointer-events-none"
                     animate={{ x: [0, -80, 0], y: [0, -40, 0] }}
                     transition={{
                       duration: 12,
@@ -528,16 +535,16 @@ export default function RatingPage() {
                     <div className="w-full lg:w-2/5 lg:pb-10 flex flex-col items-center lg:items-start text-center lg:text-left">
                       <div
                         className="inline-flex items-center gap-2 rounded-full
-                                      bg-[#00b533]/10 border border-[#00b533]/20
-                                      text-[#00b533] px-3 py-1.5 text-xs font-semibold
-                                      uppercase tracking-[0.12em]
-                                      shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                                        bg-[#00b533]/10 border border-[#00b533]/20
+                                        text-[#00b533] px-3 py-1.5 text-xs font-semibold
+                                        uppercase tracking-[0.12em]
+                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                       >
                         <Flame className="size-3.5" /> {t("hero.badge")}
                       </div>
                       <h2
                         className="text-3xl sm:text-5xl font-bold tracking-[-0.03em]
-                                     text-white leading-[1.05] mb-4"
+                                      text-white leading-[1.05] mb-4"
                       >
                         {t("hero.titleLine1")}
                         <br />
@@ -548,9 +555,9 @@ export default function RatingPage() {
                       </p>
                       <div
                         className="w-full max-w-sm rounded-[20px] bg-black/40
-                                      border border-white/5 p-4
-                                      ring-1 ring-inset ring-white/10
-                                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                                        border border-white/5 p-4
+                                        ring-1 ring-inset ring-white/10
+                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
                       >
                         <div className="flex justify-between text-xs font-semibold text-gray-300 mb-2">
                           <span>{t("hero.distanceLabel")}</span>
@@ -560,11 +567,11 @@ export default function RatingPage() {
                         </div>
                         <div
                           className="h-2 w-full rounded-full bg-gray-700/50 overflow-hidden
-                                        shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
+                                          shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
                         >
                           <motion.div
                             className="h-full rounded-full bg-gradient-to-r from-[#00b533] to-yellow-400
-                                       shadow-[0_0_8px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
+                                        shadow-[0_0_8px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
                             initial={{ width: 0 }}
                             animate={{ width: "65%" }}
                             transition={{
@@ -588,10 +595,10 @@ export default function RatingPage() {
                 <LayoutGroup>
                   <div
                     className="flex w-full rounded-[16px] p-1.5 mb-6
-                                  bg-[var(--settings-card)]
-                                  border border-[var(--settings-border)]
-                                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]"
+                                    bg-[var(--settings-card)]
+                                    border border-[var(--settings-border)]
+                                    ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]"
                   >
                     {TABS.map((tab) => (
                       <button
@@ -600,20 +607,20 @@ export default function RatingPage() {
                         aria-pressed={activeTab === tab.key}
                         onClick={() => setActiveTab(tab.key)}
                         className={`relative flex-1 py-3 text-sm font-semibold rounded-[12px]
-                                    transition-colors
-                                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00b533] ${
-                                      activeTab === tab.key
-                                        ? "text-[var(--settings-text)]"
-                                        : "text-[var(--settings-text-muted)] hover:text-[var(--settings-text)]"
-                                    }`}
+                                      transition-colors
+                                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00b533] ${
+                                        activeTab === tab.key
+                                          ? "text-[var(--settings-text)]"
+                                          : "text-[var(--settings-text-muted)] hover:text-[var(--settings-text)]"
+                                      }`}
                       >
                         {activeTab === tab.key && (
                           <motion.span
                             layoutId="tab-pill"
                             className="absolute inset-0 rounded-[12px]
-                                       bg-[var(--settings-bg)]
-                                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.10)]"
+                                        bg-[var(--settings-bg)]
+                                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.10)]"
                             transition={{
                               type: "spring",
                               stiffness: 380,

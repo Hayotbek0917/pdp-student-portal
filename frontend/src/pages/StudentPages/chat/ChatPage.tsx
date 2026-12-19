@@ -26,6 +26,7 @@ import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
 import choco from "../../../shared/assets/images/asd123.png";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -337,6 +338,7 @@ function MessageBubble({
   onPin: () => void;
   onEdit: (newText: string) => void;
 }) {
+  const { t } = useLazyTranslation("studentChat");
   const isMe = msg.sender === "me";
   const att = msg.attachment;
   const isImg = isImageAttachment(att);
@@ -344,9 +346,9 @@ function MessageBubble({
   const [draft, setDraft] = useState(msg.text);
 
   const saveEdit = () => {
-    const t = draft.trim();
-    if (!t) return;
-    onEdit(t);
+    const d = draft.trim();
+    if (!d) return;
+    onEdit(d);
     setEditing(false);
   };
 
@@ -359,7 +361,6 @@ function MessageBubble({
       className={`group/msg flex ${isMe ? "justify-end" : "justify-start"} ${grouped ? "-mt-1.5" : ""}`}
     >
       <div className="relative max-w-[85%] sm:max-w-[70%]">
-        {/* actions */}
         <div
           className={`absolute -top-3 z-30 flex items-center gap-1 rounded-full border border-[var(--settings-border)]
                       bg-[var(--settings-card)] px-1 py-0.5 shadow-sm opacity-0
@@ -369,7 +370,7 @@ function MessageBubble({
           <button
             type="button"
             onClick={onPin}
-            aria-label={isPinned ? "Открепить" : "Закрепить"}
+            aria-label={isPinned ? t("actions.unpin") : t("actions.pin")}
             className="rounded-full p-1 text-[var(--settings-text-muted)] hover:text-[#00b533]"
           >
             {isPinned ? (
@@ -385,7 +386,7 @@ function MessageBubble({
                 setDraft(msg.text);
                 setEditing(true);
               }}
-              aria-label="Редактировать"
+              aria-label={t("actions.edit")}
               className="rounded-full p-1 text-[var(--settings-text-muted)] hover:text-[#00b533]"
             >
               <Pencil className="size-3.5" />
@@ -465,7 +466,7 @@ function MessageBubble({
               <button
                 type="button"
                 onClick={saveEdit}
-                aria-label="Saqlash"
+                aria-label={t("save")}
                 className="rounded-full bg-white/20 p-1.5 text-white hover:bg-white/30"
               >
                 <Check className="size-3.5" />
@@ -473,7 +474,7 @@ function MessageBubble({
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                aria-label="Bekor qilish"
+                aria-label={t("cancel")}
                 className="rounded-full bg-white/10 p-1.5 text-white hover:bg-white/20"
               >
                 <X className="size-3.5" />
@@ -487,7 +488,7 @@ function MessageBubble({
                   <span
                     className={`ml-1 text-[10px] ${isMe ? "text-white/70" : "text-[var(--settings-text-muted)]"}`}
                   >
-                    (tahrirlangan)
+                    {t("edited")}
                   </span>
                 )}
               </p>
@@ -508,6 +509,7 @@ function MessageBubble({
 }
 
 export default function ChatPage() {
+  const { t, ready } = useLazyTranslation("studentChat");
   const reduce = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(true);
   const [activeChatId, setActiveChatId] = useState<number | null>(null);
@@ -561,7 +563,7 @@ export default function ChatPage() {
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setFileError("Fayl hajmi 5 MB dan oshmasligi kerak");
+      setFileError(t("fileTooLarge"));
       setAttachedFile(null);
       e.target.value = "";
       return;
@@ -573,7 +575,7 @@ export default function ChatPage() {
       ) ||
       /\.(docx?|txt|zip)$/i.test(file.name);
     if (!okType) {
-      setFileError("Bu fayl turi qo'llab-quvvatlanmaydi");
+      setFileError(t("fileTypeUnsupported"));
       setAttachedFile(null);
       e.target.value = "";
       return;
@@ -618,7 +620,7 @@ export default function ChatPage() {
               subtitle: attachedFile
                 ? `📎 ${attachedFile.name}`
                 : newMessage.trim() || c.subtitle,
-              time: "Hozir",
+              time: t("justNow"),
             }
           : c,
       ),
@@ -663,6 +665,14 @@ export default function ChatPage() {
     (m) => m.id === activeChat.pinnedMessageId,
   );
 
+  if (!ready) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-[var(--settings-bg)]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[#00b533]" />
+      </div>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-[calc(100vh-4rem)] w-full bg-[var(--settings-bg)] p-2 text-[var(--settings-text)] transition-colors duration-300 supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:p-4 md:p-6">
@@ -678,11 +688,11 @@ export default function ChatPage() {
             <div className="px-3 pb-3 pt-4 sm:px-4 sm:pt-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h1 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-                  Xabarlar
+                  {t("title")}
                 </h1>
                 {totalUnread > 0 && (
                   <span className="rounded-full bg-[#00b533]/10 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#00b533] ring-1 ring-inset ring-[#00b533]/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-                    <NumberFlow value={totalUnread} /> yangi
+                    <NumberFlow value={totalUnread} /> {t("newBadge")}
                   </span>
                 )}
               </div>
@@ -692,15 +702,15 @@ export default function ChatPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Qidirish..."
-                  aria-label="Suhbatlarni qidirish"
+                  placeholder={t("searchPlaceholder")}
+                  aria-label={t("searchAria")}
                   className="w-full rounded-[14px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)] bg-[var(--settings-bg)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    aria-label="Tozalash"
+                    aria-label={t("clearSearch")}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                   >
                     <X className="size-4" />
@@ -714,7 +724,7 @@ export default function ChatPage() {
                 <ChatListSkeleton />
               ) : filteredChats.length === 0 ? (
                 <div className="px-4 py-12 text-center text-sm text-[var(--settings-text-muted)]">
-                  Hech narsa topilmadi
+                  {t("emptySearch")}
                 </div>
               ) : (
                 <ul className="space-y-1">
@@ -757,12 +767,9 @@ export default function ChatPage() {
                   </motion.div>
                 </motion.div>
                 <h2 className="mb-1 text-lg font-bold tracking-[-0.01em] text-[var(--settings-text)]">
-                  Xabarlarni tanlang
+                  {t("emptyStateTitle")}
                 </h2>
-                <p className="max-w-sm text-sm">
-                  Suhbatni boshlash uchun chap tomondagi ro'yxatdan birini
-                  tanlang.
-                </p>
+                <p className="max-w-sm text-sm">{t("emptyStateDesc")}</p>
               </div>
             ) : (
               <AnimatePresence mode="wait" initial={false}>
@@ -781,7 +788,7 @@ export default function ChatPage() {
                         whileTap={{ scale: 0.9 }}
                         transition={SPRING}
                         onClick={() => setActiveChatId(null)}
-                        aria-label="Ro'yxatga qaytish"
+                        aria-label={t("backToList")}
                         className="rounded-[12px] p-2 hover:bg-[var(--settings-bg)] md:hidden"
                       >
                         <ArrowLeft className="size-5" />
@@ -797,20 +804,19 @@ export default function ChatPage() {
                         </h3>
                         <p className="flex items-center gap-1.5 text-xs text-[#00b533]">
                           <span className="size-1.5 animate-pulse rounded-full bg-[#00b533] shadow-[0_0_6px_#00b533] motion-reduce:animate-none" />
-                          Online
+                          {t("online")}
                         </p>
                       </div>
                     </div>
                     <button
                       type="button"
-                      aria-label="Ko'proq"
+                      aria-label={t("more")}
                       className="rounded-[12px] p-2 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
                     >
                       <MoreVertical className="size-5" />
                     </button>
                   </header>
 
-                  {/* pinned banner */}
                   <AnimatePresence>
                     {pinnedMsg && (
                       <motion.div
@@ -823,12 +829,12 @@ export default function ChatPage() {
                           <Pin className="size-4 shrink-0 text-[#00b533]" />
                           <div className="min-w-0 flex-1">
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#00b533]">
-                              Pin
+                              {t("pin")}
                             </p>
                             <p className="truncate text-xs text-[var(--settings-text-muted)]">
                               {pinnedMsg.text ||
                                 pinnedMsg.attachment?.name ||
-                                "Attachment"}
+                                t("attachment")}
                             </p>
                           </div>
                           <button
@@ -837,7 +843,7 @@ export default function ChatPage() {
                               activeChat &&
                               togglePin(activeChat.id, pinnedMsg.id)
                             }
-                            aria-label="Открепить"
+                            aria-label={t("unpin")}
                             className="rounded-[8px] p-1 text-[var(--settings-text-muted)] hover:text-[#00b533]"
                           >
                             <PinOff className="size-4" />
@@ -850,7 +856,7 @@ export default function ChatPage() {
                   <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
                     {activeChat.messages.length === 0 ? (
                       <div className="flex h-full items-center justify-center text-center text-sm text-[var(--settings-text-muted)]">
-                        Hozircha xabar yo'q. Birinchi bo'lib yozing.
+                        {t("noMessages")}
                       </div>
                     ) : (
                       <div className="flex flex-col gap-3">
@@ -897,7 +903,7 @@ export default function ChatPage() {
                         <button
                           type="button"
                           onClick={clearAttachment}
-                          aria-label="Faylni olib tashlash"
+                          aria-label={t("removeFile")}
                           className="rounded-[8px] p-1 text-[var(--settings-text-muted)] hover:bg-[var(--settings-card)] hover:text-red-500"
                         >
                           <X className="size-3.5" />
@@ -922,17 +928,17 @@ export default function ChatPage() {
                         accept={ACCEPT_FILES}
                         onChange={handleFileChange}
                         className="sr-only"
-                        aria-label="Fayl biriktirish"
+                        aria-label={t("attachFile")}
                       />
 
                       <input
                         ref={inputRef}
                         type="text"
                         autoComplete="off"
-                        placeholder="Xabar yozing..."
+                        placeholder={t("messagePlaceholder")}
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
-                        aria-label="Xabar matni"
+                        aria-label={t("messageAria")}
                         className="relative z-20 min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none placeholder:text-[var(--settings-text-muted)] sm:text-sm"
                       />
 
@@ -941,7 +947,7 @@ export default function ChatPage() {
                         onClick={() => fileInputRef.current?.click()}
                         whileTap={{ scale: 0.88 }}
                         transition={SPRING}
-                        aria-label="Fayl yoki rasm biriktirish"
+                        aria-label={t("attachFile")}
                         className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] text-[var(--settings-text-muted)] transition-colors hover:bg-[var(--settings-bg)] hover:text-[#00b533] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
                       >
                         <Paperclip className="size-4" />
@@ -953,7 +959,7 @@ export default function ChatPage() {
                         animate={{ scale: canSend ? 1 : 0.9 }}
                         whileTap={canSend ? { scale: 0.88 } : undefined}
                         transition={SPRING}
-                        aria-label="Yuborish"
+                        aria-label={t("send")}
                         className="relative z-20 inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)] transition-colors hover:bg-[#00992b] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Send className="size-4" />

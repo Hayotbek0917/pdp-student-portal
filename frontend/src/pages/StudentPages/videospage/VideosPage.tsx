@@ -5,6 +5,7 @@ import { Play, Search, X } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 // ─── Namuna videolar ───
 interface Video {
@@ -131,7 +132,8 @@ function Hero({ video, onOpen }: { video: Video; onOpen: () => void }) {
 
 // ─── Galereya kartasi ───
 function GalleryCard({ video, index }: { video: Video; index: number }) {
-  const { t } = useTranslation("studentVideos");
+  const { t, ready } = useLazyTranslation("studentVideos");
+  if (!ready) return <VideoSkeleton />;
   const youtubeUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
 
   return (
@@ -190,7 +192,8 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
 }
 
 export default function VideosPage() {
-  const { t } = useTranslation("studentVideos");
+  const { t, ready } = useLazyTranslation("studentVideos");
+  if (!ready) return <VideoSkeleton />;
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 

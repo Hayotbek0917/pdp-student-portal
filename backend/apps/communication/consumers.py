@@ -1,12 +1,16 @@
 """Django Channels WebSocket consumers for real-time Chat and Notifications."""
 
 import json
+import uuid
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 from apps.communication.models import ChatParticipant, Notification
 from apps.communication.services import mark_room_read, send_chat_message
+from apps.core.exceptions import DomainError
+
+MAX_CHAT_MESSAGE_LENGTH = 4000
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
@@ -19,6 +23,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         if not user or not user.is_authenticated:
             await self.close(code=4001)
+            return
+
+        try:
+            uuid.UUID(str(self.room_id))
+        except (ValueError, TypeError):
+            await self.close(code=4000)
             return
 
         is_member = await self._is_room_member(user.id, self.room_id)
@@ -48,12 +58,27 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if event_type == "message.send":
             text = (data.get("text") or "").strip()
             if not text:
+                await self.send(
+                    text_data=json.dumps({"type": "error", "code": "empty_message", "message": "Xabar matni bo'sh bo'lishi mumkin emas."})
+                )
                 return
-            await database_sync_to_async(send_chat_message)(
-                user=user,
-                room_id=self.room_id,
-                text=text,
-            )
+            if len(text) > MAX_CHAT_MESSAGE_LENGTH:
+                await self.send(
+                    text_data=json.dumps(
+                        {"type": "error", "code": "message_too_long", "message": "Xabar matni 4000 belgidan oshmasligi kerak."}
+                    )
+                )
+                return
+            try:
+                await database_sync_to_async(send_chat_message)(
+                    user=user,
+                    room_id=self.room_id,
+                    text=text,
+                )
+            except DomainError as exc:
+                await self.send(
+                    text_data=json.dumps({"type": "error", "code": exc.code, "message": exc.message})
+                )
         elif event_type == "typing":
             await self.channel_layer.group_send(
                 self.room_group_name,
@@ -65,7 +90,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         elif event_type == "message.read":
-            await database_sync_to_async(mark_room_read)(user=user, room_id=self.room_id)
+            try:
+                await database_sync_to_async(mark_room_read)(user=user, room_id=self.room_id)
+            except DomainError as exc:
+                await self.send(
+                    text_data=json.dumps({"type": "error", "code": exc.code, "message": exc.message})
+                )
+        else:
+            await self.send(
+                text_data=json.dumps({"type": "error", "code": "unknown_event", "message": "Noto'g'ri hodisa turi."})
+            )
 
     async def chat_message(self, event):
         msg = dict(event["message"])
@@ -168,5 +202,9 @@ class NotificationConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def _mark_one_read(self, user_id, notif_id: str) -> int:
-        Notification.objects.filter(id=notif_id, recipient_id=user_id).update(is_read=True)
+        try:
+            parsed_id = uuid.UUID(str(notif_id))
+        except (ValueError, TypeError):
+            return Notification.objects.filter(recipient_id=user_id, is_read=False).count()
+        Notification.objects.filter(id=parsed_id, recipient_id=user_id).update(is_read=True)
         return Notification.objects.filter(recipient_id=user_id, is_read=False).count()

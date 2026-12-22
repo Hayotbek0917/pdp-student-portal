@@ -63,7 +63,7 @@ export const Sidebar = memo(function Sidebar({
     show: { opacity: 1, x: 0, transition: { duration: 0.5, ease: EASE } },
   };
 
-  const { t, ready } = useLazyTranslation("sidebar");
+  const { t, ready } = useLazyTranslation(ns);
 
   if (!ready) {
     return (

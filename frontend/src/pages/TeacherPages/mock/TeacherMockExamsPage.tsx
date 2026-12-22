@@ -24,7 +24,6 @@ const moduleEntries = Object.entries(mock.modules) as [
 
 const ModuleCard = memo(function ModuleCard({
   index,
-  moduleKey,
   subtitle,
   active,
   onSelect,

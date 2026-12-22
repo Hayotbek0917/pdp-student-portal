@@ -1,5 +1,6 @@
 import {
   memo,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -30,7 +31,7 @@ const itemVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
 };
 
-const MAX_FILE_SIZE = 50000; // 1 KB
+const MAX_FILE_SIZE = 50 * 1024; // 50 KB
 
 type Attachment = {
   name: string;
@@ -438,6 +439,14 @@ const TeacherNotification = () => {
   const [pendingFile, setPendingFile] = useState<Attachment | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const createdUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    const urls = createdUrlsRef.current;
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeId) ?? chats[0];
 
@@ -454,13 +463,14 @@ const TeacherNotification = () => {
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE) {
-      setFileError("Fayl hajmi 1 KB dan oshmasligi kerak!");
+      setFileError("Fayl hajmi 50 KB dan oshmasligi kerak!");
       e.target.value = "";
       return;
     }
 
     setFileError(null);
     const url = URL.createObjectURL(file);
+    createdUrlsRef.current.push(url);
     setPendingFile({
       name: file.name,
       size: file.size,

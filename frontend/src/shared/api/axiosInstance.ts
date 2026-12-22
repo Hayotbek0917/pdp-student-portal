@@ -1,4 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { useAuthStore } from "../store/auth/useAuthStore";
 
 const ACCESS_KEY = "pdp_access_token";
 const REFRESH_KEY = "pdp_refresh_token";
@@ -50,6 +51,7 @@ api.interceptors.response.use(
       const refresh = tokenStorage.getRefresh();
       if (!refresh) {
         tokenStorage.clear();
+        useAuthStore.getState().clearAuth();
         window.location.href = "/auth";
         return Promise.reject(error);
       }
@@ -70,9 +72,11 @@ api.interceptors.response.use(
         const newAccess = await refreshPromise;
         original.headers.Authorization = `Bearer ${newAccess}`;
         return api(original);
-      } catch {
+      } catch (refreshError) {
         tokenStorage.clear();
+        useAuthStore.getState().clearAuth();
         window.location.href = "/auth";
+        return Promise.reject(refreshError);
       }
     }
 

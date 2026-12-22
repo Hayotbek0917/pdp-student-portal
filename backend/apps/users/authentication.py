@@ -1,5 +1,7 @@
 """Session-aware JWT authentication so revoked sessions immediately invalidate access tokens."""
 
+import uuid
+
 from django.utils import timezone
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -15,8 +17,16 @@ class SessionTrackedJWTAuthentication(JWTAuthentication):
         user = super().get_user(validated_token)
         session_id = validated_token.get("session_id")
         if session_id:
+            try:
+                parsed_session_id = uuid.UUID(str(session_id))
+            except (ValueError, TypeError) as exc:
+                raise AuthenticationFailed(
+                    "Sessiya identifikatori noto'g'ri.",
+                    code="invalid_session",
+                ) from exc
+
             session = UserSession.objects.filter(
-                id=session_id,
+                id=parsed_session_id,
                 user_id=user.id,
                 is_active=True,
             ).first()

@@ -59,7 +59,7 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
                 "subject": hw.subject,
                 "title": hw.title,
                 "progress": sub.progress if sub else 0,
-                "deadlineText": hw.deadline.strftime("%d.%m.%Y · %H:%M"),
+                "deadlineText": timezone.localtime(hw.deadline).strftime("%d.%m.%Y · %H:%M"),
             }
     if not active_hw:
         active_hw = {
@@ -82,7 +82,7 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         "title": group.next_lesson_title if group else "Navbatdagi dars",
         "teacherName": teacher_name,
         "dateText": (
-            group.next_lesson_at.strftime("%d.%m.%Y · %H:%M")
+            timezone.localtime(group.next_lesson_at).strftime("%d.%m.%Y · %H:%M")
             if group and group.next_lesson_at
             else (group.schedule_text if group else "—")
         ),
@@ -94,7 +94,7 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         .filter(group=group)
         .order_by("-points")[:3]
         if group
-        else StudentProfile.objects.select_related("user").order_by("-points")[:3]
+        else StudentProfile.objects.none()
     )
     group_leaders = [
         {
@@ -106,7 +106,8 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
     ]
 
     # Coin progress (weekly)
-    week_start = timezone.now() - timedelta(days=7)
+    now_local = timezone.localtime(timezone.now())
+    week_start = now_local - timedelta(days=7)
     weekly_earned = (
         CoinTransaction.objects.filter(student=user, amount__gt=0, created_at__gte=week_start)
         .aggregate(total=Sum("amount"))["total"]

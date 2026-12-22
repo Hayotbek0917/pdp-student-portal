@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import logo from "../../../shared/assets/logos/logo.png";
 
@@ -21,13 +20,9 @@ const TAGS = [
 ];
 
 export function AuthLeftBanner() {
-  const { t, i18n } = useTranslation();
-
   const rootRef = useRef<HTMLDivElement>(null);
-  const [time, setTime] = useState("");
 
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const swapRef = useRef<HTMLDivElement>(null);
   const spotRef = useRef<HTMLDivElement>(null);
   const hoverRef = useRef(false);
 
@@ -37,21 +32,6 @@ export function AuthLeftBanner() {
   const animFrameRef = useRef<number>(0);
   const mousePos = useRef({ x: 0, y: 0 });
   const rotation = useRef({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const update = () => {
-      const now = new Date();
-      const timeStr = new Intl.DateTimeFormat(i18n.language, {
-        timeZone: "Asia/Tashkent",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(now);
-      setTime(timeStr);
-    };
-    update();
-    const int = setInterval(update, 60000);
-    return () => clearInterval(int);
-  }, [i18n.language]);
 
   // 3D Сфера
   useEffect(() => {
@@ -76,11 +56,12 @@ export function AuthLeftBanner() {
       mousePos.current.y =
         (e.clientY - rect.top - rect.height / 2) / (rect.height / 2);
     };
+    const onMouseLeave = () => {
+      mousePos.current = { x: 0, y: 0 };
+    };
 
     container.addEventListener("mousemove", onMouseMove);
-    container.addEventListener("mouseleave", () => {
-      mousePos.current = { x: 0, y: 0 };
-    });
+    container.addEventListener("mouseleave", onMouseLeave);
 
     let timeAcc = 0;
     const render = () => {
@@ -116,6 +97,7 @@ export function AuthLeftBanner() {
     return () => {
       cancelAnimationFrame(animFrameRef.current);
       container.removeEventListener("mousemove", onMouseMove);
+      container.removeEventListener("mouseleave", onMouseLeave);
     };
   }, []);
 

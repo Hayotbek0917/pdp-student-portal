@@ -4,7 +4,6 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Play, Search, X } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 // ─── Namuna videolar ───
@@ -193,7 +192,6 @@ function GalleryCard({ video, index }: { video: Video; index: number }) {
 
 export default function VideosPage() {
   const { t, ready } = useLazyTranslation("studentVideos");
-  if (!ready) return <VideoSkeleton />;
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -201,6 +199,8 @@ export default function VideosPage() {
     const timer = setTimeout(() => setIsLoading(false), 800);
     return () => clearTimeout(timer);
   }, []);
+
+  if (!ready) return <VideoSkeleton />;
 
   const filteredVideos = YOUTUBE_VIDEOS.filter(
     (video) =>

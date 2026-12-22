@@ -5,12 +5,14 @@ from datetime import date
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.academics import selectors, services
+from apps.academics.models import AttendanceRecord
 from apps.academics.serializers import (
     BookingAvailabilityResponseSerializer,
     CreateBookingSerializer,
@@ -21,10 +23,11 @@ from apps.academics.serializers import (
     TasksOverviewSerializer,
     UpdateLessonProgressSerializer,
 )
+from apps.core.permissions import IsStudent
 
 
 class LessonsOverviewView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Academics & Lessons"],
@@ -38,7 +41,7 @@ class LessonsOverviewView(APIView):
 
 
 class LessonProgressUpdateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Academics & Lessons"],
@@ -60,7 +63,7 @@ class LessonProgressUpdateView(APIView):
 
 
 class TasksOverviewView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Homework & Tasks"],
@@ -69,18 +72,18 @@ class TasksOverviewView(APIView):
         responses={200: TasksOverviewSerializer},
     )
     def get(self, request):
-        data = selectors.get_student_tasks_overview(request.user)
+        data = selectors.get_student_tasks_overview(request.user, request=request)
         return Response(TasksOverviewSerializer(data).data)
 
 
 class HomeworkSubmitView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     @extend_schema(
         tags=["Homework & Tasks"],
-        summary="Submit or Toggle Homework Status",
-        description="Uploads a homework file, attaches a repository/solution URL, or toggles completion state.",
+        summary="Submit Homework Solution",
+        description="Uploads a homework file, attaches a repository/solution URL, or submits a comment for review.",
         request=SubmitHomeworkSerializer,
         responses={200: dict},
     )
@@ -93,20 +96,19 @@ class HomeworkSubmitView(APIView):
             file=serializer.validated_data.get("file"),
             submission_url=serializer.validated_data.get("submission_url", ""),
             comment=serializer.validated_data.get("comment", ""),
-            mark_checked=serializer.validated_data.get("mark_checked"),
         )
         return Response(
             {
                 "homework_id": homework_id,
                 "status": sub.status,
                 "progress": sub.progress,
-                "file": sub.file.url if sub.file else None,
+                "file": request.build_absolute_uri(sub.file.url) if sub.file else None,
             }
         )
 
 
 class GradesOverviewView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Grades & Attendance"],
@@ -125,20 +127,42 @@ class GradesOverviewView(APIView):
         responses={200: GradesOverviewSerializer},
     )
     def get(self, request):
-        month = request.GET.get("month")
-        year = request.GET.get("year")
+        raw_month = request.GET.get("month")
+        raw_year = request.GET.get("year")
         att_filter = request.GET.get("attendance_status")
+
+        month = None
+        if raw_month:
+            try:
+                month = int(raw_month)
+            except ValueError as exc:
+                raise ValidationError({"month": "Oy raqami butun son bo'lishi kerak."}) from exc
+            if not 1 <= month <= 12:
+                raise ValidationError({"month": "Oy 1 dan 12 gacha bo'lishi kerak."})
+
+        year = None
+        if raw_year:
+            try:
+                year = int(raw_year)
+            except ValueError as exc:
+                raise ValidationError({"year": "Yil butun son bo'lishi kerak."}) from exc
+            if not 2000 <= year <= 2100:
+                raise ValidationError({"year": "Yil 2000 dan 2100 gacha bo'lishi kerak."})
+
+        if att_filter and att_filter not in AttendanceRecord.Status.values:
+            raise ValidationError({"attendance_status": "Noto'g'ri davomat holati."})
+
         data = selectors.get_grades_and_attendance_overview(
             request.user,
-            month=int(month) if month and month.isdigit() else None,
-            year=int(year) if year and year.isdigit() else None,
+            month=month,
+            year=year,
             attendance_filter=att_filter,
         )
         return Response(GradesOverviewSerializer(data).data)
 
 
 class BookingAvailabilityView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Lesson Booking"],
@@ -151,13 +175,19 @@ class BookingAvailabilityView(APIView):
     )
     def get(self, request):
         raw_date = request.GET.get("date")
-        target_date = date.fromisoformat(raw_date) if raw_date else timezone.localdate()
+        if raw_date:
+            try:
+                target_date = date.fromisoformat(raw_date)
+            except ValueError as exc:
+                raise ValidationError({"date": "Noto'g'ri sana formati. YYYY-MM-DD dan foydalaning."}) from exc
+        else:
+            target_date = timezone.localdate()
         data = selectors.get_booking_availability(request.user, target_date=target_date)
         return Response(BookingAvailabilityResponseSerializer(data).data)
 
 
 class ExtraLessonBookingView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Lesson Booking"],
@@ -170,6 +200,8 @@ class ExtraLessonBookingView(APIView):
     )
     def get(self, request):
         tab = request.GET.get("tab", "upcoming")
+        if tab not in {"upcoming", "history"}:
+            raise ValidationError({"tab": "tab faqat upcoming yoki history bo'lishi kerak."})
         bookings = selectors.get_extra_lessons(request.user, tab=tab)
         return Response(ExtraLessonBookingSerializer(bookings, many=True).data)
 
@@ -194,7 +226,7 @@ class ExtraLessonBookingView(APIView):
 
 
 class CancelBookingView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
     serializer_class = ExtraLessonBookingSerializer
 
     @extend_schema(

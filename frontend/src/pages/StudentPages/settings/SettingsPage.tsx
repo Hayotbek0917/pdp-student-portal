@@ -6,6 +6,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
+import { isAxiosError } from "axios";
 import {
   motion,
   AnimatePresence,
@@ -378,10 +379,11 @@ function SecurityTab() {
       setCurrentPassword("");
       setPassword("");
       setConfirmPassword("");
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.error?.message || t("security.errors.failed");
-      setErrorMsg(msg);
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setErrorMsg(msg || t("security.errors.failed"));
     } finally {
       setSubmitting(false);
     }

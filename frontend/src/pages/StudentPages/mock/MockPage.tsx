@@ -272,18 +272,20 @@ function ExamRow({
 }) {
   const { t } = useTranslation("studentMock");
 
-  const marks = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i) => ({
-        id: i,
-        left: `${Math.round(Math.random() * 96)}%`,
-        top: `${Math.round(Math.random() * 86)}%`,
-        size: [14, 18, 22, 26, 32, 40][Math.floor(Math.random() * 6)],
-        opacity: [0.06, 0.1, 0.14, 0.18, 0.24][Math.floor(Math.random() * 5)],
-        rotate: Math.round(Math.random() * 40 - 20),
-      })),
-    [index],
-  );
+  const marks = useMemo(() => {
+    const pseudo = (seed: number) => {
+      const x = Math.sin((index + 1) * 9301 + seed * 49297) * 233280;
+      return x - Math.floor(x);
+    };
+    return Array.from({ length: 12 }, (_, i) => ({
+      id: i,
+      left: `${Math.round(pseudo(i * 5 + 1) * 96)}%`,
+      top: `${Math.round(pseudo(i * 5 + 2) * 86)}%`,
+      size: [14, 18, 22, 26, 32, 40][Math.floor(pseudo(i * 5 + 3) * 6)],
+      opacity: [0.06, 0.1, 0.14, 0.18, 0.24][Math.floor(pseudo(i * 5 + 4) * 5)],
+      rotate: Math.round(pseudo(i * 5 + 5) * 40 - 20),
+    }));
+  }, [index]);
 
   return (
     <motion.div

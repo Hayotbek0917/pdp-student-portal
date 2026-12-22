@@ -195,7 +195,12 @@ function BookCard({
       onClick={onClick}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onClick()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       className={`group relative flex flex-col overflow-hidden rounded-[24px]
                  bg-white dark:bg-[#1A2235] p-4
                  border border-gray-100 dark:border-white/5

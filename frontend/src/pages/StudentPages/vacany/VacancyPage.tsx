@@ -288,8 +288,15 @@ export default function VacancyPage() {
   const [hasMore, setHasMore] = useState(true);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const isFetchingRef = useRef(false);
+  const fetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const totalPages = Math.ceil(MOCK_VACANCIES.length / PAGE_SIZE);
+
+  useEffect(() => {
+    return () => {
+      if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+    };
+  }, []);
 
   const fetchPage = useCallback(
     (pageToLoad: number) => {
@@ -298,7 +305,8 @@ export default function VacancyPage() {
       setLoading(true);
       setError(null);
 
-      const timer = setTimeout(() => {
+      if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+      fetchTimerRef.current = setTimeout(() => {
         try {
           const start = (pageToLoad - 1) * PAGE_SIZE;
           const end = start + PAGE_SIZE;
@@ -319,8 +327,6 @@ export default function VacancyPage() {
           isFetchingRef.current = false;
         }
       }, 600);
-
-      return () => clearTimeout(timer);
     },
     [totalPages, t],
   );

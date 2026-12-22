@@ -20,7 +20,9 @@ def _env_list(key: str, default: str = "") -> list[str]:
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-dev-secret-key")
 DEBUG = _env_bool("DJANGO_DEBUG", False)
+ENABLE_SWAGGER = _env_bool("ENABLE_SWAGGER", DEBUG)
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+TRUSTED_PROXY_COUNT = max(0, int(os.getenv("TRUSTED_PROXY_COUNT", "0")))
 
 # ---------------------------------------------------------------------------
 # Applications

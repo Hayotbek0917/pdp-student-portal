@@ -111,7 +111,6 @@ const lessons: LessonItem[] = [
 
 const LessonRow = memo(function LessonRow({
   lesson,
-  reduce,
 }: {
   lesson: LessonItem;
   reduce: boolean;

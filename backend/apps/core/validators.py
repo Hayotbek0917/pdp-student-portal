@@ -10,7 +10,7 @@ MAX_HOMEWORK_FILE_BYTES = 20 * 1024 * 1024
 
 def normalize_uz_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw or "")
-    if digits.startswith("998") and len(digits) >= 12:
+    if digits.startswith("998") and len(digits) == 12:
         nine = digits[3:12]
     elif len(digits) == 9:
         nine = digits

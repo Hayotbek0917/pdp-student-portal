@@ -18,7 +18,9 @@ const getInitialTheme = (): Theme => {
   try {
     const stored = localStorage.getItem("pdp-theme");
     if (stored === "light" || stored === "dark") return stored;
-  } catch {}
+  } catch {
+    return "light";
+  }
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
@@ -47,7 +49,9 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       document.documentElement.classList.toggle("dark", theme === "dark");
       try {
         localStorage.setItem("pdp-theme", theme);
-      } catch {}
+      } catch {
+        // ignore storage quota errors
+      }
     }
   },
 

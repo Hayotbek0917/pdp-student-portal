@@ -14,7 +14,6 @@ import {
   Wallet,
   ArrowRight,
   UserPlus,
-  EggFriedIcon,
   UserCircle,
 } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
@@ -200,7 +199,6 @@ export default function InviteFriendPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("+998 ");
-  const [direction, setDirection] = useState("");
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -208,7 +206,6 @@ export default function InviteFriendPage() {
     setFirstName("");
     setLastName("");
     setPhone("+998 ");
-    setDirection("");
     celebrate();
   };
 

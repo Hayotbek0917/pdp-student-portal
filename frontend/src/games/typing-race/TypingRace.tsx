@@ -26,12 +26,13 @@ import {
   Star,
   Trophy,
 } from "lucide-react";
-import Scene, {
+import Scene from "./Scene";
+import {
   progressOf,
   rankScore,
   type RaceState,
   type RacerMeta,
-} from "./Scene";
+} from "./raceHelpers";
 import { randomText } from "./Typing-words";
 
 type Status = "idle" | "running" | "done";
@@ -138,6 +139,11 @@ function CountUp({ value, suffix }: { value: number; suffix?: string }) {
   );
 }
 
+function getInitialLevel(): Level {
+  const saved = store.get("tr-level") as Level | null;
+  return saved && saved in LEVELS ? saved : "normal";
+}
+
 export default function TypingRace() {
   const [text, setText] = useState(() => randomText());
   const words = useMemo(() => text.split(" "), [text]);
@@ -145,11 +151,18 @@ export default function TypingRace() {
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState("");
   const [keys, setKeys] = useState({ total: 0, wrong: 0 });
-  const [, setTick] = useState(0);
+  const [nowMs, setNowMs] = useState(0);
   const [isFs, setIsFs] = useState(false);
-  const [level, setLevel] = useState<Level>("normal");
-  const [best, setBest] = useState(0);
+  const [level, setLevel] = useState<Level>(getInitialLevel);
+  const [best, setBest] = useState(
+    () => Number(store.get(`tr-best-${getInitialLevel()}`)) || 0,
+  );
   const [isRecord, setIsRecord] = useState(false);
+  const [raceMeta, setRaceMeta] = useState<{
+    start: number;
+    end: number | null;
+    speeds: Record<string, number>;
+  }>({ start: 0, end: null, speeds: {} });
   const textRef = useRef(text);
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -176,11 +189,14 @@ export default function TypingRace() {
   const wrong = input.length > prefix;
   const playerProgress =
     status === "done" ? 1 : Math.min(1, (committed + prefix) / text.length);
-  race.current.player = playerProgress;
 
-  const now = performance.now();
-  const r = race.current;
-  const elapsed = r.start ? ((r.end ?? now) - r.start) / 1000 : 0;
+  useEffect(() => {
+    race.current.player = playerProgress;
+  }, [playerProgress]);
+
+  const elapsed = raceMeta.start
+    ? ((raceMeta.end ?? nowMs) - raceMeta.start) / 1000
+    : 0;
   const wpm =
     status === "idle"
       ? 0
@@ -191,10 +207,17 @@ export default function TypingRace() {
     ? Math.round(((keys.total - keys.wrong) / keys.total) * 100)
     : 100;
 
+  const raceSnapshot: RaceState = {
+    start: raceMeta.start,
+    end: raceMeta.end,
+    textLen: text.length,
+    speeds: raceMeta.speeds,
+    player: playerProgress,
+  };
   const ranked = RACERS.map((x) => ({
     ...x,
-    p: progressOf(r, x, now),
-    score: rankScore(r, x, now),
+    p: progressOf(raceSnapshot, x, nowMs),
+    score: rankScore(raceSnapshot, x, nowMs),
   })).sort((a, b) => b.score - a.score);
   const place = ranked.findIndex((x) => x.isPlayer) + 1;
 
@@ -209,6 +232,8 @@ export default function TypingRace() {
       speeds: {},
       player: 0,
     };
+    setRaceMeta({ start: 0, end: null, speeds: {} });
+    setNowMs(0);
     setText(t);
     setIsRecord(false);
     setStatus("idle");
@@ -234,23 +259,6 @@ export default function TypingRace() {
   }, [restart, status]);
 
   useEffect(() => {
-    const saved = store.get("tr-level") as Level | null;
-    if (saved && saved in LEVELS) setLevel(saved);
-  }, []);
-
-  useEffect(() => {
-    setBest(Number(store.get(`tr-best-${level}`)) || 0);
-  }, [level]);
-
-  useEffect(() => {
-    if (status !== "done" || wpm <= best) return;
-    store.set(`tr-best-${level}`, String(wpm));
-    setBest(wpm);
-    setIsRecord(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
-
-  useEffect(() => {
     if (status === "idle") inputRef.current?.focus();
   }, [status]);
 
@@ -262,7 +270,7 @@ export default function TypingRace() {
 
   useEffect(() => {
     if (status !== "running") return;
-    const id = setInterval(() => setTick((t) => t + 1), 100);
+    const id = setInterval(() => setNowMs(performance.now()), 100);
     return () => clearInterval(id);
   }, [status]);
 
@@ -283,13 +291,18 @@ export default function TypingRace() {
     if (status === "done") return;
     const v = e.target.value;
 
+    let startTime = raceMeta.start;
     if (status === "idle") {
       const t = performance.now();
-      race.current.start = t;
-      race.current.textLen = text.length;
-      race.current.speeds = Object.fromEntries(
+      startTime = t;
+      const speeds = Object.fromEntries(
         BOTS.map((b) => [b.id, b.wpm * LEVELS[level].k * (0.85 + Math.random() * 0.3)]),
       );
+      race.current.start = t;
+      race.current.textLen = text.length;
+      race.current.speeds = speeds;
+      setRaceMeta({ start: t, end: null, speeds });
+      setNowMs(t);
       setStatus("running");
     }
 
@@ -305,8 +318,20 @@ export default function TypingRace() {
     }
 
     if (idx === words.length - 1 && v === cur) {
-      race.current.end = performance.now();
+      const endTime = performance.now();
+      race.current.end = endTime;
       race.current.player = 1;
+      setRaceMeta((prev) => ({ ...prev, end: endTime }));
+      setNowMs(endTime);
+      const finalElapsed = startTime ? (endTime - startTime) / 1000 : 0;
+      const finalWpm = Math.round(
+        text.length / 5 / Math.max(finalElapsed / 60, 1 / 60),
+      );
+      if (finalWpm > best) {
+        store.set(`tr-best-${level}`, String(finalWpm));
+        setBest(finalWpm);
+        setIsRecord(true);
+      }
       setIdx(idx + 1);
       setInput("");
       setStatus("done");
@@ -509,6 +534,7 @@ export default function TypingRace() {
                   onClick={(e) => {
                     e.stopPropagation();
                     setLevel(k);
+                    setBest(Number(store.get(`tr-best-${k}`)) || 0);
                     store.set("tr-level", k);
                     inputRef.current?.focus();
                   }}

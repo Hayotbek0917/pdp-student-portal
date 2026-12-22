@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
-import i18n from "i18next";
 import { useAuthStore } from "../store/auth/useAuthStore";
 import { loadRoleNamespaces, normalizeLang } from "../config/i18n/i18n";
 
@@ -24,7 +23,6 @@ const CSS = `
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [fast, setFast] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const current = i18n.language?.split("-")[0] ?? "en";
@@ -36,6 +34,7 @@ export function LanguageSwitcher() {
     if (role === "student" || role === "teacher") {
       await loadRoleNamespaces(normalizeLang(next), role);
     }
+    setOpen(false);
   };
 
   useEffect(() => {
@@ -70,7 +69,7 @@ export function LanguageSwitcher() {
       >
         <svg
           className="pdp-globe size-6"
-          data-fast={fast}
+          data-fast={false}
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

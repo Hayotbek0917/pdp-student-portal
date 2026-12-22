@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from django.db.models import Avg, Count, Min, Q
+from django.db.models import Avg, Count, Min, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from apps.academics.models import (
@@ -79,7 +79,7 @@ def get_student_lessons_overview(user: User) -> dict:
     }
 
 
-def get_student_tasks_overview(user: User) -> dict:
+def get_student_tasks_overview(user: User, *, request=None) -> dict:
     profile = get_student_profile(user)
     homeworks_qs = (
         Homework.objects.filter(group=profile.group).order_by("-deadline")
@@ -94,6 +94,9 @@ def get_student_tasks_overview(user: User) -> dict:
     homeworks = []
     for hw in homeworks_qs:
         sub = submissions_map.get(hw.id)
+        file_url = None
+        if sub and sub.file:
+            file_url = request.build_absolute_uri(sub.file.url) if request else sub.file.url
         homeworks.append(
             {
                 "id": hw.id,
@@ -103,7 +106,7 @@ def get_student_tasks_overview(user: User) -> dict:
                 "deadline": hw.deadline,
                 "status": sub.status if sub else HomeworkSubmission.Status.PENDING,
                 "progress": sub.progress if sub else 0,
-                "file": sub.file.url if sub and sub.file else None,
+                "file": file_url,
                 "submission_url": sub.submission_url if sub else "",
                 "score": f"{sub.score}/{hw.max_score} ball" if sub and sub.score is not None else None,
             }
@@ -144,9 +147,15 @@ def get_grades_and_attendance_overview(
             "students": [],
         }
 
+    latest_status_subq = Subquery(
+        AttendanceRecord.objects.filter(group=group, student_id=OuterRef("user_id"))
+        .order_by("-date")
+        .values("status")[:1]
+    )
     group_profiles = (
         StudentProfile.objects.select_related("user")
         .filter(group=group)
+        .annotate(latest_status=latest_status_subq)
         .order_by("-points")
     )
 
@@ -163,11 +172,6 @@ def get_grades_and_attendance_overview(
         )
     }
 
-    latest_att = {}
-    for rec in AttendanceRecord.objects.filter(group=group).order_by("student_id", "-date"):
-        if rec.student_id not in latest_att:
-            latest_att[rec.student_id] = rec.status
-
     grades_qs = GradeRecord.objects.filter(
         group=group,
         recorded_date__year=target_year,
@@ -179,7 +183,7 @@ def get_grades_and_attendance_overview(
         for row in grades_qs.values("student_id").annotate(avg_score=Avg("score"))
     }
     student_medals = {}
-    for gr in grades_qs.exclude(medal="").order_by("-recorded_date"):
+    for gr in grades_qs.exclude(medal="").only("student_id", "medal").order_by("-recorded_date"):
         if gr.student_id not in student_medals:
             student_medals[gr.student_id] = gr.medal
 
@@ -191,13 +195,14 @@ def get_grades_and_attendance_overview(
         agg = att_stats.get(sp.user_id, {"total": 0, "present": 0})
         att_pct = round((agg["present"] / agg["total"]) * 100) if agg["total"] else 100
         att_percentages.append(att_pct)
-        today_status = latest_att.get(sp.user_id, AttendanceRecord.Status.PRESENT)
+        today_status = sp.latest_status or AttendanceRecord.Status.PRESENT
         attendance_today_list.append(today_status)
 
         if attendance_filter and today_status != attendance_filter:
             continue
 
-        avg_sc = round(student_grades.get(sp.user_id, {}).get("avg_score") or 85)
+        raw_avg = student_grades.get(sp.user_id, {}).get("avg_score")
+        avg_sc = round(raw_avg) if raw_avg is not None else 85
         badge = (
             "A'lo"
             if avg_sc >= 90
@@ -219,9 +224,9 @@ def get_grades_and_attendance_overview(
             }
         )
 
-    avg_grade_val = round(grade_agg["avg_score"] or 86)
+    avg_grade_val = round(grade_agg["avg_score"]) if grade_agg["avg_score"] is not None else 86
     avg_att_val = round(sum(att_percentages) / len(att_percentages)) if att_percentages else 92
-    lowest_val = int(grade_agg["min_score"] or 62)
+    lowest_val = int(grade_agg["min_score"]) if grade_agg["min_score"] is not None else 62
 
     return {
         "group_name": group.name,
@@ -248,7 +253,17 @@ def get_booking_availability(user: User, *, target_date: date) -> dict:
             .values_list("time_slot", flat=True)
         )
 
-    slots = [{"time": t, "is_busy": t in busy_slots} for t in SLOT_TIMES]
+    today = timezone.localdate()
+    now_hhmm = timezone.localtime().strftime("%H:%M")
+
+    def _is_slot_busy(slot_time: str) -> bool:
+        if target_date < today:
+            return True
+        if target_date == today and slot_time <= now_hhmm:
+            return True
+        return slot_time in busy_slots
+
+    slots = [{"time": t, "is_busy": _is_slot_busy(t)} for t in SLOT_TIMES]
     upcoming = list(
         ExtraLessonBooking.objects.active()
         .select_related("mentor")

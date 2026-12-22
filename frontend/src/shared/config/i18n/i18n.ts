@@ -36,13 +36,6 @@ const enNotfound = pick(enNotfoundMod);
 const ruNotfound = pick(ruNotfoundMod);
 const uzNotfound = pick(uzNotfoundMod);
 
-// ─── Маппинг язык → папка ───
-const LANG_TO_FOLDER: Record<string, string> = {
-  en: "eng",
-  ru: "ru",
-  uz: "uz",
-};
-
 export const normalizeLang = (lng: string) => lng.split("-")[0].toLowerCase();
 
 // ─── Авто-карта файлов ───
@@ -150,6 +143,14 @@ export function loadRoleNamespaces(lng: string, role: "student" | "teacher") {
   return Promise.all(nsList.map((ns) => loadNamespace(lng, ns)));
 }
 
+function readStoredLang(): string {
+  try {
+    return normalizeLang(localStorage.getItem("pdp_lang") || "en");
+  } catch {
+    return "en";
+  }
+}
+
 i18n.use(initReactI18next).init({
   resources: {
     en: {
@@ -174,7 +175,7 @@ i18n.use(initReactI18next).init({
       notfound: uzNotfound,
     },
   },
-  lng: normalizeLang(localStorage.getItem("pdp_lang") || "en"),
+  lng: readStoredLang(),
   fallbackLng: "en",
   defaultNS: "auth",
   ns: [
@@ -219,7 +220,7 @@ i18n.use(initReactI18next).init({
   react: { useSuspense: false },
 });
 
-let prevLang = normalizeLang(localStorage.getItem("pdp_lang") || "en");
+let prevLang = readStoredLang();
 
 i18n.on("languageChanged", async (lng) => {
   const lang = normalizeLang(lng);

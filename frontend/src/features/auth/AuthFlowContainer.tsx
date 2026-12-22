@@ -40,15 +40,6 @@ export function AuthFlowContainer() {
   const prevStepRef = useRef<AuthStep>("login");
   const directionRef = useRef<1 | -1>(1);
 
-  const openLegal = useCallback(
-    (tab: LegalTab) => {
-      setLegalTab(tab);
-      setLastLegalTab(tab);
-      setLegalOpen(true);
-    },
-    [setLastLegalTab],
-  );
-
   const closeLegal = useCallback(() => setLegalOpen(false), []);
 
   const handleAccept = useCallback(() => {

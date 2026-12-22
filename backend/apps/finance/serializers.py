@@ -1,5 +1,8 @@
 """Serializers for Payment Overview, Top-Up, and Invoices."""
 
+from decimal import Decimal
+
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.finance.models import PaymentTransaction
@@ -20,7 +23,7 @@ class PaymentHistoryItemSerializer(serializers.ModelSerializer):
 
     def get_date(self, obj: PaymentTransaction) -> str:
         dt = obj.paid_at or obj.created_at
-        return dt.strftime("%d-%B, %Y")
+        return timezone.localtime(dt).strftime("%d-%B, %Y")
 
     def get_amount(self, obj: PaymentTransaction) -> str:
         sign = "+" if obj.direction == PaymentTransaction.Direction.IN else "-"
@@ -37,5 +40,10 @@ class PaymentOverviewSerializer(serializers.Serializer):
 
 
 class TopUpRequestSerializer(serializers.Serializer):
-    amount_uzs = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=1000)
+    amount_uzs = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("1000"),
+        max_value=Decimal("100000000"),
+    )
     method = serializers.ChoiceField(choices=["click", "payme", "uzum"])

@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from apps.communication.services import push_user_notification
 from apps.core.exceptions import DomainError, InsufficientBalanceError, OutOfStockError
@@ -13,12 +14,28 @@ from apps.gamification.models import (
 )
 from apps.users.models import StudentProfile, User
 
+MINI_GAME_COOLDOWN_SECONDS = 30
+
 
 @transaction.atomic
 def play_mini_game(*, user: User, game_id: int) -> dict:
     game = MiniGame.objects.filter(id=game_id, is_active=True).first()
     if not game:
         raise DomainError("Mini-o'yin topilmadi.", code="game_not_found", status_code=404)
+
+    progress_obj, _ = MiniGameProgress.objects.select_for_update().get_or_create(
+        student=user,
+        game=game,
+    )
+    if (
+        progress_obj.plays_count > 0
+        and (timezone.now() - progress_obj.updated_at).total_seconds() < MINI_GAME_COOLDOWN_SECONDS
+    ):
+        raise DomainError(
+            "O'yinlar orasida kamida 30 soniya kuting.",
+            code="game_cooldown",
+            status_code=429,
+        )
 
     profile, _ = StudentProfile.objects.select_for_update().get_or_create(user=user)
     profile.coins = F("coins") + game.reward_coins
@@ -34,10 +51,6 @@ def play_mini_game(*, user: User, game_id: int) -> dict:
         reason=f"{game.title} o'yini mukofoti",
     )
 
-    progress_obj, _ = MiniGameProgress.objects.select_for_update().get_or_create(
-        student=user,
-        game=game,
-    )
     progress_obj.plays_count += 1
     progress_obj.progress = round(min(1.0, progress_obj.progress + 0.08), 2)
     progress_obj.save(update_fields=["plays_count", "progress", "updated_at"])
@@ -77,6 +90,17 @@ def place_shop_order(
     if product.stock < 1:
         raise OutOfStockError("Ushbu mahsulot hozirda omborda qolmagan.")
 
+    allowed_sizes = [str(s).strip() for s in (product.available_sizes or []) if str(s).strip()]
+    normalized_size = (size or "").strip()
+    if allowed_sizes:
+        if normalized_size not in allowed_sizes:
+            raise DomainError(
+                f"Noto'g'ri o'lcham tanlandi. Mavjud: {', '.join(allowed_sizes)}.",
+                code="invalid_size",
+            )
+    elif not normalized_size:
+        normalized_size = "Standard"
+
     profile, _ = StudentProfile.objects.select_for_update().get_or_create(user=user)
     if profile.coins < product.price_coins:
         raise InsufficientBalanceError(
@@ -103,7 +127,7 @@ def place_shop_order(
     order = ShopOrder.objects.create(
         student=user,
         product=product,
-        size=size or "M",
+        size=normalized_size,
         branch_name=branch_name.strip(),
         phone=normalized_phone,
         comment=comment.strip(),

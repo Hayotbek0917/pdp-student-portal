@@ -1,6 +1,5 @@
 import { memo, type MemoExoticComponent, type ReactElement } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { useTranslation } from "react-i18next";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { MiniGame } from "../../types/dashboard.types";
 import { Gamepad2, ArrowRight } from "lucide-react";
@@ -152,9 +151,7 @@ export interface MiniGamesListProps {
 
 function MiniGamesListBase({
   games,
-  maxHeight: _maxHeight,
 }: MiniGamesListProps) {
-  const { t: _t } = useTranslation("dashboard");
   const items = safeArray(games);
   const reduce = useReducedMotion() ?? false;
   if (!items.length) return null;

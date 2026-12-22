@@ -151,8 +151,8 @@ export default function NotificationsPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  const clearAll = () => {
-    setNotifications([]);
+  const markAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   };
 
   const markAsRead = (id: number) => {
@@ -203,7 +203,7 @@ export default function NotificationsPage() {
           </div>
 
           <motion.button
-            onClick={clearAll}
+            onClick={markAllRead}
             whileHover={reduce ? undefined : { scale: 1.04 }}
             whileTap={reduce ? undefined : { scale: 0.96 }}
             transition={SPRING}

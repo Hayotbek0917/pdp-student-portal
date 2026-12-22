@@ -1,5 +1,6 @@
 """API views for Authentication, Device Sessions, Student Profile, Settings, and Referrals."""
 
+from django.conf import settings
 from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -22,6 +23,7 @@ from apps.users.serializers import (
     PersonalSettingsSerializer,
     ReferralOverviewSerializer,
     ReferralSerializer,
+    RefreshTokenInputSerializer,
     ResetPasswordSerializer,
     StudentProfileSerializer,
     UserSessionSerializer,
@@ -32,9 +34,13 @@ from apps.users.serializers import (
 
 
 def _client_ip(request) -> str | None:
+    proxy_count = getattr(settings, "TRUSTED_PROXY_COUNT", 0)
     xff = request.META.get("HTTP_X_FORWARDED_FOR")
-    if xff:
-        return xff.split(",")[0].strip()
+    if proxy_count > 0 and xff:
+        parts = [part.strip() for part in xff.split(",") if part.strip()]
+        if parts:
+            idx = max(0, len(parts) - proxy_count)
+            return parts[idx]
     return request.META.get("REMOTE_ADDR")
 
 
@@ -98,9 +104,10 @@ class TokenRefreshView(APIView):
         responses={200: TokenRefreshSerializer},
     )
     def post(self, request):
-        serializer = TokenRefreshSerializer(data=request.data)
+        serializer = RefreshTokenInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.validated_data)
+        tokens = services.refresh_session_token(raw_refresh=serializer.validated_data["refresh"])
+        return Response(tokens)
 
 
 class LogoutView(APIView):
@@ -292,6 +299,7 @@ class ChangePasswordView(APIView):
             user=request.user,
             current_password=serializer.validated_data["current_password"],
             new_password=serializer.validated_data["new_password"],
+            current_session_id=_current_session_id(request),
         )
         return Response({"detail": "Parol muvaffaqiyatli yangilandi."})
 

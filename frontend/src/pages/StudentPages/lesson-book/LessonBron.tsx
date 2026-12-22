@@ -205,15 +205,14 @@ export default function LessonBron() {
                  rounded-[14px] p-1.5
                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]"
                 >
-                  <Link to="/lessonhistory">
-                    <button
-                      className="flex-1 sm:flex-none rounded-[10px] px-4 py-2 text-sm font-bold
+                  <Link
+                    to="/lessonhistory"
+                    className="flex-1 sm:flex-none rounded-[10px] px-4 py-2 text-sm font-bold
                      text-[var(--lesson-bron-text-muted)] transition-colors
                      hover:text-[var(--lesson-bron-text)]
-                     hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
-                    >
-                      {t("History")}
-                    </button>
+                     hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-center"
+                  >
+                    {t("History")}
                   </Link>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -69,7 +70,7 @@ class ChatMessageListCreateView(APIView):
                 "sender_id": str(request.user.id),
                 "sender_name": request.user.full_name,
                 "text": msg.text,
-                "time": msg.created_at.strftime("%H:%M"),
+                "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
                 "created_at": msg.created_at.isoformat(),
             },
             status=status.HTTP_201_CREATED,

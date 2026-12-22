@@ -7,51 +7,23 @@ import {
   useRef,
   type MutableRefObject,
 } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import {
+  TRACK,
+  progressOf,
+  type RacerMeta,
+  type RaceState,
+} from "./raceHelpers";
 
-export type RacerMeta = {
-  id: string;
-  name: string;
-  color: string;
-  isPlayer?: boolean;
-};
-
-/** Mutable race state: read inside useFrame, so React never re-renders the canvas. */
-export type RaceState = {
-  start: number;
-  end: number | null;
-  textLen: number;
-  speeds: Record<string, number>;
-  player: number;
-};
 type RaceRef = MutableRefObject<RaceState>;
 
-export const TRACK = 140;
 const LANE = 2.4;
 const LANES = 5;
 const ROAD_W = LANE * LANES + 1;
 const laneX = (i: number) => (i - (LANES - 1) / 2) * LANE;
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
-
-export function progressOf(race: RaceState, r: RacerMeta, now: number) {
-  if (r.isPlayer) return race.player;
-  const v = race.speeds[r.id];
-  if (!v || !race.start) return 0;
-  const sec = ((race.end ?? now) - race.start) / 1000;
-  return Math.min(1, (((v * 5) / 60) * sec) / race.textLen);
-}
-
-/** Higher = better. Finished racers are ordered by finish time. */
-export function rankScore(race: RaceState, r: RacerMeta, now: number) {
-  const p = progressOf(race, r, now);
-  if (p < 1) return p;
-  const fin = r.isPlayer
-    ? ((race.end ?? now) - race.start) / 1000
-    : race.textLen / ((race.speeds[r.id] * 5) / 60);
-  return 1 + 1 / (1 + fin);
-}
 
 /* ---------- shared geometry / materials (created once) ---------- */
 const G = {
@@ -183,94 +155,124 @@ function Inst({ items, basic }: { items: Item[]; basic?: boolean }) {
   );
 }
 
+function buildWorldData() {
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const pal = ["#2d1f6e", "#3b2a8f", "#241a5c", "#4c2f9e"];
+  const neon = ["#22e3ff", "#ff3d9a", "#ffc933"];
+  const lit = ["#ffd9a0", "#ff9ad5", "#8ff3ff"];
+  const bodies: Item[] = [];
+  const wins: Item[] = [];
+  const roofs: Item[] = [];
+  for (let z = 30; z > -TRACK - 90; z -= 7)
+    for (const side of [-1, 1]) {
+      const bw = 4 + rnd() * 4;
+      const h = 8 + rnd() * 30;
+      const x = side * (ROAD_W / 2 + 6 + rnd() * 10);
+      const zz = z + rnd() * 2;
+      bodies.push({
+        p: [x, h / 2, zz],
+        s: [bw, h, 5],
+        c: pal[Math.floor(rnd() * 4)],
+      });
+      roofs.push({
+        p: [x, h + 0.08, zz],
+        s: [bw + 0.2, 0.16, 5.2],
+        c: neon[Math.floor(rnd() * 3)],
+      });
+      const fx = x - side * (bw / 2 + 0.03);
+      const color = lit[Math.floor(rnd() * 3)];
+      for (let y = 2.5; y < h - 1; y += 3.2)
+        if (rnd() > 0.35)
+          wins.push({ p: [fx, y, zz], s: [0.06, 1, 3.6], c: color });
+    }
+
+  const dashes: Item[] = [];
+  for (let z = 20; z > -TRACK - 60; z -= 6)
+    for (let i = 0; i < LANES - 1; i++)
+      dashes.push({
+        p: [(i - (LANES - 2) / 2) * LANE, 0.012, z],
+        s: [0.14, 0.02, 2.5],
+        c: "#e8e6ff",
+      });
+
+  const poles: Item[] = [];
+  const lamps: Item[] = [];
+  for (let z = 10; z > -TRACK - 60; z -= 14)
+    for (const side of [-1, 1]) {
+      const x = side * (ROAD_W / 2 + 1.4);
+      poles.push({ p: [x, 3, z], s: [0.16, 6, 0.16], c: "#2a2750" });
+      poles.push({
+        p: [x - side * 0.6, 6, z],
+        s: [1.4, 0.12, 0.2],
+        c: "#2a2750",
+      });
+      lamps.push({
+        p: [x - side * 1.25, 5.92, z],
+        s: [0.6, 0.1, 0.5],
+        c: "#ffe2a8",
+      });
+    }
+
+  const len = TRACK + 200;
+  const edge: Item[] = [
+    {
+      p: [-(ROAD_W / 2 + 0.15), 0.09, -TRACK / 2],
+      s: [0.3, 0.18, len],
+      c: "#22e3ff",
+    },
+    {
+      p: [ROAD_W / 2 + 0.15, 0.09, -TRACK / 2],
+      s: [0.3, 0.18, len],
+      c: "#ff3d9a",
+    },
+    {
+      p: [-(ROAD_W / 2 + 0.6), 7, -TRACK - 1.5],
+      s: [0.5, 14, 0.5],
+      c: "#ff3d9a",
+    },
+    {
+      p: [ROAD_W / 2 + 0.6, 7, -TRACK - 1.5],
+      s: [0.5, 14, 0.5],
+      c: "#22e3ff",
+    },
+    { p: [0, 14, -TRACK - 1.5], s: [ROAD_W + 1.7, 0.5, 0.5], c: "#ffc933" },
+  ];
+  return { bodies, wins, roofs, dashes, poles, lamps, edge, len };
+}
+
+function buildStarPositions() {
+  const n = 450;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const az = (Math.random() - 0.5) * Math.PI * 1.5;
+    const el = 0.08 + Math.random() * 0.7;
+    const r = 170;
+    a[i * 3] = r * Math.cos(el) * Math.sin(az);
+    a[i * 3 + 1] = r * Math.sin(el);
+    a[i * 3 + 2] = -r * Math.cos(el) * Math.cos(az);
+  }
+  return a;
+}
+
+function buildSpeedPositions() {
+  const n = 140;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    a[i * 3] = (Math.random() - 0.5) * 26;
+    a[i * 3 + 1] = 0.3 + Math.random() * 7;
+    a[i * 3 + 2] = -Math.random() * 70;
+  }
+  return a;
+}
+
 function World() {
-  const w = useMemo(() => {
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const pal = ["#2d1f6e", "#3b2a8f", "#241a5c", "#4c2f9e"];
-    const neon = ["#22e3ff", "#ff3d9a", "#ffc933"];
-    const lit = ["#ffd9a0", "#ff9ad5", "#8ff3ff"];
-    const bodies: Item[] = [];
-    const wins: Item[] = [];
-    const roofs: Item[] = [];
-    for (let z = 30; z > -TRACK - 90; z -= 7)
-      for (const side of [-1, 1]) {
-        const bw = 4 + rnd() * 4;
-        const h = 8 + rnd() * 30;
-        const x = side * (ROAD_W / 2 + 6 + rnd() * 10);
-        const zz = z + rnd() * 2;
-        bodies.push({
-          p: [x, h / 2, zz],
-          s: [bw, h, 5],
-          c: pal[Math.floor(rnd() * 4)],
-        });
-        roofs.push({
-          p: [x, h + 0.08, zz],
-          s: [bw + 0.2, 0.16, 5.2],
-          c: neon[Math.floor(rnd() * 3)],
-        });
-        const fx = x - side * (bw / 2 + 0.03);
-        const color = lit[Math.floor(rnd() * 3)];
-        for (let y = 2.5; y < h - 1; y += 3.2)
-          if (rnd() > 0.35)
-            wins.push({ p: [fx, y, zz], s: [0.06, 1, 3.6], c: color });
-      }
-
-    const dashes: Item[] = [];
-    for (let z = 20; z > -TRACK - 60; z -= 6)
-      for (let i = 0; i < LANES - 1; i++)
-        dashes.push({
-          p: [(i - (LANES - 2) / 2) * LANE, 0.012, z],
-          s: [0.14, 0.02, 2.5],
-          c: "#e8e6ff",
-        });
-
-    const poles: Item[] = [];
-    const lamps: Item[] = [];
-    for (let z = 10; z > -TRACK - 60; z -= 14)
-      for (const side of [-1, 1]) {
-        const x = side * (ROAD_W / 2 + 1.4);
-        poles.push({ p: [x, 3, z], s: [0.16, 6, 0.16], c: "#2a2750" });
-        poles.push({
-          p: [x - side * 0.6, 6, z],
-          s: [1.4, 0.12, 0.2],
-          c: "#2a2750",
-        });
-        lamps.push({
-          p: [x - side * 1.25, 5.92, z],
-          s: [0.6, 0.1, 0.5],
-          c: "#ffe2a8",
-        });
-      }
-
-    const len = TRACK + 200;
-    const edge: Item[] = [
-      {
-        p: [-(ROAD_W / 2 + 0.15), 0.09, -TRACK / 2],
-        s: [0.3, 0.18, len],
-        c: "#22e3ff",
-      },
-      {
-        p: [ROAD_W / 2 + 0.15, 0.09, -TRACK / 2],
-        s: [0.3, 0.18, len],
-        c: "#ff3d9a",
-      },
-      {
-        p: [-(ROAD_W / 2 + 0.6), 7, -TRACK - 1.5],
-        s: [0.5, 14, 0.5],
-        c: "#ff3d9a",
-      },
-      {
-        p: [ROAD_W / 2 + 0.6, 7, -TRACK - 1.5],
-        s: [0.5, 14, 0.5],
-        c: "#22e3ff",
-      },
-      { p: [0, 14, -TRACK - 1.5], s: [ROAD_W + 1.7, 0.5, 0.5], c: "#ffc933" },
-    ];
-    return { bodies, wins, roofs, dashes, poles, lamps, edge, len };
-  }, []);
-
-  const checker = useMemo(makeChecker, []);
+  const w = useMemo(() => buildWorldData(), []);
+  const checker = useMemo(() => makeChecker(), []);
+  useEffect(() => () => checker.dispose(), [checker]);
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -TRACK / 2]}>
@@ -307,23 +309,11 @@ function World() {
 /** Stars + synthwave sun, glued to the camera's z so they sit "at infinity". */
 function Sky() {
   const g = useRef<THREE.Group>(null!);
-  const { camera } = useThree();
-  const sun = useMemo(makeSun, []);
-  const stars = useMemo(() => {
-    const n = 450;
-    const a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const az = (Math.random() - 0.5) * Math.PI * 1.5;
-      const el = 0.08 + Math.random() * 0.7;
-      const r = 170;
-      a[i * 3] = r * Math.cos(el) * Math.sin(az);
-      a[i * 3 + 1] = r * Math.sin(el);
-      a[i * 3 + 2] = -r * Math.cos(el) * Math.cos(az);
-    }
-    return a;
-  }, []);
-  useFrame(() => {
-    g.current.position.z = camera.position.z;
+  const sun = useMemo(() => makeSun(), []);
+  const stars = useMemo(() => buildStarPositions(), []);
+  useEffect(() => () => sun.dispose(), [sun]);
+  useFrame((state) => {
+    g.current.position.z = state.camera.position.z;
   });
   return (
     <group ref={g}>
@@ -354,43 +344,52 @@ function Sky() {
   );
 }
 
-/** Streaks flying past the camera; opacity follows real speed. */
-function Speed({ speed }: { speed: MutableRefObject<number> }) {
+/** Camera rig + speed streaks updated together inside useFrame without mutating props or React state. */
+function CameraAndSpeed({ race }: { race: RaceRef }) {
   const g = useRef<THREE.Group>(null!);
   const pts = useRef<THREE.Points>(null!);
   const mat = useRef<THREE.PointsMaterial>(null!);
-  const { camera } = useThree();
-  const arr = useMemo(() => {
-    const n = 140;
-    const a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      a[i * 3] = (Math.random() - 0.5) * 26;
-      a[i * 3 + 1] = 0.3 + Math.random() * 7;
-      a[i * 3 + 2] = -Math.random() * 70;
+  const speed = useRef(0);
+  const prev = useRef(8);
+  const initialArr = useMemo(() => buildSpeedPositions(), []);
+
+  useFrame((state, dt) => {
+    if (dt <= 0) return;
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const z = damp(cam.position.z, -race.current.player * TRACK + 8, 5, dt);
+    const v = Math.abs(z - prev.current) / dt;
+    prev.current = z;
+    speed.current = damp(speed.current, v, 5, dt);
+    cam.position.set(0, 3.4, z);
+    cam.lookAt(0, 1.1, z - 18);
+    const fov = 58 + clamp(speed.current * 0.35, 0, 14);
+    if (Math.abs(cam.fov - fov) > 0.05) {
+      cam.fov = damp(cam.fov, fov, 4, dt);
+      cam.updateProjectionMatrix();
     }
-    return a;
-  }, []);
-  useFrame((_, dt) => {
-    g.current.position.z = camera.position.z;
-    const v = speed.current;
-    const step = (10 + v * 1.4) * dt;
-    for (let i = 2; i < arr.length; i += 3) {
-      arr[i] += step;
-      if (arr[i] > 8) arr[i] -= 78;
+
+    g.current.position.z = z;
+    const step = (10 + speed.current * 1.4) * dt;
+    const attr = pts.current.geometry.attributes.position as THREE.BufferAttribute;
+    const buf = attr.array as Float32Array;
+    for (let i = 2; i < buf.length; i += 3) {
+      buf[i] += step;
+      if (buf[i] > 8) buf[i] -= 78;
     }
-    pts.current.geometry.attributes.position.needsUpdate = true;
+    attr.needsUpdate = true;
     mat.current.opacity = damp(
       mat.current.opacity,
-      clamp(v / 30, 0, 0.7),
+      clamp(speed.current / 30, 0, 0.7),
       4,
       dt,
     );
   });
+
   return (
     <group ref={g}>
       <points ref={pts} frustumCulled={false}>
         <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[arr, 3]} />
+          <bufferAttribute attach="attributes-position" args={[initialArr, 3]} />
         </bufferGeometry>
         <pointsMaterial
           ref={mat}
@@ -518,35 +517,7 @@ function Car({
   );
 }
 
-function Rig({
-  race,
-  speed,
-}: {
-  race: RaceRef;
-  speed: MutableRefObject<number>;
-}) {
-  const { camera } = useThree();
-  const cam = camera as THREE.PerspectiveCamera;
-  const prev = useRef(8);
-  useFrame((_, dt) => {
-    if (dt <= 0) return;
-    const z = damp(cam.position.z, -race.current.player * TRACK + 8, 5, dt);
-    const v = Math.abs(z - prev.current) / dt;
-    prev.current = z;
-    speed.current = damp(speed.current, v, 5, dt);
-    cam.position.set(0, 3.4, z);
-    cam.lookAt(0, 1.1, z - 18);
-    const fov = 58 + clamp(speed.current * 0.35, 0, 14);
-    if (Math.abs(cam.fov - fov) > 0.05) {
-      cam.fov = damp(cam.fov, fov, 4, dt);
-      cam.updateProjectionMatrix();
-    }
-  });
-  return null;
-}
-
 function Scene({ racers, race }: { racers: RacerMeta[]; race: RaceRef }) {
-  const speed = useRef(0);
   return (
     <Canvas
       camera={{ fov: 58, position: [0, 3.4, 8], near: 0.1, far: 260 }}
@@ -568,8 +539,7 @@ function Scene({ racers, race }: { racers: RacerMeta[]; race: RaceRef }) {
       {racers.map((r, i) => (
         <Car key={r.id} racer={r} lane={i} race={race} />
       ))}
-      <Speed speed={speed} />
-      <Rig race={race} speed={speed} />
+      <CameraAndSpeed race={race} />
     </Canvas>
   );
 }

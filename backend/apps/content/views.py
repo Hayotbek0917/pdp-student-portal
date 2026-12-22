@@ -2,6 +2,7 @@
 
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -48,9 +49,14 @@ class LibraryListView(APIView):
         responses={200: LibraryResourceSerializer(many=True)},
     )
     def get(self, request):
+        resource_type = request.GET.get("type")
+        if resource_type and resource_type not in LibraryResource.ResourceType.values:
+            raise ValidationError(
+                {"type": "type faqat book, podcast yoki video bo'lishi kerak."}
+            )
         qs = selectors.get_library_resources(
             search=request.GET.get("search"),
-            resource_type=request.GET.get("type"),
+            resource_type=resource_type,
         )
         return Response(LibraryResourceSerializer(qs, many=True).data)
 

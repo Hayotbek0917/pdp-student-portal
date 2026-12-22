@@ -4,10 +4,10 @@ import { motion } from "motion/react";
 import { MessageSquareMore } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
+import { authApi } from "../../../features/auth/api/auth.api";
 import { teacherSidebarConfig } from "../config/teacher.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
 import { TypewriterText } from "../ui/TypewriterText";
-import { Link } from "react-router-dom";
 
 type Props = Omit<SidebarShellProps, "items" | "homePath" | "footer">;
 
@@ -16,11 +16,8 @@ export function TeacherSidebar(props: Props) {
   const openSupport = useSupportStore((s) => s.openSupport);
   const [showFirst, setShowFirst] = useState(true);
   const [showSecond, setShowSecond] = useState(false);
-  const handleLogout = () => {
-    localStorage.removeItem("pdp_access_token");
-    localStorage.removeItem("pdp_refresh_token");
-    localStorage.removeItem("pdp-user-role");
-
+  const handleLogout = async () => {
+    await authApi.logout();
     window.location.href = "/auth";
   };
 
@@ -71,7 +68,7 @@ export function TeacherSidebar(props: Props) {
       )}
 
       <button type="button" onClick={handleLogout} className="bg-red-800">
-        CHIQISH NAXUY
+        {t("logout", { defaultValue: "Chiqish" })}
       </button>
 
       <Button

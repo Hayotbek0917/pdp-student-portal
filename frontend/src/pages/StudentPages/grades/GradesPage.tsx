@@ -27,6 +27,12 @@ import GradesTable from "../../../shared/ui/Table/GradesTable";
 
 type StatusKey = "present" | "excused" | "absent";
 
+const GRADE_FILTER_MAP: Record<StatusKey, string> = {
+  present: "Kelgan",
+  excused: "Sababli",
+  absent: "Sababsiz",
+};
+
 const ATTENDANCE_TODAY: StatusKey[] = [
   "present",
   "present",
@@ -268,7 +274,6 @@ function StatCard({
   className?: string;
 }) {
   const Icon = stat.isLow ? XCircle : TrendingUp;
-  const isNegative = stat.trend?.startsWith("-");
 
   return (
     <motion.div
@@ -358,10 +363,6 @@ function MonthPicker({
     };
   }, []);
 
-  useEffect(() => {
-    if (open) setViewYear(value.year);
-  }, [open, value.year]);
-
   const getDaysInMonth = (month: number, year: number) =>
     new Date(year, month + 1, 0).getDate();
   const getFirstDayOfWeek = (month: number, year: number) => {
@@ -408,7 +409,12 @@ function MonthPicker({
         type="button"
         whileTap={{ scale: 0.97 }}
         transition={SPRING}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() =>
+          setOpen((o) => {
+            if (!o) setViewYear(value.year);
+            return !o;
+          })
+        }
         aria-expanded={open}
         className={`${PILL} ${FOCUS} flex w-full cursor-pointer items-center gap-2 transition-colors hover:border-[#00b533]/50`}
       >
@@ -696,7 +702,9 @@ export default function GradesPage() {
                     </h2>
                   </div>
                   <div className="w-full overflow-x-auto">
-                    <GradesTable />
+                    <GradesTable
+                      filter={filter ? GRADE_FILTER_MAP[filter] : null}
+                    />
                   </div>
                 </motion.div>
 

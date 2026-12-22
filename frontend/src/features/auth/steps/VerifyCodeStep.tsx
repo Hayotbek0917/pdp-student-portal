@@ -33,7 +33,7 @@ function maskPhone(phone?: string): string | null {
   const digits = normalizeUzPhoneDigits(phone);
   if (digits.length !== 9) return null;
   const d = formatUzPhone(digits); // "90 123 45 67"
-  const [p1, p2, p3, p4] = d.split(" ");
+  const [p1, , , p4] = d.split(" ");
   // Оставляем первую группу (90) и последнюю (67), середину скрываем
   return `+998 ${p1} ••• •• ${p4}`;
 }

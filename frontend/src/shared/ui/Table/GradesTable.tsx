@@ -12,7 +12,7 @@ export interface Student {
   medal?: "gold" | "silver" | "bronze";
 }
 
-export const STUDENTS: Student[] = [
+const STUDENTS: Student[] = [
   {
     id: 1,
     name: "Madina Tursunova",
@@ -73,19 +73,6 @@ const TODAY: Record<string, { icon: LucideIcon; color: string }> = {
   Kelgan: { icon: CheckCircle2, color: "text-emerald-500" },
   Sababli: { icon: MinusCircle, color: "text-yellow-500" },
   Sababsiz: { icon: XCircle, color: "text-red-500" },
-};
-
-const MEDALS = {
-  gold: "bg-yellow-500",
-  silver: "bg-gray-400",
-  bronze: "bg-orange-500",
-};
-
-const BADGES: Record<string, string> = {
-  "A'lo": "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  Yaxshi: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-  Qoniqarli: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
-  "Harakat kerak": "bg-red-500/10 text-red-500 border-red-500/20",
 };
 
 const SHINE =

@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   AlertCircle,
   XCircle,
-  User,
 } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -172,13 +171,6 @@ const StudentRowItem = memo(function StudentRowItem({
   reduce: boolean;
   onStatusChange: (id: number, status: AttendanceStatus) => void;
 }) {
-  const statusColor =
-    row.status === "keldi"
-      ? "#22c55e"
-      : row.status === "sababli"
-        ? "#f59e0b"
-        : "#ef4444";
-
   return (
     <motion.tr
       variants={rowVariants}
@@ -351,8 +343,8 @@ const StatBox = memo(function StatBox({
 const TeacherAttendancePage = () => {
   const reduce = useReducedMotion() ?? false;
   const [rows, setRows] = useState<StudentRow[]>(students);
-  const [selectedGroup, setSelectedGroup] = useState("Frontend N32");
-  const [selectedMonth, setSelectedMonth] = useState("Dekabr 2026");
+  const [selectedGroup] = useState("Frontend N32");
+  const [selectedMonth] = useState("Dekabr 2026");
 
   const handleStatusChange = (id: number, status: AttendanceStatus) => {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));

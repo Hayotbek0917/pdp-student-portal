@@ -246,7 +246,6 @@ export function ForgotPasswordStep({ onSendCode, onBackToLogin }: Props) {
               placeholder={t("phonePlaceholder")}
               value={formatUzPhone(phoneDigits)}
               onChange={handlePhoneChange}
-              maxLength={12} // 9 цифр + 3 пробела
               aria-invalid={!!error}
               aria-describedby="fp-error"
               className="pdp-focus w-full flex-1 bg-transparent py-3.5 pr-4 text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"

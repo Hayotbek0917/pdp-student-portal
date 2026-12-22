@@ -96,20 +96,25 @@ export default function DebugDetective() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [fixed, setFixed] = useState(0);
-  const [best, setBest] = useState(0);
+  const [best, setBest] = useState(
+    () => Number(store.get("dd-best-easy")) || 0,
+  );
   const [msg, setMsg] = useState<ReactNode>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [auto, setAuto] = useState(4);
   const [shake, setShake] = useState(0);
   const t0 = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const finishRef = useRef<(p: "won" | "lost") => void>(() => {});
+  const nextRef = useRef<() => void>(() => {});
   const c = queue[qi];
   const target = queue.length;
   const dead = phase === "won" || phase === "lost";
 
-  useEffect(() => {
-    setBest(Number(store.get(`dd-best-${level}`)) || 0);
-  }, [level]);
+  const handleSelectLevel = (nextLevel: Level) => {
+    setLevel(nextLevel);
+    setBest(Number(store.get(`dd-best-${nextLevel}`)) || 0);
+  };
 
   const start = useCallback(() => {
     setQueue(shuffle(CHALLENGES[level]));
@@ -158,26 +163,40 @@ export default function DebugDetective() {
     t0.current = performance.now();
   }, [qi, target, finish]);
 
+  useEffect(() => {
+    finishRef.current = finish;
+    nextRef.current = next;
+  }, [finish, next]);
+
   /* countdown (paused while the explanation is shown) */
   useEffect(() => {
     if (phase !== "play" || stage === "result") return;
-    const id = setInterval(() => setLeft((l) => Math.max(0, l - 0.1)), 100);
+    const id = setInterval(() => {
+      setLeft((l) => {
+        const nextVal = Math.max(0, l - 0.1);
+        if (nextVal <= 0) {
+          setTimeout(() => finishRef.current("lost"), 0);
+        }
+        return nextVal;
+      });
+    }, 100);
     return () => clearInterval(id);
   }, [phase, stage]);
-  useEffect(() => {
-    if (phase === "play" && left <= 0) finish("lost");
-  }, [left, phase, finish]);
 
   /* auto-advance after the explanation */
   useEffect(() => {
     if (stage !== "result" || phase !== "play") return;
-    setAuto(4);
-    const id = setInterval(() => setAuto((a) => a - 1), 1000);
+    const id = setInterval(() => {
+      setAuto((a) => {
+        if (a <= 1) {
+          setTimeout(() => nextRef.current(), 0);
+          return 0;
+        }
+        return a - 1;
+      });
+    }, 1000);
     return () => clearInterval(id);
   }, [stage, phase]);
-  useEffect(() => {
-    if (stage === "result" && phase === "play" && auto <= 0) next();
-  }, [auto, stage, phase, next]);
 
   useEffect(() => {
     if (stage === "fix") inputRef.current?.focus();
@@ -195,7 +214,7 @@ export default function DebugDetective() {
       );
     } else {
       setLeft((l) => l - 5);
-      setCombo(combo);
+      setCombo(0);
       setShake((s) => s + 1);
       setWrongLines((w) => (w.includes(i) ? w : [...w, i]));
       setMsg(<>{i + 1}-qatorda xato yo‘q: −5s</>);
@@ -217,6 +236,7 @@ export default function DebugDetective() {
         title: `To‘g‘ri! +${bonus}s · +${pts} ball`,
         why: c.why,
       });
+      setAuto(4);
       setStage("result");
     } else {
       setLeft((l) => l - 4);
@@ -231,6 +251,7 @@ export default function DebugDetective() {
     setLeft((l) => l - 8);
     setCombo(0);
     setVerdict({ ok: false, title: "O‘tkazildi −8s", why: c.why });
+    setAuto(4);
     setStage("result");
   };
 
@@ -482,7 +503,7 @@ export default function DebugDetective() {
                     type="button"
                     role="radio"
                     aria-checked={level === k}
-                    onClick={() => setLevel(k)}
+                    onClick={() => handleSelectLevel(k)}
                     className={`rounded-2xl border p-3 text-left transition ${level === k ? "border-[#ff3d9a] bg-[#ff3d9a]/15" : "border-[#2d2368] bg-white/5 hover:border-[#22e3ff]"}`}
                   >
                     <b className="block">{DEBUG_LEVELS[k].label}</b>

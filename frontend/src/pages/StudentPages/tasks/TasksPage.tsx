@@ -6,7 +6,6 @@ import {
   type Variants,
 } from "framer-motion";
 import {
-  FileText,
   Paperclip,
   ExternalLink,
   CheckCircle2,

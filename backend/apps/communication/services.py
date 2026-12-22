@@ -1,9 +1,11 @@
 import logging
+from datetime import UTC, datetime
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Count, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.academics.models import Homework, Lesson
@@ -79,20 +81,32 @@ def get_chat_rooms_for_user(user: User, *, search: str | None = None) -> list[di
         .order_by("-updated_at")
     )
     if search:
-        rooms_qs = rooms_qs.filter(title__icontains=search)
+        clean_search = search.strip()
+        if clean_search:
+            rooms_qs = rooms_qs.filter(
+                Q(title__icontains=clean_search)
+                | (Q(room_type=ChatRoom.RoomType.DIRECT) & Q(participants__full_name__icontains=clean_search))
+            ).distinct()
 
-    memberships = {
-        m.room_id: m.last_read_at
-        for m in ChatParticipant.objects.filter(user=user, room__in=rooms_qs)
-    }
+    rooms = list(rooms_qs)
+    epoch = datetime(1970, 1, 1, tzinfo=UTC)
+    unread_by_room = dict(
+        ChatParticipant.objects.filter(user=user, room__in=rooms)
+        .annotate(
+            unread=Count(
+                "room__messages",
+                filter=Q(
+                    room__messages__created_at__gt=Coalesce("last_read_at", Value(epoch)),
+                )
+                & ~Q(room__messages__sender=user),
+            )
+        )
+        .values_list("room_id", "unread")
+    )
 
     results = []
-    for room in rooms_qs:
-        last_read_at = memberships.get(room.id)
-        unread_qs = room.messages.exclude(sender=user)
-        if last_read_at:
-            unread_qs = unread_qs.filter(created_at__gt=last_read_at)
-        unread_count = unread_qs.count()
+    for room in rooms:
+        unread_count = unread_by_room.get(room.id, 0)
 
         display_name = room.title
         avatar = room.avatar_url
@@ -101,7 +115,7 @@ def get_chat_rooms_for_user(user: User, *, search: str | None = None) -> list[di
             if other:
                 display_name = other.full_name
 
-        last_dt = room.last_time
+        last_dt = timezone.localtime(room.last_time) if room.last_time else None
         results.append(
             {
                 "id": str(room.id),
@@ -138,7 +152,7 @@ def get_room_messages_and_mark_read(*, user: User, room_id: str) -> list[dict]:
             "sender_id": str(msg.sender_id),
             "sender_name": msg.sender.full_name,
             "text": msg.text,
-            "time": msg.created_at.strftime("%H:%M"),
+            "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
             "created_at": msg.created_at.isoformat(),
         }
         for msg in messages
@@ -172,6 +186,8 @@ def send_chat_message(*, user: User, room_id: str, text: str) -> ChatMessage:
     clean_text = (text or "").strip()
     if not clean_text:
         raise DomainError("Xabar matni bo'sh bo'lishi mumkin emas.", code="empty_message")
+    if len(clean_text) > 4000:
+        raise DomainError("Xabar matni 4000 belgidan oshmasligi kerak.", code="message_too_long")
 
     participant = ChatParticipant.objects.select_related("room").filter(room_id=room_id, user=user).first()
     if not participant:
@@ -188,7 +204,7 @@ def send_chat_message(*, user: User, room_id: str, text: str) -> ChatMessage:
         "sender_id": str(user.id),
         "sender_name": user.full_name,
         "text": msg.text,
-        "time": msg.created_at.strftime("%H:%M"),
+        "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
         "created_at": msg.created_at.isoformat(),
     }
 
@@ -236,33 +252,39 @@ def _emit_unread_count(user_id: str, count: int) -> None:
     )
 
 
+@transaction.atomic
 def mark_notification_read(*, user: User, notification_id) -> Notification:
-    notif = Notification.objects.filter(id=notification_id, recipient=user).first()
+    notif = Notification.objects.select_for_update().filter(id=notification_id, recipient=user).first()
     if not notif:
         raise DomainError("Bildirishnoma topilmadi.", code="notification_not_found", status_code=404)
     if not notif.is_read:
         notif.is_read = True
         notif.save(update_fields=["is_read", "updated_at"])
-        _emit_unread_count(str(user.id), get_unread_notification_count(user))
+        unread = get_unread_notification_count(user)
+        transaction.on_commit(lambda: _emit_unread_count(str(user.id), unread))
     return notif
 
 
+@transaction.atomic
 def mark_all_notifications_read(*, user: User) -> int:
     Notification.objects.filter(recipient=user, is_read=False).update(is_read=True)
-    _emit_unread_count(str(user.id), 0)
+    transaction.on_commit(lambda: _emit_unread_count(str(user.id), 0))
     return 0
 
 
+@transaction.atomic
 def delete_notification(*, user: User, notification_id) -> None:
     deleted, _ = Notification.objects.filter(id=notification_id, recipient=user).delete()
     if not deleted:
         raise DomainError("Bildirishnoma topilmadi.", code="notification_not_found", status_code=404)
-    _emit_unread_count(str(user.id), get_unread_notification_count(user))
+    unread = get_unread_notification_count(user)
+    transaction.on_commit(lambda: _emit_unread_count(str(user.id), unread))
 
 
+@transaction.atomic
 def clear_notifications(*, user: User) -> None:
     Notification.objects.filter(recipient=user).delete()
-    _emit_unread_count(str(user.id), 0)
+    transaction.on_commit(lambda: _emit_unread_count(str(user.id), 0))
 
 
 def global_portal_search(user: User, *, query: str) -> dict:

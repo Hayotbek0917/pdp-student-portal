@@ -217,7 +217,6 @@ const HomeworkCard = memo(function HomeworkCard({
 
 const ProblemRow = memo(function ProblemRow({
   item,
-  reduce,
 }: {
   item: ProblemItem;
   reduce: boolean;

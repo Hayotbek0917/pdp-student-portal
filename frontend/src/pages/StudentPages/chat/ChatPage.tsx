@@ -203,7 +203,7 @@ function Avatar({
     </span>
   ) : (
     <img
-      src={choco}
+      src={src || choco}
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
@@ -517,7 +517,20 @@ export default function ChatPage() {
   const [newMessage, setNewMessage] = useState("");
   const [chats, setChats] = useState<Chat[]>(CHATS);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const [attachedPreviewUrl, setAttachedPreviewUrl] = useState<string | null>(
+    null,
+  );
   const [fileError, setFileError] = useState<string | null>(null);
+  const createdObjectUrlsRef = useRef<string[]>([]);
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const urls = createdObjectUrlsRef.current;
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -558,6 +571,11 @@ export default function ChatPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     setFileError(null);
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setAttachedPreviewUrl(null);
     if (!file) {
       setAttachedFile(null);
       return;
@@ -580,10 +598,20 @@ export default function ChatPage() {
       e.target.value = "";
       return;
     }
+    if (file.type.startsWith("image/")) {
+      const url = URL.createObjectURL(file);
+      previewUrlRef.current = url;
+      setAttachedPreviewUrl(url);
+    }
     setAttachedFile(file);
   };
 
   const clearAttachment = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setAttachedPreviewUrl(null);
     setAttachedFile(null);
     setFileError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -593,18 +621,26 @@ export default function ChatPage() {
     e.preventDefault();
     if (!canSend || !activeChat) return;
 
+    const attachmentUrl = attachedFile
+      ? URL.createObjectURL(attachedFile)
+      : undefined;
+    if (attachmentUrl) {
+      createdObjectUrlsRef.current.push(attachmentUrl);
+    }
+
     const newMsg: Message = {
       id: Date.now(),
       sender: "me",
       text: newMessage,
-      attachment: attachedFile
-        ? {
-            name: attachedFile.name,
-            size: attachedFile.size,
-            type: attachedFile.type,
-            url: URL.createObjectURL(attachedFile),
-          }
-        : undefined,
+      attachment:
+        attachedFile && attachmentUrl
+          ? {
+              name: attachedFile.name,
+              size: attachedFile.size,
+              type: attachedFile.type,
+              url: attachmentUrl,
+            }
+          : undefined,
       time: new Date().toLocaleTimeString("uz-UZ", {
         hour: "2-digit",
         minute: "2-digit",
@@ -885,9 +921,10 @@ export default function ChatPage() {
                   <div className="border-t border-[var(--settings-border)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
                     {attachedFile && (
                       <div className="mb-2 flex items-center gap-2 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-bg)] px-3 py-2 text-xs">
-                        {attachedFile.type.startsWith("image/") ? (
+                        {attachedFile.type.startsWith("image/") &&
+                        attachedPreviewUrl ? (
                           <img
-                            src={URL.createObjectURL(attachedFile)}
+                            src={attachedPreviewUrl}
                             alt=""
                             className="size-10 shrink-0 rounded-[8px] object-cover ring-1 ring-white/10"
                           />

@@ -1,6 +1,7 @@
 """JWT WebSocket authentication middleware validating token and active UserSession."""
 
 import logging
+import uuid
 from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
@@ -23,8 +24,9 @@ def _resolve_user_from_token(raw_token: str):
         if not user:
             return AnonymousUser()
         if session_id:
+            parsed_session_id = uuid.UUID(str(session_id))
             session_active = UserSession.objects.filter(
-                id=session_id, user_id=user.id, is_active=True
+                id=parsed_session_id, user_id=user.id, is_active=True
             ).exists()
             if not session_active:
                 return AnonymousUser()

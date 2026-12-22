@@ -1,8 +1,8 @@
 from django.conf import settings
-from django.views.generic import RedirectView
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
@@ -10,13 +10,7 @@ from drf_spectacular.views import (
 )
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="swagger-ui", permanent=False), name="root-redirect"),
-
     path("admin/", admin.site.urls),
-    # OpenAPI / Swagger / Redoc
-    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
-    path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     # Versioned Student Portal API v1
     path("api/v1/", include("apps.core.urls")),
     path("api/v1/auth/", include("apps.users.urls.auth_urls")),
@@ -27,6 +21,15 @@ urlpatterns = [
     path("api/v1/", include("apps.finance.urls")),
     path("api/v1/", include("apps.communication.urls")),
 ]
+
+if settings.DEBUG or getattr(settings, "ENABLE_SWAGGER", False):
+    urlpatterns = [
+        path("", RedirectView.as_view(pattern_name="swagger-ui", permanent=False), name="root-redirect"),
+        path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+        path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+        path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
+        *urlpatterns,
+    ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

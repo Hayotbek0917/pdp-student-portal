@@ -1,53 +1,11 @@
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { UpcomingLesson } from "../../types/dashboard.types";
 import asd123 from "../../../../shared/assets/images/asd123.png";
 import { Button } from "../../../../shared/ui/Button/Button";
-
-function ScheduleRow({
-  index,
-  reduce,
-  children,
-}: {
-  index: number;
-  reduce: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{
-        type: "spring",
-        stiffness: 260,
-        damping: 26,
-        delay: 0.15 + index * 0.1,
-      }}
-      className="flex items-center gap-3 px-4 py-3"
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-const IconTile = ({ children }: { children: ReactNode }) => (
-  <span
-    className="flex size-9 shrink-0 items-center justify-center rounded-lg border
-               border-[var(--pdp-card-border)] bg-[var(--pdp-lib-accent-soft)]
-               text-[var(--pdp-lib-accent-fg)]"
-  >
-    {children}
-  </span>
-);
 
 export const UpcomingLessonCard = memo(function UpcomingLessonCard({
   lesson,

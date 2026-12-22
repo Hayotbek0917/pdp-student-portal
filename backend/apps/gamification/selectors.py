@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from django.db.models import F, Q, Sum, Window
+from django.db.models import Count, F, Q, Sum, Window
 from django.db.models.functions import DenseRank
 from django.utils import timezone
 
@@ -26,7 +26,7 @@ def get_student_rank(profile: StudentProfile) -> int:
 
 def get_coins_and_games_overview(user: User) -> dict:
     profile = get_student_profile(user)
-    now = timezone.now()
+    now = timezone.localtime(timezone.now())
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_start = today_start - timedelta(days=today_start.weekday())
 
@@ -79,17 +79,17 @@ def get_leaderboard(user: User, *, scope: str = "all") -> dict:
         user__is_active=True
     )
 
-    if scope == "my" and profile.group_id:
-        qs = qs.filter(group_id=profile.group_id)
-    elif scope == "all" and profile.branch_id:
-        qs = qs.filter(branch_id=profile.branch_id)
+    if scope == "my":
+        qs = qs.filter(group_id=profile.group_id) if profile.group_id else qs.none()
+    elif scope == "all":
+        qs = qs.filter(branch_id=profile.branch_id) if profile.branch_id else qs.none()
     # "filial" -> Barcha Filliallar (all branches)
 
     ranked_qs = qs.annotate(
         place=Window(expression=DenseRank(), order_by=F("points").desc())
     ).order_by("place", "user__full_name")
 
-    all_rows = list(ranked_qs)
+    top_rows = list(ranked_qs[:50])
     top_3 = [
         {
             "id": str(sp.user_id),
@@ -98,7 +98,7 @@ def get_leaderboard(user: User, *, scope: str = "all") -> dict:
             "place": sp.place,
             "initials": sp.user.initials,
         }
-        for sp in all_rows[:3]
+        for sp in top_rows[:3]
     ]
 
     leaderboard = [
@@ -111,12 +111,23 @@ def get_leaderboard(user: User, *, scope: str = "all") -> dict:
             "place": sp.place,
             "initials": sp.user.initials,
         }
-        for sp in all_rows[:50]
+        for sp in top_rows
     ]
 
-    my_entry = next((sp for sp in all_rows if sp.user_id == user.id), None)
-    my_place = my_entry.place if my_entry else get_student_rank(profile)
-    third_points = all_rows[2].points if len(all_rows) >= 3 else profile.points
+    my_entry = next((sp for sp in top_rows if sp.user_id == user.id), None)
+    if my_entry:
+        my_place = my_entry.place
+    elif qs.filter(pk=profile.pk).exists():
+        higher_tiers = (
+            qs.filter(points__gt=profile.points)
+            .aggregate(tiers=Count("points", distinct=True))["tiers"]
+            or 0
+        )
+        my_place = higher_tiers + 1
+    else:
+        my_place = 0
+
+    third_points = top_rows[2].points if len(top_rows) >= 3 else profile.points
     distance_to_top3 = max(0, third_points - profile.points)
     progress_pct = round((profile.points / third_points) * 100) if third_points > 0 else 100
     progress_pct = min(100, progress_pct)
@@ -154,7 +165,7 @@ def get_shop_catalog(user: User, *, category: str | None = None, search: str | N
             "category": p.category.name,
             "image": p.image_url,
             "description": p.description,
-            "available_sizes": p.available_sizes or ["XS", "S", "M", "L", "XL"],
+            "available_sizes": list(p.available_sizes or []),
             "stock": p.stock,
         }
         for p in qs

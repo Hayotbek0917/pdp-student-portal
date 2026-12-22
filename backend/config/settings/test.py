@@ -5,6 +5,7 @@ import os
 from .base import *  # noqa: F403
 
 DEBUG = False
+ENABLE_SWAGGER = True
 SMS_BACKEND = "apps.core.sms.LocMemSMSBackend"
 
 DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405

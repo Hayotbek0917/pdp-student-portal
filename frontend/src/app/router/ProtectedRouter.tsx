@@ -18,23 +18,23 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   const accessToken = tokenStorage.getAccess();
   const role = useAuthStore((state) => state.role);
-  const [i18nReady, setI18nReady] = useState(false);
+  const [loadedRole, setLoadedRole] = useState<UserRole | null>(null);
+  const needsNamespaces = role === "student" || role === "teacher";
 
   useEffect(() => {
+    if (!needsNamespaces || !role) return;
     let cancelled = false;
-    if (role === "student" || role === "teacher") {
-      loadRoleNamespaces(normalizeLang(i18n.language ?? "en"), role).finally(
-        () => {
-          if (!cancelled) setI18nReady(true);
-        },
-      );
-    } else {
-      setI18nReady(true);
-    }
+    loadRoleNamespaces(normalizeLang(i18n.language ?? "en"), role).finally(
+      () => {
+        if (!cancelled) setLoadedRole(role);
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [role]);
+  }, [needsNamespaces, role]);
+
+  const i18nReady = !needsNamespaces || loadedRole === role;
 
   // ⚠️ Перезапуск при смене языка
   useEffect(() => {

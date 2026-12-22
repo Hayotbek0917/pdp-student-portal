@@ -1,9 +1,27 @@
 """Serializers for Academics, Tasks, Grades, Attendance, and Lesson Booking."""
 
+from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 
 from apps.academics.models import ExternalTask, ExtraLessonBooking, LessonProgress
 from apps.core.validators import MAX_HOMEWORK_FILE_BYTES, validate_file_size
+
+ALLOWED_HOMEWORK_EXTENSIONS = [
+    "pdf",
+    "zip",
+    "rar",
+    "py",
+    "js",
+    "ts",
+    "tsx",
+    "jsx",
+    "txt",
+    "md",
+    "docx",
+    "png",
+    "jpg",
+    "jpeg",
+]
 
 
 class StudentLessonInfoSerializer(serializers.Serializer):
@@ -63,11 +81,23 @@ class TasksOverviewSerializer(serializers.Serializer):
 class SubmitHomeworkSerializer(serializers.Serializer):
     file = serializers.FileField(
         required=False,
-        validators=[validate_file_size(MAX_HOMEWORK_FILE_BYTES)],
+        validators=[
+            FileExtensionValidator(allowed_extensions=ALLOWED_HOMEWORK_EXTENSIONS),
+            validate_file_size(MAX_HOMEWORK_FILE_BYTES),
+        ],
     )
     submission_url = serializers.URLField(required=False, allow_blank=True)
     comment = serializers.CharField(required=False, allow_blank=True)
-    mark_checked = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        has_file = attrs.get("file") is not None
+        has_url = bool((attrs.get("submission_url") or "").strip())
+        has_comment = bool((attrs.get("comment") or "").strip())
+        if not (has_file or has_url or has_comment):
+            raise serializers.ValidationError(
+                "Fayl, havola yoki izohdan kamida bittasini yuboring."
+            )
+        return attrs
 
 
 class GradeStatSerializer(serializers.Serializer):

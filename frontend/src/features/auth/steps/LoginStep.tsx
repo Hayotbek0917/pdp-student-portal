@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isAxiosError } from "axios";
 import { useTranslation } from "react-i18next";
 import { gsap } from "gsap";
 import { Phone, Lock, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -168,11 +169,16 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
 
   const shakeInvalid = useCallback(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.fromTo(
-      ".login-field-error",
-      { x: 0 },
-      { x: -6, duration: 0.06, repeat: 3, yoyo: true, ease: "power1.inOut" },
-    );
+    requestAnimationFrame(() => {
+      const target =
+        containerRef.current?.querySelector<HTMLElement>(".login-field-error");
+      if (!target) return;
+      gsap.fromTo(
+        target,
+        { x: 0 },
+        { x: -6, duration: 0.06, repeat: 3, yoyo: true, ease: "power1.inOut" },
+      );
+    });
   }, []);
 
   /* ---------- Обработчик ввода телефона ---------- */
@@ -186,9 +192,14 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
     e.preventDefault();
     if (submitting) return;
 
+    const effectivePhoneDigits = normalizeUzPhoneDigits(
+      phoneDigits || phoneRef.current?.value || "",
+    );
+    const effectivePassword = passwordValue || passwordRef.current?.value || "";
+
     const parsed = loginSchema.safeParse({
-      phone: phoneDigits,
-      password: passwordValue,
+      phone: effectivePhoneDigits,
+      password: effectivePassword,
     });
 
     if (!parsed.success) {
@@ -207,11 +218,20 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
     setFormError(null);
     setSubmitting(true);
     try {
-      await authApi.login(toE164UzPhone(phoneDigits), passwordValue);
+      await authApi.login(
+        toE164UzPhone(effectivePhoneDigits),
+        effectivePassword,
+      );
       onSuccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiMsg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
       const msg =
-        err?.response?.data?.error?.message || t("errors.formInvalid");
+        apiMsg ||
+        t("errors.formInvalid", {
+          defaultValue: "Telefon raqam yoki parol noto'g'ri.",
+        });
       setFormError(msg);
       shakeInvalid();
     } finally {
@@ -288,7 +308,6 @@ export function LoginStep({ onSuccess, onForgotPassword }: Props) {
               placeholder="90 123 45 67"
               value={formatUzPhone(phoneDigits)}
               onChange={handlePhoneChange}
-              maxLength={12}
               aria-invalid={phoneInvalid}
               className="pdp-focus w-full flex-1 bg-transparent py-3.5 pr-4 text-sm text-[var(--settings-text)] outline-none placeholder:text-[var(--settings-text-muted)]"
             />

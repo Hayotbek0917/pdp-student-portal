@@ -16,8 +16,6 @@ import {
   MapPin,
   Calendar,
   Award,
-  BookOpen,
-  Trophy,
   Edit3,
   Camera,
   Briefcase,

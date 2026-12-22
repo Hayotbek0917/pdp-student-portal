@@ -126,10 +126,7 @@ function Counter({
   const [display, setDisplay] = useState(reduce ? value : 0);
 
   useEffect(() => {
-    if (reduce) {
-      setDisplay(value);
-      return;
-    }
+    if (reduce) return;
     const duration = 1200;
     const start = performance.now();
     let raf = 0;
@@ -145,7 +142,7 @@ function Counter({
 
   return (
     <NumberFlow
-      value={display}
+      value={reduce ? value : display}
       locales="ru-RU"
       className={className}
       format={{ useGrouping: true }}
@@ -392,7 +389,6 @@ function GameCard({
 export default function CoinPage() {
   const { t } = useTranslation("studentCoins");
   const reduce = useReducedMotion() ?? false;
-  const [activeStat, setActiveStat] = useState<"coins" | "points">("coins");
   const loading = useFakeLoading(900);
 
   const games: Game[] = useMemo(

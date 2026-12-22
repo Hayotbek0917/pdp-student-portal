@@ -1,6 +1,7 @@
 """Serializers for Auth, Sessions, Profile, Settings, and Referrals."""
 
 from django.core.validators import FileExtensionValidator
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.core.validators import (
@@ -102,6 +103,10 @@ class ChangePasswordSerializer(serializers.Serializer):
         return attrs
 
 
+class RefreshTokenInputSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
+
+
 class UserSessionSerializer(serializers.ModelSerializer):
     is_current = serializers.SerializerMethodField()
 
@@ -112,13 +117,6 @@ class UserSessionSerializer(serializers.ModelSerializer):
     def get_is_current(self, obj: UserSession) -> bool:
         current_id = self.context.get("current_session_id")
         return bool(current_id and str(obj.id) == str(current_id))
-
-
-class TeacherBriefSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    full_name = serializers.CharField()
-    phone = serializers.CharField()
-    role = serializers.CharField()
 
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -251,7 +249,7 @@ class ReferralSerializer(serializers.ModelSerializer):
         return "Kutilmoqda"
 
     def get_date(self, obj: Referral) -> str:
-        return obj.created_at.strftime("%d-%b, %Y")
+        return timezone.localtime(obj.created_at).strftime("%d-%b, %Y")
 
     def get_status_color(self, obj: Referral) -> str:
         return "green" if obj.status == Referral.Status.JOINED else "amber"

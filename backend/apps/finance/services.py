@@ -4,7 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
 from apps.communication.services import push_user_notification
@@ -20,31 +20,37 @@ PAYMENT_PROVIDERS = [
 ]
 
 
+MAX_TOP_UP_UZS = Decimal("100000000.00")
+MAX_BALANCE_UZS = Decimal("999999999999.99")
+
+
 def get_payment_overview(user: User) -> dict:
     profile = get_student_profile(user)
-    txs = list(PaymentTransaction.objects.filter(student=user))
+    base_qs = PaymentTransaction.objects.filter(student=user)
     thirty_days_ago = timezone.now() - timedelta(days=30)
 
-    last_30_in = (
-        PaymentTransaction.objects.filter(
-            student=user,
-            direction=PaymentTransaction.Direction.IN,
-            status__in=[PaymentTransaction.Status.SUCCESS, PaymentTransaction.Status.PAID],
-            created_at__gte=thirty_days_ago,
-        ).aggregate(total=Sum("amount_uzs"))["total"]
-        or Decimal("0.00")
+    counts = base_qs.aggregate(
+        incoming=Count("id", filter=Q(direction=PaymentTransaction.Direction.IN)),
+        outgoing=Count("id", filter=Q(direction=PaymentTransaction.Direction.OUT)),
+        total=Count("id"),
+        last_30_in=Sum(
+            "amount_uzs",
+            filter=Q(
+                direction=PaymentTransaction.Direction.IN,
+                status__in=[PaymentTransaction.Status.SUCCESS, PaymentTransaction.Status.PAID],
+                created_at__gte=thirty_days_ago,
+            ),
+        ),
     )
-
-    incoming_count = sum(1 for t in txs if t.direction == PaymentTransaction.Direction.IN)
-    outgoing_count = sum(1 for t in txs if t.direction == PaymentTransaction.Direction.OUT)
+    txs = list(base_qs[:100])
 
     return {
         "balance_uzs": int(profile.balance_uzs),
-        "last_30_days_in_uzs": int(last_30_in),
+        "last_30_days_in_uzs": int(counts["last_30_in"] or Decimal("0.00")),
         "stats": {
-            "incoming": incoming_count,
-            "outgoing": outgoing_count,
-            "total": len(txs),
+            "incoming": counts["incoming"],
+            "outgoing": counts["outgoing"],
+            "total": counts["total"],
         },
         "methods": PAYMENT_PROVIDERS,
         "history": txs,
@@ -55,10 +61,14 @@ def get_payment_overview(user: User) -> dict:
 def top_up_balance(*, user: User, amount_uzs: Decimal, method: str) -> PaymentTransaction:
     if amount_uzs < Decimal("1000"):
         raise DomainError("Minimal to'ldirish summasi 1 000 so'm.", code="min_amount")
+    if amount_uzs > MAX_TOP_UP_UZS:
+        raise DomainError("Bir martalik maksimal to'ldirish summasi 100 000 000 so'm.", code="max_amount")
     if method not in {"click", "payme", "uzum"}:
         raise DomainError("Noto'g'ri to'lov tizimi tanlandi.", code="invalid_method")
 
     profile, _ = StudentProfile.objects.select_for_update().get_or_create(user=user)
+    if profile.balance_uzs + amount_uzs > MAX_BALANCE_UZS:
+        raise DomainError("Hisob balansi maksimal chegaradan oshib ketadi.", code="balance_limit_exceeded")
     profile.balance_uzs = F("balance_uzs") + amount_uzs
     profile.save(update_fields=["balance_uzs", "updated_at"])
 

@@ -1,5 +1,6 @@
 """Serializers for Chat, Notifications, Support Tickets, and Global Search."""
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.communication.models import Notification, SupportTicket
@@ -42,7 +43,7 @@ class NotificationSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "description", "time", "isRead", "type", "action_url", "created_at"]
 
     def get_time(self, obj: Notification) -> str:
-        return obj.created_at.strftime("%d.%m.%Y · %H:%M")
+        return timezone.localtime(obj.created_at).strftime("%d.%m.%Y · %H:%M")
 
 
 class SupportTicketCreateSerializer(serializers.Serializer):

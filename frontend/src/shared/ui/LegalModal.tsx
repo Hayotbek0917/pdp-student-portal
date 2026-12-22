@@ -56,9 +56,9 @@ export function LegalModal({
   const lastFocus = useRef<HTMLElement | null>(null);
   const reduced = useReducedMotion();
 
-  useEffect(() => {
-    if (open) setMounted(true);
-  }, [open]);
+  if (open && !mounted) {
+    setMounted(true);
+  }
 
   useLayoutEffect(() => {
     if (!mounted) return;

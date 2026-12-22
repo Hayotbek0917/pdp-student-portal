@@ -32,9 +32,6 @@ export function useReducedMotion(): boolean {
 
     const mq = window.matchMedia(QUERY) as LegacyMediaQueryList;
 
-    /* На случай, если начальное значение «протухло» между SSR и hydration */
-    setReduced(mq.matches);
-
     const onChange = (e: MediaQueryListEvent) => {
       setReduced(e.matches);
     };

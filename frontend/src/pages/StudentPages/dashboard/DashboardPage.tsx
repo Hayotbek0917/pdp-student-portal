@@ -343,21 +343,35 @@ export default function DashboardPage() {
           src={shapka}
           alt=""
           aria-hidden
-          className="size-full object-cover object-center"
+          className="size-full object-cover object-center scale-105 animate-[heroDrift_20s_ease-in-out_infinite] will-change-transform"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--background)]" />
+        {/* зелёное неоновое свечение слева */}
+        <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.35),transparent_65%)]" />
+        {/* верхняя лёгкая подсветка */}
+        <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
+        {/* затемнение справа и снизу для глубины */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#04100b]/70 via-transparent to-black/50" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#04100b]/20 to-[var(--background)]" />
+        {/* тонкая световая линия по нижнему краю */}
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent" />
+        {/* медленный блик */}
+        <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/8 to-transparent blur-2xl animate-[sheen_11s_ease-in-out_infinite]" />
       </div>
 
       {/* Приветствие */}
-      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-        <div className="mb-3 flex flex-col gap-1 sm:mb-4">
-          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl lg:text-3xl">
-            {t("welcome.greeting")}{" "}
-            <span className="inline-block animate-[wave_2s_ease-in-out_infinite] origin-[70%_70%]">
-              👋
-            </span>
-          </h1>
-          <p className="text-xs text-white/60 sm:text-sm">
+      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-19">
+        <div className="mb-3 flex flex-col gap-1.5 sm:mb-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            {/* вертикальная неоновая полоса */}
+            <span className="h-9 w-[3px] shrink-0 rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 shadow-[0_0_14px_rgba(52,211,153,0.75)] sm:h-10 lg:h-12" />
+            <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl lg:text-[2rem] lg:leading-tight">
+              {t("welcome.greeting")}{" "}
+              <span className="inline-block animate-[wave_2s_ease-in-out_infinite] origin-[70%_70%] drop-shadow-[0_0_14px_rgba(251,191,36,0.35)]">
+                👋
+              </span>
+            </h1>
+          </div>
+          <p className="pl-[15px] text-xs text-white/55 sm:pl-[16px] sm:text-sm lg:pl-[17px]">
             {t("welcome.subtitle")}
           </p>
         </div>
@@ -368,7 +382,7 @@ export default function DashboardPage() {
         {homework && (
           <Reveal
             delay={0.12}
-            className="order-2 md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-4 lg:row-start-1 lg:h-44 [&>*]:h-full"
+            className="order-2 md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-4 lg:row-start-1 lg:h-44 [&>*]:h-full transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-18px_rgba(16,185,129,0.35)]"
           >
             <ActiveHomeworkCard homework={homework} />
           </Reveal>
@@ -376,7 +390,7 @@ export default function DashboardPage() {
         {stats && (
           <Reveal
             delay={0.19}
-            className="order-4 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:h-44 [&>*]:h-full"
+            className="order-4 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:h-44 [&>*]:h-full transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-18px_rgba(16,185,129,0.35)]"
           >
             <StatsAndRatingCard stats={stats} />
           </Reveal>
@@ -385,7 +399,7 @@ export default function DashboardPage() {
         {upcomingLesson && (
           <Reveal
             delay={0.26}
-            className="order-3 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-2 [&>*]:h-full"
+            className="order-3 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-2 [&>*]:h-full transition-transform duration-300 hover:-translate-y-0.5"
           >
             <HeroFrame>
               <UpcomingLessonCard lesson={upcomingLesson} />
@@ -395,7 +409,7 @@ export default function DashboardPage() {
         {library && (
           <Reveal
             delay={0.33}
-            className="order-6 md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-4 lg:row-start-2"
+            className="order-6 md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-4 lg:row-start-2 transition-transform duration-300 hover:-translate-y-0.5"
           >
             <SectionBoundary label={retry}>
               <Suspense fallback={<InlineSkeleton height="18rem" />}>
@@ -406,13 +420,16 @@ export default function DashboardPage() {
         )}
 
         <div className="contents lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-5 lg:self-start">
-          <Reveal delay={0.4} className="order-5 md:col-span-2 lg:order-none">
+          <Reveal
+            delay={0.4}
+            className="order-5 md:col-span-2 lg:order-none transition-transform duration-300 hover:-translate-y-0.5"
+          >
             <GroupLeadersCard leaders={groupLeaders} />
           </Reveal>
           {hasGames && (
             <Reveal
               delay={0.47}
-              className="order-7 md:col-span-2 lg:order-none"
+              className="order-7 md:col-span-2 lg:order-none transition-transform duration-300 hover:-translate-y-0.5"
             >
               <SectionBoundary label={retry}>
                 <Suspense fallback={<InlineSkeleton height="7.5rem" />}>
@@ -424,7 +441,7 @@ export default function DashboardPage() {
         </div>
 
         {services && (
-          <Reveal className="order-8 self-start md:col-span-2 lg:order-none lg:col-span-9 lg:col-start-1 lg:row-start-3">
+          <Reveal className="order-8 self-start md:col-span-2 lg:order-none lg:col-span-9 lg:col-start-1 lg:row-start-3 transition-transform duration-300 hover:-translate-y-0.5">
             <SectionBoundary label={retry}>
               <Suspense fallback={<InlineSkeleton height="14rem" />}>
                 <ServicesCarousel services={services} />

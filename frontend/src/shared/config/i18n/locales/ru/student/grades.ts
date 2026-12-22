@@ -6,7 +6,7 @@ export const grades = {
     name: "Frontend N32",
   },
   stats: {
-    averageGrade: "Средняя оценка",
+    averageGrade: "Средний балл",
     highestResult: "Лучший результат",
     lowestResult: "Худший результат",
   },

@@ -44,6 +44,22 @@ const ATTENDANCE_TODAY: StatusKey[] = [
   "present",
 ];
 
+// Демо-данные студентов для расчёта "Eng yuqori / Eng past natija"
+type StudentRating = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  score: number;
+};
+
+const STUDENTS_RATINGS: StudentRating[] = [
+  { id: "1", firstName: "Azizbek", lastName: "Karimov", score: 92 },
+  { id: "2", firstName: "Malika", lastName: "Yusupova", score: 88 },
+  { id: "3", firstName: "Jasur", lastName: "Toshmatov", score: 76 },
+  { id: "4", firstName: "Dilnoza", lastName: "Rahimova", score: 84 },
+  { id: "5", firstName: "Sardor", lastName: "Aliyev", score: 62 },
+];
+
 type Stat = {
   id: string;
   labelKey: string;
@@ -51,57 +67,8 @@ type Stat = {
   trend?: string;
   subtext?: string;
   isLow?: boolean;
+  studentName?: string;
 };
-
-const STATS: Stat[] = [
-  {
-    id: "average-grade",
-    labelKey: "stats.averageGrade",
-    value: 86,
-  },
-  {
-    id: "average-attendance",
-    labelKey: "stats.highestResult",
-    value: 92,
-  },
-  {
-    id: "lowest-result",
-    labelKey: "stats.lowestResult",
-    value: 62,
-    isLow: true,
-  },
-];
-
-const TODAY: Record<
-  StatusKey,
-  { icon: LucideIcon; color: string; bg: string }
-> = {
-  present: {
-    icon: CheckCircle2,
-    color: "text-emerald-500",
-    bg: "bg-emerald-500",
-  },
-  excused: { icon: MinusCircle, color: "text-yellow-500", bg: "bg-yellow-500" },
-  absent: { icon: XCircle, color: "text-red-500", bg: "bg-red-500" },
-};
-const STATUSES: StatusKey[] = ["present", "excused", "absent"];
-
-const MONTH_KEYS = [
-  "january",
-  "february",
-  "march",
-  "april",
-  "may",
-  "june",
-  "july",
-  "august",
-  "september",
-  "october",
-  "november",
-  "december",
-] as const;
-
-const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 const CARD =
   "rounded-[28px] border border-[var(--settings-border)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] bg-[var(--settings-card)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]";
@@ -242,6 +209,11 @@ function CircularStatCard({ stat, label }: { stat: Stat; label: string }) {
 
       <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center">
         <p className={`text-sm font-semibold ${MUTED}`}>{label}</p>
+        {stat.studentName && (
+          <p className="mt-0.5 truncate text-base font-bold text-[var(--settings-text)]">
+            {stat.studentName}
+          </p>
+        )}
         <p
           className={`mt-1 text-4xl font-bold tracking-[-0.03em] tabular-nums ${stat.isLow ? "text-red-500" : "text-[#00b533]"}`}
         >
@@ -330,6 +302,11 @@ function StatCard({
         </p>
         {stat.subtext && (
           <p className={`mt-1 text-xs font-medium ${MUTED}`}>{stat.subtext}</p>
+        )}
+        {stat.studentName && (
+          <p className="mb-0.5 truncate text-base font-bold text-[var(--settings-text)]">
+            {stat.studentName}
+          </p>
         )}
       </div>
     </motion.div>
@@ -614,6 +591,37 @@ const GradesSkeleton = () => (
   </SkeletonTheme>
 );
 
+const TODAY: Record<
+  StatusKey,
+  { icon: LucideIcon; color: string; bg: string }
+> = {
+  present: {
+    icon: CheckCircle2,
+    color: "text-emerald-500",
+    bg: "bg-emerald-500",
+  },
+  excused: { icon: MinusCircle, color: "text-yellow-500", bg: "bg-yellow-500" },
+  absent: { icon: XCircle, color: "text-red-500", bg: "bg-red-500" },
+};
+const STATUSES: StatusKey[] = ["present", "excused", "absent"];
+
+const MONTH_KEYS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+] as const;
+
+const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+
 export default function GradesPage() {
   const { t } = useTranslation("studentGrades");
   const [isLoading, setIsLoading] = useState(true);
@@ -623,6 +631,38 @@ export default function GradesPage() {
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 800);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Считаем лучший и худший результат + средний по студентам
+  const stats = useMemo<Stat[]>(() => {
+    const sorted = [...STUDENTS_RATINGS].sort((a, b) => b.score - a.score);
+    const best = sorted[0];
+    const worst = sorted[sorted.length - 1];
+    const average = Math.round(
+      STUDENTS_RATINGS.reduce((sum, s) => sum + s.score, 0) /
+        STUDENTS_RATINGS.length,
+    );
+
+    return [
+      {
+        id: "average-grade",
+        labelKey: "stats.averageGrade",
+        value: average,
+      },
+      {
+        id: "highest-result",
+        labelKey: "stats.highestResult",
+        value: best.score,
+        studentName: `${best.firstName} ${best.lastName}`,
+      },
+      {
+        id: "lowest-result",
+        labelKey: "stats.lowestResult",
+        value: worst.score,
+        studentName: `${worst.firstName} ${worst.lastName}`,
+        isLow: true,
+      },
+    ];
   }, []);
 
   return (
@@ -670,7 +710,7 @@ export default function GradesPage() {
                   variants={container}
                   className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
-                  {STATS.map((stat, i) => {
+                  {stats.map((stat, i) => {
                     const label = t(stat.labelKey);
                     if (stat.id === "average-grade") {
                       return (

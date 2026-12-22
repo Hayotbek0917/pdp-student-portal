@@ -65,8 +65,8 @@ export const dashboard = {
     },
   },
   welcome: {
-    avatarAlt: "Avatar of {{name}}",
-    verified: "Verified",
+    greeting: "Welcome, Azizbek Karimov!",
+    subtitle: "General overview across all PDP Academy branches",
   },
   stats2: {
     coinsAlt: "Coins",

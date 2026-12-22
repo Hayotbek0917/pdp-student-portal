@@ -76,8 +76,8 @@ export const dashboard = {
     },
   },
   welcome: {
-    avatarAlt: "{{name}} avatari",
-    verified: "Tasdiqlangan",
+    greeting: "Xush kelibsiz, Azizbek Karimov!",
+    subtitle: "PDP Academy barcha filiallari bo'yicha umumiy holat",
   },
   stats2: {
     coinsAlt: "Tangalar",

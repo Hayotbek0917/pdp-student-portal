@@ -13,12 +13,13 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
-import { StudentWelcomeHeader } from "../../../features/student-dashboard/components/StudentWelcomeHeader";
 import { StatsAndRatingCard } from "../../../features/student-dashboard/components/StatsAndRatingCard";
 import { ActiveHomeworkCard } from "../../../features/student-dashboard/components/ActiveHomeworkCard";
 import { UpcomingLessonCard } from "../../../features/student-dashboard/components/right-panel/UpcomingLessonCard";
 import { useDashboardData } from "../../../features/student-dashboard/models/dashboard.queries";
 import { GroupLeadersCard } from "../../../features/student-dashboard/components/right-panel/GroupLeadersCard";
+import shapka from "../../../shared/assets/images/shapka-sayta.jpeg";
+
 import type {
   LibraryItem,
   MiniGame,
@@ -322,7 +323,6 @@ export default function DashboardPage() {
   }
 
   const {
-    student,
     stats,
     homework,
     upcomingLesson,
@@ -335,18 +335,36 @@ export default function DashboardPage() {
 
   const retry = t("page.retry");
   const hasGames = Boolean(miniGames && miniGames.length > 0);
-
   return (
-    <div className="w-full overflow-x-clip tabular-nums">
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-5">
-        {student && (
-          <Reveal
-            delay={0.05}
-            className="order-1 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:h-44 [&>*]:h-full"
-          >
-            <StudentWelcomeHeader student={student} />
-          </Reveal>
-        )}
+    <div className="relative w-full overflow-x-clip tabular-nums">
+      {/* Шапка сайта */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden sm:h-60 lg:h-68">
+        <img
+          src={shapka}
+          alt=""
+          aria-hidden
+          className="size-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--background)]" />
+      </div>
+
+      {/* Приветствие */}
+      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
+        <div className="mb-3 flex flex-col gap-1 sm:mb-4">
+          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl lg:text-3xl">
+            {t("welcome.greeting")}{" "}
+            <span className="inline-block animate-[wave_2s_ease-in-out_infinite] origin-[70%_70%]">
+              👋
+            </span>
+          </h1>
+          <p className="text-xs text-white/60 sm:text-sm">
+            {t("welcome.subtitle")}
+          </p>
+        </div>
+      </div>
+
+      {/* Сетка */}
+      <div className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-4 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-5 lg:px-8 lg:pt-5">
         {homework && (
           <Reveal
             delay={0.12}
@@ -417,13 +435,15 @@ export default function DashboardPage() {
       </div>
 
       {weeklyActivity && (
-        <Reveal className="mt-3 w-full sm:mt-4 lg:mt-5">
-          <SectionBoundary label={retry}>
-            <Suspense fallback={<InlineSkeleton height="16rem" />}>
-              <WeeklyActivityChart data={weeklyActivity} />
-            </Suspense>
-          </SectionBoundary>
-        </Reveal>
+        <div className="relative z-10 mx-auto mt-3 w-full max-w-[1600px] px-4 sm:mt-4 sm:px-6 lg:mt-5 lg:px-8">
+          <Reveal>
+            <SectionBoundary label={retry}>
+              <Suspense fallback={<InlineSkeleton height="16rem" />}>
+                <WeeklyActivityChart data={weeklyActivity} />
+              </Suspense>
+            </SectionBoundary>
+          </Reveal>
+        </div>
       )}
     </div>
   );

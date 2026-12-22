@@ -69,8 +69,8 @@ export const dashboard = {
     },
   },
   welcome: {
-    avatarAlt: "Аватар {{name}}",
-    verified: "Верифицирован",
+    greeting: "Добро пожаловать, Азизбек Каримов!",
+    subtitle: "Общая сводка по всем филиалам PDP Academy",
   },
   stats2: {
     coinsAlt: "Монеты",

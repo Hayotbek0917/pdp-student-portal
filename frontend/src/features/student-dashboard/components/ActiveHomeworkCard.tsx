@@ -62,14 +62,14 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
   };
 
   return (
-    <Link to="/lessons" className="block h-full w-full rounded-[28px]">
+    <Link to="/lessons" className="block h-full w-full min-w-0 rounded-[28px]">
       <motion.div
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
-        className="group relative flex h-full w-full flex-col justify-between gap-3 overflow-hidden
-                   rounded-[28px] px-5 py-4 text-[var(--pdp-hw-fg)] shadow-[var(--pdp-hw-shadow)]
-                   border border-emerald-900/80 dark:border-white/10
-                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]"
+        className="group relative flex h-full w-[1120px]  right-[382px] min-w-0 flex-col justify-between gap-3 overflow-hidden
+                 rounded-[28px] px-5 py-4 text-[var(--pdp-hw-fg)] shadow-[var(--pdp-hw-shadow)]
+                 border border-emerald-900/60 dark:border-white/10
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]"
         style={{
           backgroundImage:
             "linear-gradient(145deg, var(--pdp-hw-bg-from) 0%, var(--pdp-hw-bg-to) 100%)",
@@ -82,7 +82,7 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
           <motion.span
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full
-                       bg-[var(--pdp-hw-glow)] blur-[64px] opacity-55"
+                     bg-[var(--pdp-hw-glow)] blur-[64px] opacity-55"
             animate={{ x: [0, -36, 0], y: [0, 26, 0] }}
             transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
           />
@@ -90,17 +90,17 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
         <motion.span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-0 mix-blend-soft-light
-                     transition-opacity duration-500 group-hover:opacity-100"
+                   transition-opacity duration-500 group-hover:opacity-100"
           style={{ background: spotlight }}
         />
 
         <div className="relative flex items-center justify-between gap-2">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1
-                       text-[10px] font-semibold uppercase tracking-[0.14em]
-                       bg-[var(--pdp-hw-badge-bg)] text-[var(--pdp-hw-badge-fg)]
-                       border border-[var(--pdp-hw-badge-border)]
-                       dark:bg-white/10 dark:text-[var(--pdp-hw-fg)] dark:border-white/15"
+                     text-[10px] font-semibold uppercase tracking-[0.14em]
+                     bg-[var(--pdp-hw-badge-bg)] text-[var(--pdp-hw-badge-fg)]
+                     border border-[var(--pdp-hw-badge-border)]
+                     dark:bg-white/10 dark:text-[var(--pdp-hw-fg)] dark:border-white/15"
           >
             <Sparkles
               className="size-3 text-[var(--pdp-hw-badge-fg)] dark:text-[var(--pdp-hw-accent)]"
@@ -128,7 +128,7 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
 
           <div
             className="relative h-2.5 min-w-[80px] flex-1 overflow-hidden rounded-full
-                       bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]"
+                     bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -137,7 +137,7 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
           >
             <motion.div
               className="relative h-full w-full overflow-hidden rounded-full bg-[var(--pdp-hw-accent)]
-                         shadow-[0_0_12px_var(--pdp-hw-accent)]"
+                       shadow-[0_0_12px_var(--pdp-hw-accent)]"
               style={{ transformOrigin: "left center" }}
               initial={reduce ? false : { scaleX: 0 }}
               animate={{ scaleX: progress / 100 }}
@@ -163,9 +163,9 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
           {/* span, а не button: кнопку нельзя вкладывать в ссылку */}
           <span
             className="inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-semibold
-                       bg-[var(--pdp-hw-coin)] text-[var(--pdp-hw-coin-fg)]
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.18)]
-                       transition-[filter] group-hover:brightness-105"
+                     bg-[var(--pdp-hw-coin)] text-[var(--pdp-hw-coin-fg)]
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.18)]
+                     transition-[filter] group-hover:brightness-105"
           >
             {t("homework.continue")}
             <ArrowRight

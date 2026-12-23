@@ -1,6 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
+// ─── Статические импорты глобальных namespace'ов (нужны на старте) ───
 import * as enAuthMod from "./locales/eng/global/auth";
 import * as ruAuthMod from "./locales/ru/global/auth";
 import * as uzAuthMod from "./locales/uz/global/auth";
@@ -39,9 +40,12 @@ const uzNotfound = pick(uzNotfoundMod);
 export const normalizeLang = (lng: string) => lng.split("-")[0].toLowerCase();
 
 // ─── Авто-карта файлов ───
-const localeModules = import.meta.glob<Record<string, unknown>>(
+// Исключаем global/* — они уже статически импортированы выше,
+// иначе Vite ругается INEFFECTIVE_DYNAMIC_IMPORT.
+const localeModules = import.meta.glob<Record<string, unknown>>([
   "./locales/*/*/*.ts",
-);
+  "!./locales/*/global/*.ts",
+]);
 
 type LoaderMap = Record<string, () => Promise<Record<string, unknown>>>;
 const loaders: LoaderMap = {};
@@ -88,10 +92,6 @@ const NS_MAP: Record<string, { role: string; file: string }> = {
   teacherMock: { role: "teacher", file: "mock" },
   teacherSchedule: { role: "teacher", file: "schedule" },
   teacherSettings: { role: "teacher", file: "settings" },
-  auth: { role: "global", file: "auth" },
-  supportModal: { role: "global", file: "supportModal" },
-  legal: { role: "global", file: "legal" },
-  notfound: { role: "global", file: "notfound" },
 };
 
 const pending = new Map<string, Promise<void>>();

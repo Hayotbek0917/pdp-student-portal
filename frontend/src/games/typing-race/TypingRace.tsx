@@ -17,6 +17,8 @@ import {
   type Variants,
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
+import { lazy, Suspense } from "react";
+
 import confetti from "canvas-confetti";
 import {
   Gamepad2,
@@ -26,7 +28,6 @@ import {
   Star,
   Trophy,
 } from "lucide-react";
-import Scene from "./Scene";
 import {
   progressOf,
   rankScore,
@@ -34,6 +35,8 @@ import {
   type RacerMeta,
 } from "./raceHelpers";
 import { randomText } from "./Typing-words";
+
+const Scene = lazy(() => import("./Scene"));
 
 type Status = "idle" | "running" | "done";
 type Level = "easy" | "normal" | "hard";
@@ -248,10 +251,7 @@ export default function TypingRace() {
       if (e.key === "Tab") {
         e.preventDefault();
         restart();
-      } else if (
-        e.key === "Escape" ||
-        (e.key === "Enter" && status === "done")
-      )
+      } else if (e.key === "Escape" || (e.key === "Enter" && status === "done"))
         restart();
     };
     window.addEventListener("keydown", onKey);
@@ -296,7 +296,10 @@ export default function TypingRace() {
       const t = performance.now();
       startTime = t;
       const speeds = Object.fromEntries(
-        BOTS.map((b) => [b.id, b.wpm * LEVELS[level].k * (0.85 + Math.random() * 0.3)]),
+        BOTS.map((b) => [
+          b.id,
+          b.wpm * LEVELS[level].k * (0.85 + Math.random() * 0.3),
+        ]),
       );
       race.current.start = t;
       race.current.textLen = text.length;
@@ -400,7 +403,9 @@ export default function TypingRace() {
           </div>
         </motion.header>
         <motion.div className="tr-stage" ref={stageRef} variants={hero}>
-          <Scene racers={RACERS} race={race} />
+          <Suspense fallback={<div className="h-full w-full" />}>
+            <Scene racers={RACERS} race={race} />
+          </Suspense>
 
           <ul className="tr-board">
             {ranked.map((x, i) => (
@@ -624,7 +629,8 @@ export default function TypingRace() {
           </div>
           <small className="tr-help">
             <kbd className="tr-kbd">Space</kbd> — keyingi so'z ·{" "}
-            <kbd className="tr-kbd">Esc</kbd> / <kbd className="tr-kbd">Tab</kbd> — qayta boshlash
+            <kbd className="tr-kbd">Esc</kbd> /{" "}
+            <kbd className="tr-kbd">Tab</kbd> — qayta boshlash
           </small>
         </motion.section>
       </motion.div>

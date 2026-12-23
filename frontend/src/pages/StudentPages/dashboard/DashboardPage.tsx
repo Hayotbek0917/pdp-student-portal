@@ -24,16 +24,17 @@ import { useTranslation } from "react-i18next";
 
 import { StatsAndRatingCard } from "../../../features/student-dashboard/components/StatsAndRatingCard";
 import { ActiveHomeworkCard } from "../../../features/student-dashboard/components/ActiveHomeworkCard";
+import { StudentWelcomeHeader } from "../../../features/student-dashboard/components/StudentWelcomeHeader";
 import { UpcomingLessonCard } from "../../../features/student-dashboard/components/right-panel/UpcomingLessonCard";
 import { useDashboardData } from "../../../features/student-dashboard/models/dashboard.queries";
 import { GroupLeadersCard } from "../../../features/student-dashboard/components/right-panel/GroupLeadersCard";
-
 import shapka from "../../../shared/assets/images/shapka-sayta.jpeg";
 
 import type {
   LibraryItem,
   MiniGame,
   ServiceItem,
+  StudentProfile,
   WeeklyActivity,
 } from "../../../features/student-dashboard/types/dashboard.types";
 
@@ -185,10 +186,6 @@ function InlineSkeleton({ height }: { height: string }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  ERROR BOUNDARY                                                     */
-/* ------------------------------------------------------------------ */
-
 class SectionBoundary extends Component<
   { label: string; children: ReactNode },
   { failed: boolean }
@@ -214,29 +211,29 @@ class SectionBoundary extends Component<
 }
 
 /* ------------------------------------------------------------------ */
-/*  GRID ITEM (reveal on scroll; lead item is bolder, others calmer)   */
+/*  ITEM: reveal on scroll. `lead` = главный блок (смелее, со свечением) */
 /* ------------------------------------------------------------------ */
 
 function Item({
   children,
   className = "",
-  lead = false,
   delay = 0,
+  lead = false,
 }: {
   children: ReactNode;
   className?: string;
-  lead?: boolean;
   delay?: number;
+  lead?: boolean;
 }) {
   const reduce = useReducedMotion();
 
   return (
     <motion.div
-      className={`min-w-0 ${lead ? "relative isolate" : ""} ${className}`}
+      className={`min-w-0 break-words ${lead ? "relative isolate" : ""} ${className}`}
       initial={
         reduce
           ? false
-          : { opacity: 0, y: lead ? 36 : 24, scale: lead ? 0.96 : 0.98 }
+          : { opacity: 0, y: lead ? 36 : 24, scale: lead ? 0.95 : 0.97 }
       }
       whileInView={{
         opacity: 1,
@@ -245,16 +242,16 @@ function Item({
         transition: {
           type: "spring",
           stiffness: lead ? 170 : 210,
-          damping: lead ? 20 : 24,
+          damping: lead ? 19 : 24,
           delay,
         },
       }}
       viewport={{ once: true, amount: 0.1 }}
       whileHover={
-        reduce || lead
+        reduce
           ? undefined
           : {
-              y: -3,
+              y: lead ? -4 : -3,
               transition: { type: "spring", stiffness: 350, damping: 24 },
             }
       }
@@ -262,7 +259,7 @@ function Item({
       {lead && (
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-3 -z-10 rounded-[2.25rem] bg-emerald-400/10 blur-2xl"
+          className="pointer-events-none absolute -inset-2 -z-10 rounded-[2rem] bg-emerald-400/15 blur-2xl"
         />
       )}
       {children}
@@ -271,7 +268,7 @@ function Item({
 }
 
 /* ------------------------------------------------------------------ */
-/*  HERO FRAME (spotlight + running border) — unchanged logic          */
+/*  HERO FRAME (spotlight + running border)                            */
 /* ------------------------------------------------------------------ */
 
 function HeroFrame({ children }: { children: ReactNode }) {
@@ -335,81 +332,71 @@ function HeroFrame({ children }: { children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  HERO BANNER + GREETING                                             */
+/*  GREETING                                                           */
 /* ------------------------------------------------------------------ */
 
 const spring = { type: "spring", stiffness: 260, damping: 26 } as const;
 
 const greetingVariants: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.12, delayChildren: 0.15 } },
+  show: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } },
 };
 
 const lineVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0, transition: spring },
 };
 
-function Hero({ greeting, subtitle }: { greeting: string; subtitle: string }) {
+function Greeting({
+  greeting,
+  subtitle,
+}: {
+  greeting: string;
+  subtitle: string;
+}) {
   const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  // Только transform
-  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "10%"]);
+  const { scrollY } = useScroll();
+  // Приветствие чуть уезжает вверх и гаснет при скролле (transform/opacity)
+  const y = useTransform(scrollY, [0, 220], [0, -36]);
+  const opacity = useTransform(scrollY, [0, 200], [1, 0]);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
-      <div
-        ref={ref}
-        className="relative isolate flex min-h-36 items-end overflow-hidden rounded-3xl lg:min-h-52"
+    <motion.div
+      style={reduce ? undefined : { y, opacity }}
+      className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-19"
+    >
+      <motion.div
+        variants={greetingVariants}
+        initial="hidden"
+        animate="show"
+        className="mb-3 flex flex-col gap-1.5 sm:mb-4"
       >
-        <motion.img
-          src={shapka}
-          alt=""
-          aria-hidden
-          style={reduce ? { scale: 1.25 } : { y: imgY, scale: 1.25 }}
-          className="absolute inset-0 -z-10 size-full object-cover object-center"
-        />
-        {/* Затемнение внутри карточки: край баннера больше не режется о фон страницы */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-[#0E1513]/40 to-[#0E1513]/90" />
-
-        <motion.div
-          variants={greetingVariants}
-          initial="hidden"
-          animate="show"
-          className="relative flex min-w-0 flex-col gap-1.5 px-5 pb-5 pt-16 sm:px-8 sm:pb-6 sm:pt-20 lg:px-10 lg:pb-8 lg:pt-24"
+        <div className="flex items-center gap-3 sm:gap-4">
+          {/* вертикальная неоновая полоса */}
+          <motion.span
+            initial={reduce ? false : { scaleY: 0 }}
+            animate={{ scaleY: 1 }}
+            transition={{ type: "spring", stiffness: 160, damping: 20 }}
+            className="h-9 w-[3px] shrink-0 origin-top rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 shadow-[0_0_14px_rgba(52,211,153,0.75)] sm:h-10 lg:h-12"
+          />
+          <motion.h1
+            variants={lineVariants}
+            className="min-w-0 break-words text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)] sm:text-3xl lg:text-4xl lg:leading-tight"
+          >
+            {greeting}{" "}
+            <span className="inline-block origin-[70%_70%] animate-[wave_2s_ease-in-out_infinite] drop-shadow-[0_0_14px_rgba(251,191,36,0.35)] motion-reduce:animate-none">
+              👋
+            </span>
+          </motion.h1>
+        </div>
+        <motion.p
+          variants={lineVariants}
+          className="pl-[15px] text-xs text-white/60 sm:pl-[16px] sm:text-sm lg:pl-[17px]"
         >
-          <div className="relative flex min-w-0 flex-col gap-1.5 pl-4 sm:pl-6">
-            <motion.span
-              initial={reduce ? false : { scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ type: "spring", stiffness: 160, damping: 20 }}
-              className="absolute bottom-1 left-0 top-1 w-1.5 origin-top rounded-full bg-gradient-to-b from-emerald-400 to-green-600 shadow-[0_0_15px_rgba(52,211,153,0.8)]"
-            />
-
-            <motion.h1
-              variants={lineVariants}
-              className="break-words text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)] sm:text-4xl lg:text-5xl"
-            >
-              {greeting}{" "}
-              <span className="inline-block origin-[70%_70%] scale-110 animate-[wave_2s_ease-in-out_infinite] drop-shadow-[0_0_15px_rgba(250,204,21,0.4)] motion-reduce:animate-none">
-                👋
-              </span>
-            </motion.h1>
-
-            <motion.p
-              variants={lineVariants}
-              className="max-w-2xl text-sm font-medium tracking-wide text-emerald-50/70 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] sm:text-base lg:text-lg"
-            >
-              {subtitle}
-            </motion.p>
-          </div>
-        </motion.div>
-      </div>
-    </div>
+          {subtitle}
+        </motion.p>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -420,6 +407,7 @@ function Hero({ greeting, subtitle }: { greeting: string; subtitle: string }) {
 export default function DashboardPage() {
   const { t } = useTranslation("dashboard");
   const { data, isLoading, isError, refetch } = useDashboardData();
+  const rootRef = useRef<HTMLDivElement>(null);
 
   if (isLoading) return <DashboardSkeleton />;
 
@@ -457,25 +445,62 @@ export default function DashboardPage() {
     library,
     services,
     miniGames,
-  } = data as typeof data & { miniGames?: MiniGame[] };
+    student,
+  } = data as typeof data & {
+    miniGames?: MiniGame[];
+    student?: StudentProfile;
+  };
 
   const retry = t("page.retry");
   const hasGames = Boolean(miniGames && miniGames.length > 0);
 
+  // Мягкая тень при hover (box-shadow, без конфликта с transform от motion)
+  const SOFT =
+    "transition-shadow duration-300 hover:shadow-[0_18px_40px_-18px_rgba(16,185,129,0.35)]";
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="w-full overflow-x-clip tabular-nums">
-        <Hero
+      <div
+        ref={rootRef}
+        className="relative w-full overflow-x-clip tabular-nums"
+      >
+        {/* Шапка сайта */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden sm:h-60 lg:h-68">
+          <img
+            src={shapka}
+            alt=""
+            aria-hidden
+            className="size-full object-cover object-center scale-105 animate-[heroDrift_20s_ease-in-out_infinite] will-change-transform motion-reduce:animate-none"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.35),transparent_65%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#04100b]/70 via-transparent to-black/50" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#04100b]/20 to-[var(--background)]" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent" />
+          <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/8 to-transparent blur-2xl animate-[sheen_11s_ease-in-out_infinite] motion-reduce:animate-none" />
+        </div>
+
+        {/* Приветствие */}
+        <Greeting
           greeting={t("welcome.greeting")}
           subtitle={t("welcome.subtitle")}
         />
 
-        {/* ===== Сетка ===== */}
-        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 px-4 pt-4 sm:gap-4 sm:px-6 sm:pt-5 md:grid-cols-2 lg:grid-cols-12 lg:gap-5 lg:px-8">
+        {/* Сетка */}
+        <div className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-4 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-5 lg:px-8 lg:pt-5">
+          {student && (
+            <Item
+              delay={0.05}
+              className={`order-1 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:h-44 [&>*]:h-full ${SOFT}`}
+            >
+              <StudentWelcomeHeader student={student} />
+            </Item>
+          )}
+
           {homework && (
             <Item
               lead
-              className="order-1 md:col-span-2 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-1 [&>*]:h-full"
+              className="order-2 md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-4 lg:row-start-1 lg:h-44 [&>*]:h-full"
             >
               <ActiveHomeworkCard homework={homework} />
             </Item>
@@ -483,8 +508,8 @@ export default function DashboardPage() {
 
           {stats && (
             <Item
-              delay={0.1}
-              className="order-4 md:col-span-2 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-1 [&>*]:h-full"
+              delay={0.26}
+              className={`order-4 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:h-44 [&>*]:h-full ${SOFT}`}
             >
               <StatsAndRatingCard stats={stats} />
             </Item>
@@ -492,8 +517,8 @@ export default function DashboardPage() {
 
           {upcomingLesson && (
             <Item
-              delay={0.05}
-              className="order-3 md:col-span-2 lg:order-none lg:col-span-4 lg:col-start-1 lg:row-start-2 [&>*]:h-full"
+              delay={0.19}
+              className={`order-3 md:col-span-2 lg:order-none lg:col-span-4 lg:col-start-1 lg:row-start-2 lg:h-full ${SOFT}`}
             >
               <HeroFrame>
                 <UpcomingLessonCard lesson={upcomingLesson} />
@@ -503,8 +528,8 @@ export default function DashboardPage() {
 
           {library && (
             <Item
-              delay={0.1}
-              className="order-5 overflow-x-clip md:col-span-2 lg:order-none lg:col-span-4 lg:col-start-5 lg:row-start-2"
+              delay={0.33}
+              className="order-6 overflow-x-clip md:col-span-2 lg:order-none lg:col-span-5 lg:col-start-5 lg:row-start-2"
             >
               <SectionBoundary label={retry}>
                 <Suspense fallback={<InlineSkeleton height="18rem" />}>
@@ -514,12 +539,16 @@ export default function DashboardPage() {
             </Item>
           )}
 
-          <div className="contents lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-5 lg:self-start">
-            <Item delay={0.15} className="order-6 md:col-span-2 lg:order-none">
+          {/* Правая колонка: GroupLeaders + MiniGames (3 колонки, 10–12) */}
+          <div className="contents lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-5 lg:self-start">
+            <Item delay={0.4} className="order-5 md:col-span-2 lg:order-none">
               <GroupLeadersCard leaders={groupLeaders} />
             </Item>
             {hasGames && (
-              <Item delay={0.2} className="order-7 md:col-span-2 lg:order-none">
+              <Item
+                delay={0.47}
+                className="order-7 md:col-span-2 lg:order-none"
+              >
                 <SectionBoundary label={retry}>
                   <Suspense fallback={<InlineSkeleton height="7.5rem" />}>
                     <MiniGamesList games={miniGames!.slice(0, 3)} />
@@ -529,8 +558,9 @@ export default function DashboardPage() {
             )}
           </div>
 
+          {/* 3 ряд: Services */}
           {services && (
-            <Item className="order-8 self-start overflow-x-clip md:col-span-2 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-3">
+            <Item className="order-8 self-start overflow-x-clip md:col-span-2 lg:order-none lg:col-span-9 lg:col-start-1 lg:row-start-3">
               <SectionBoundary label={retry}>
                 <Suspense fallback={<InlineSkeleton height="14rem" />}>
                   <ServicesCarousel services={services} />
@@ -541,7 +571,7 @@ export default function DashboardPage() {
         </div>
 
         {weeklyActivity && (
-          <div className="mx-auto mt-3 w-full max-w-[1600px] px-4 sm:mt-4 sm:px-6 lg:mt-5 lg:px-8">
+          <div className="relative z-10 mx-auto mt-3 w-full max-w-[1600px] px-4 sm:mt-4 sm:px-6 lg:mt-5 lg:px-8">
             <Item>
               <SectionBoundary label={retry}>
                 <Suspense fallback={<InlineSkeleton height="16rem" />}>

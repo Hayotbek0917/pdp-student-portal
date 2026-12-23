@@ -1,9 +1,18 @@
-import { memo, type MemoExoticComponent, type ReactElement } from "react";
+import {
+  memo,
+  useState,
+  type MemoExoticComponent,
+  type ReactElement,
+} from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { MiniGame } from "../../types/dashboard.types";
 import { Gamepad2, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+
+import typingracePhoto from "../../../../shared/assets/images/typing-race-image.jpeg";
+import bugdetective from "../../../../shared/assets/images/bug-detective-images.jpeg";
+import kahoot from "../../../../shared/assets/images/kahoot-images.jpeg";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -24,11 +33,53 @@ const cardVariants: Variants = {
 
 const MotionLink = motion.create(Link);
 
-// Одна колонка, компактная высота
+// Чуть увеличил высоту, чтобы фон-фото смотрелось лучше
 const CARD_SIZE = {
   W: "w-full",
-  H: "h-[88px]",
+  H: "h-[96px] sm:h-[104px]",
 };
+
+type GameVisual = {
+  photo: string;
+  title: string;
+  subtitle?: string;
+  href: string;
+};
+
+const GAME_VISUALS: Record<string, GameVisual> = {
+  "1": {
+    photo: typingracePhoto,
+    title: "Typing Race",
+    href: "/typingrace",
+  },
+  "2": {
+    photo: kahoot,
+    title: "Tezkor Savol",
+    href: "/kahoot",
+  },
+  "3": {
+    photo: bugdetective,
+    title: "Bug Detective",
+    href: "/bugdetective",
+  },
+};
+
+const FALLBACK_VISUAL: GameVisual = {
+  photo: "",
+  title: "Мини-игра",
+  subtitle: "Скоро",
+  href: "/",
+};
+
+function getGameVisual(game: MiniGame): GameVisual {
+  const key = String(game.id ?? "");
+  return (
+    GAME_VISUALS[key] ?? {
+      ...FALLBACK_VISUAL,
+      title: game.title || FALLBACK_VISUAL.title,
+    }
+  );
+}
 
 function GameCard({
   game,
@@ -39,16 +90,20 @@ function GameCard({
   index: number;
   reduce: boolean;
 }) {
+  const visual = getGameVisual(game);
+  const [imgFailed, setImgFailed] = useState(false);
+  const showPhoto = Boolean(visual.photo) && !imgFailed;
+
   return (
     <MotionLink
-      to="/typingrace"
+      to={visual.href}
       variants={cardVariants}
       whileHover={reduce ? undefined : { y: -2 }}
       whileTap={reduce ? undefined : { scale: 0.98 }}
       transition={{ type: "spring", stiffness: 400, damping: 26 }}
       className={`relative overflow-hidden group ${CARD_SIZE.W} ${CARD_SIZE.H}
-                 flex flex-col justify-between
-                 rounded-[24px] bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
+                 flex flex-col justify-end
+                 rounded-[24px] bg-[var(--pdp-card-bg)] text-white
                  border border-[var(--pdp-card-border)]
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  p-3.5 sm:p-4 text-left cursor-pointer
@@ -58,15 +113,46 @@ function GameCard({
                  focus-visible:outline-2 focus-visible:outline-offset-2
                  focus-visible:outline-[var(--pdp-lib-accent-fg)]
                  before:pointer-events-none before:absolute before:inset-0
-                 before:rounded-[inherit]
-                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
-                 after:pointer-events-none after:absolute after:inset-x-4 after:top-0
-                 after:h-px after:bg-gradient-to-r after:from-transparent
-                 after:via-white/25 after:to-transparent`}
+                 before:rounded-[inherit] before:z-30
+                 before:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]`}
     >
+      {/* Фон-фото на весь div */}
+      {showPhoto ? (
+        <img
+          src={visual.photo}
+          alt={visual.title}
+          onError={() => setImgFailed(true)}
+          draggable={false}
+          className="pointer-events-none absolute inset-0 size-full object-cover object-center
+                     transition-transform duration-500 ease-out
+                     group-hover:scale-[1.06]"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 grid place-items-center
+                     bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+        >
+          <Gamepad2 className="size-8" />
+        </span>
+      )}
+
+      {/* Затемнение поверх фото для читаемости текста */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-10"
+        className="pointer-events-none absolute inset-0 z-10
+                   bg-gradient-to-t from-black/85 via-black/40 to-black/10"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10
+                   bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.35)_100%)]"
+      />
+
+      {/* Блик при hover */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-20"
       >
         {!reduce && (
           <span
@@ -76,64 +162,27 @@ function GameCard({
                        bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent"
           />
         )}
-
-        {!reduce && (
-          <motion.span
-            className="absolute -top-12 -right-12 size-32 rounded-full
-                       blur-[44px] bg-[var(--pdp-lib-accent)] opacity-55"
-            animate={{ x: [0, -22, 0], y: [0, 20, 0] }}
-            transition={{
-              duration: 10 + (index % 3) * 2,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
-        )}
-
-        <span
-          className="absolute inset-0
-                     bg-[radial-gradient(120%_120%_at_50%_0%,transparent_55%,rgba(0,0,0,0.18)_100%)]
-                     opacity-70"
-        />
       </span>
 
-      <div className="relative z-20 shrink-0 size-10">
-        {!reduce && (
-          <motion.span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-[12px] bg-[var(--pdp-lib-accent)]"
-            animate={{ scale: [1, 1.5], opacity: [0.28, 0] }}
-            transition={{
-              duration: 2.6,
-              repeat: Infinity,
-              ease: "easeOut",
-              delay: index * 0.3,
-            }}
-          />
-        )}
-        <div
-          className="relative grid place-items-center size-full rounded-[12px]
-                     bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]
-                     border border-white/10 dark:border-white/15
-                     shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.10)]
-                     transition-transform duration-300 ease-out
-                     group-hover:scale-105"
-        >
-          <Gamepad2 className="size-5" aria-hidden="true" />
-        </div>
-      </div>
-
+      {/* Название + стрелка */}
       <div className="relative z-20 flex items-end justify-between gap-2">
-        <span className="text-[13px] sm:text-sm font-semibold text-[var(--pdp-lib-fg)] truncate tracking-[-0.01em]">
-          {game.title}
+        <span className="flex flex-col min-w-0">
+          <span className="text-[13px] sm:text-sm font-semibold text-white truncate tracking-[-0.01em] drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+            {visual.title}
+          </span>
+          {visual.subtitle && (
+            <span className="text-[11px] text-white/70 truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+              {visual.subtitle}
+            </span>
+          )}
         </span>
 
         <span
           aria-hidden="true"
           className="grid place-items-center shrink-0 size-7 rounded-full
-                     bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]
-                     border border-white/10 dark:border-white/15
-                     shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.10)]
+                     bg-white/15 text-white backdrop-blur-sm
+                     border border-white/20
+                     shadow-[0_1px_2px_rgba(0,0,0,0.25)]
                      transition-transform duration-300 ease-out
                      group-hover:scale-110"
         >
@@ -149,9 +198,7 @@ export interface MiniGamesListProps {
   maxHeight?: string;
 }
 
-function MiniGamesListBase({
-  games,
-}: MiniGamesListProps) {
+function MiniGamesListBase({ games }: MiniGamesListProps) {
   const items = safeArray(games);
   const reduce = useReducedMotion() ?? false;
   if (!items.length) return null;

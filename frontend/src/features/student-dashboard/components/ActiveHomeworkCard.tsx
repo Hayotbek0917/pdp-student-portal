@@ -61,12 +61,13 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
     tiltY.set(0);
   };
 
+  // ActiveHomeworkCard.tsx
   return (
     <Link to="/lessons" className="block h-full w-full min-w-0 rounded-[28px]">
       <motion.div
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
-        className="group relative flex h-full w-[1120px]  right-[382px] min-w-0 flex-col justify-between gap-3 overflow-hidden
+        className="group relative flex h-full w-full min-w-0 flex-col justify-between gap-3 overflow-hidden
                  rounded-[28px] px-5 py-4 text-[var(--pdp-hw-fg)] shadow-[var(--pdp-hw-shadow)]
                  border border-emerald-900/60 dark:border-white/10
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]"

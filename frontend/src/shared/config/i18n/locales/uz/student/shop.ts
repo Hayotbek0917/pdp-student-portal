@@ -19,6 +19,7 @@ export const shop = {
   },
   card: {
     buyAria: "{{title}} — sotib olish",
+    processing: "Ko'rib chiqilmoqda",
     priceAria: "{{title}}, {{price}} tanga",
   },
   empty: {

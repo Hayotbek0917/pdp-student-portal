@@ -7,7 +7,7 @@ import {
   useReducedMotion,
   type Variants,
 } from "motion/react";
-import { Coins, Search, X, ShoppingBag, Sparkles } from "lucide-react";
+import { Coins, Search, X, ShoppingBag, Sparkles, Clock } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import ItemDetailModal from "./ItemDetailModal";
@@ -176,10 +176,12 @@ function ProductCard({
   product,
   onClick,
   reduce,
+  isProcessing,
 }: {
   product: Product;
   onClick: () => void;
   reduce: boolean;
+  isProcessing: boolean;
 }) {
   const { t } = useTranslation("studentShop");
 
@@ -270,34 +272,49 @@ function ProductCard({
         </h3>
 
         <div className="mt-4 flex items-stretch gap-2">
-          <div
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-[14px]
-                          bg-[#00b533] px-3 py-2.5 font-bold text-white tabular-nums
-                          shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]"
-          >
-            <Coins className="size-4" />
-            <span className="text-sm sm:text-base">
-              {product.price.toLocaleString()}
-            </span>
-          </div>
-          <motion.button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClick();
-            }}
-            whileHover={reduce ? undefined : { scale: 1.05 }}
-            whileTap={reduce ? undefined : { scale: 0.95 }}
-            transition={SPRING}
-            className="inline-flex items-center justify-center rounded-[14px]
-                       border border-[#00b533] bg-[#00b533]/10 px-3 py-2.5
-                       text-sm font-bold text-[#00b533]
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
-                       transition-colors hover:bg-[#00b533] hover:text-white"
-            aria-label={t("card.buyAria", { title: product.title })}
-          >
-            <ShoppingBag className="size-4" />
-          </motion.button>
+          {isProcessing ? (
+            <div
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-[14px]
+                            bg-amber-500 px-3 py-2.5 font-bold text-white
+                            shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(245,158,11,0.35)]"
+            >
+              <Clock className="size-4" />
+              <span className="text-sm sm:text-base">
+                {t("card.processing")}
+              </span>
+            </div>
+          ) : (
+            <>
+              <div
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-[14px]
+                              bg-[#00b533] px-3 py-2.5 font-bold text-white tabular-nums
+                              shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.28)]"
+              >
+                <Coins className="size-4" />
+                <span className="text-sm sm:text-base">
+                  {product.price.toLocaleString()}
+                </span>
+              </div>
+              <motion.button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                whileHover={reduce ? undefined : { scale: 1.05 }}
+                whileTap={reduce ? undefined : { scale: 0.95 }}
+                transition={SPRING}
+                className="inline-flex items-center justify-center rounded-[14px]
+                           border border-[#00b533] bg-[#00b533]/10 px-3 py-2.5
+                           text-sm font-bold text-[#00b533]
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                           transition-colors hover:bg-[#00b533] hover:text-white"
+                aria-label={t("card.buyAria", { title: product.title })}
+              >
+                <ShoppingBag className="size-4" />
+              </motion.button>
+            </>
+          )}
         </div>
       </div>
     </motion.article>
@@ -312,6 +329,17 @@ export default function ShopPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const [processingIds, setProcessingIds] = useState<Set<number>>(new Set());
+
+  const handleConfirmOrder = (productId: number) => {
+    setProcessingIds((prev) => {
+      const next = new Set(prev);
+      next.add(productId);
+      return next;
+    });
+    setSelectedProduct(null);
+  };
 
   const categories = CATEGORY_KEYS.map((c) => ({
     key: c.key,
@@ -394,9 +422,7 @@ export default function ShopPage() {
                     className="relative z-10 whitespace-nowrap rounded-[12px] px-4 py-2
                                text-sm font-semibold transition-colors
                                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
-                    style={{
-                      color: active ? "#fff" : undefined,
-                    }}
+                    style={{ color: active ? "#fff" : undefined }}
                   >
                     {active && (
                       <motion.span
@@ -531,6 +557,7 @@ export default function ShopPage() {
                       key={product.id}
                       product={product}
                       reduce={reduce}
+                      isProcessing={processingIds.has(product.id)}
                       onClick={() => setSelectedProduct(product)}
                     />
                   ))}
@@ -543,6 +570,7 @@ export default function ShopPage() {
             isOpen={!!selectedProduct}
             onClose={() => setSelectedProduct(null)}
             product={selectedProduct}
+            onConfirm={handleConfirmOrder}
           />
         </div>
       </div>

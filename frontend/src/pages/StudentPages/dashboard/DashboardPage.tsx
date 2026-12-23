@@ -464,20 +464,22 @@ export default function DashboardPage() {
         ref={rootRef}
         className="relative w-full overflow-x-clip tabular-nums"
       >
-        {/* Шапка сайта */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden sm:h-60 lg:h-68">
-          <img
-            src={shapka}
-            alt=""
-            aria-hidden
-            className="size-full object-cover object-center scale-105 animate-[heroDrift_20s_ease-in-out_infinite] will-change-transform motion-reduce:animate-none"
-          />
-          <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.35),transparent_65%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#04100b]/70 via-transparent to-black/50" />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#04100b]/20 to-[var(--background)]" />
-          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent" />
-          <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/8 to-transparent blur-2xl animate-[sheen_11s_ease-in-out_infinite] motion-reduce:animate-none" />
+        <div className="pointer-events-none absolute left-[29px] inset-x-0 top-0 w-[1500px] h-52 overflow-hidden rounded-2xl dark:rounded-none sm:h-60 lg:h-68">
+          <div className="relative size-full dark:[mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[mask-composite:intersect] dark:[-webkit-mask-composite:source-in]">
+            <img
+              src={shapka}
+              alt=""
+              aria-hidden
+              className="size-full object-cover object-center scale-105 animate-[heroDrift_20s_ease-in-out_infinite] will-change-transform motion-reduce:animate-none opacity-100"
+            />
+            {/* Лёгкое затемнение слева, чтобы белый текст читался и на светлой, и на тёмной теме */}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#04100b]/85 via-[#04100b]/45 to-transparent dark:from-[#04100b]/70 dark:via-transparent dark:to-black/50" />
+            <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.28),transparent_65%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
+            {/* Уход в #0b0f14 только для dark theme */}
+            <div className="hidden dark:block absolute inset-0 bg-gradient-to-b from-transparent via-[#0b0f14]/35 to-[#0b0f14]" />
+            <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/8 to-transparent blur-2xl animate-[sheen_11s_ease-in-out_infinite] motion-reduce:animate-none" />
+          </div>
         </div>
 
         {/* Приветствие */}

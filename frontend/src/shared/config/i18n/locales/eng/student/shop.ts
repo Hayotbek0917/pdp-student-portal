@@ -19,6 +19,7 @@ export const shop = {
   },
   card: {
     buyAria: "{{title}} — buy",
+    processing: "In Progress",
     priceAria: "{{title}}, {{price}} coins",
   },
   empty: {

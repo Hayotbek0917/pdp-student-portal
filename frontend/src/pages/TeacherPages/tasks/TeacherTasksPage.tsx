@@ -1,5 +1,12 @@
-import { memo } from "react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { memo, useEffect, useRef, useState } from "react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  type Variants,
+} from "framer-motion";
 import {
   ClipboardList,
   Plus,
@@ -9,9 +16,13 @@ import {
   ExternalLink,
   Coins,
   Clock,
+  Flame,
 } from "lucide-react";
 
+import AddNewTask from "./ui/AddNewTask";
+import AddLogicTasks from "./ui/AddLogicTasks";
 const EASE = [0.22, 1, 0.36, 1] as const;
+const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
 
 const listVariants: Variants = {
   hidden: {},
@@ -19,8 +30,13 @@ const listVariants: Variants = {
 };
 
 const cardVariants: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
+  hidden: { opacity: 0, y: 16, scale: 0.98 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.5, ease: EASE },
+  },
 };
 
 interface HomeworkItem {
@@ -123,6 +139,138 @@ const problems: ProblemItem[] = [
   },
 ];
 
+/* Стеклянная панель с conic-рамкой, spotlight, бликом и 3D-наклоном */
+const GlassPanel = memo(function GlassPanel({
+  children,
+  reduce,
+  className = "",
+}: {
+  children: React.ReactNode;
+  reduce: boolean;
+  className?: string;
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const mx = useMotionValue(-300);
+  const my = useMotionValue(-300);
+  const tiltX = useMotionValue(0);
+
+  const tiltY = useMotionValue(0);
+  const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24 });
+  const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24 });
+  const spotlight = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+
+  useEffect(
+    () => () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  const handleMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduce || e.pointerType !== "mouse") return;
+    const el = ref.current;
+    if (!el || rafRef.current) return;
+    const { clientX, clientY } = e;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const r = el.getBoundingClientRect();
+      const x = clientX - r.left;
+      const y = clientY - r.top;
+      mx.set(x);
+      my.set(y);
+      tiltY.set((x / r.width - 0.5) * 2.5);
+      tiltX.set((0.5 - y / r.height) * 2.5);
+    });
+  };
+
+  const handleLeave = () => {
+    mx.set(-300);
+    my.set(-300);
+    tiltX.set(0);
+    tiltY.set(0);
+  };
+
+  return (
+    <motion.section
+      ref={ref}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      variants={cardVariants}
+      style={{ rotateX, rotateY, transformPerspective: 1000 }}
+      className={`group relative overflow-hidden rounded-[24px] p-px
+                  [transform-style:preserve-3d] ${className}`}
+    >
+      {!reduce && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 grid place-items-center
+                     opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+        >
+          <span
+            className="block size-[180%] shrink-0
+                       bg-[conic-gradient(from_0deg,transparent_0_70%,var(--pdp-card-accent)_90%,var(--pdp-card-accent)_100%)]
+                       animate-[spin_6s_linear_infinite]
+                       [animation-play-state:paused] group-hover:[animation-play-state:running]
+                       will-change-transform"
+          />
+        </span>
+      )}
+
+      <div
+        className="relative overflow-hidden rounded-[23px]
+                   border border-[var(--pdp-card-border)]
+                   bg-[var(--pdp-card-bg)] p-4 sm:p-5
+                   shadow-[var(--pdp-stat-shadow)]
+                   transition-[border-color,box-shadow] duration-300
+                   group-hover:border-[var(--pdp-card-hover-br)]
+                   group-hover:shadow-[var(--pdp-card-hover-sh)]"
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full
+                     blur-2xl opacity-45 transition-transform duration-700
+                     group-hover:scale-125"
+          style={{
+            background:
+              "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
+          }}
+        />
+
+        {!reduce && (
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-0
+                       mix-blend-soft-light transition-opacity duration-500
+                       group-hover:opacity-100"
+            style={{ background: spotlight }}
+          />
+        )}
+
+        {!reduce && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                       -translate-x-full group-hover:translate-x-[420%]
+                       transition-transform duration-[1000ms] ease-out
+                       bg-gradient-to-r from-transparent via-[var(--pdp-card-shine)] to-transparent"
+          />
+        )}
+
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px
+                     bg-gradient-to-r from-transparent via-white/40 to-transparent
+                     dark:via-white/15"
+        />
+
+        <div className="relative z-10">{children}</div>
+      </div>
+    </motion.section>
+  );
+});
+
 const HomeworkCard = memo(function HomeworkCard({
   item,
   reduce,
@@ -131,83 +279,216 @@ const HomeworkCard = memo(function HomeworkCard({
   reduce: boolean;
 }) {
   const isActive = item.status === "active";
+  const isOpen = item.status === "open";
+  const pct = Math.round((item.completed / Math.max(item.total, 1)) * 100);
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const mx = useMotionValue(-300);
+  const my = useMotionValue(-300);
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24 });
+  const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24 });
+  const spotlight = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+
+  useEffect(
+    () => () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduce || e.pointerType !== "mouse") return;
+    const el = cardRef.current;
+    if (!el || rafRef.current) return;
+    const { clientX, clientY } = e;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const r = el.getBoundingClientRect();
+      const x = clientX - r.left;
+      const y = clientY - r.top;
+      mx.set(x);
+      my.set(y);
+      tiltY.set((x / r.width - 0.5) * 3);
+      tiltX.set((0.5 - y / r.height) * 3);
+    });
+  };
+
+  const handleLeave = () => {
+    mx.set(-300);
+    my.set(-300);
+    tiltX.set(0);
+    tiltY.set(0);
+  };
 
   return (
     <motion.div
+      ref={cardRef}
       variants={cardVariants}
-      className={`rounded-[14px] border p-3.5 sm:p-4 transition-colors duration-300
-                  ${reduce ? "" : "hover:border-[var(--pdp-card-hover-br)]"}`}
-      style={
-        isActive
-          ? {
-              backgroundColor: "rgba(34,197,94,0.06)",
-              borderColor: "#22c55e",
-            }
-          : {
-              backgroundColor: "var(--pdp-stat-bg)",
-              borderColor: "var(--pdp-card-border)",
-            }
-      }
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      whileHover={reduce ? undefined : { y: -4 }}
+      transition={SPRING}
+      style={{ rotateX, rotateY, transformPerspective: 900 }}
+      className="group relative overflow-hidden rounded-[18px] p-px
+                 [transform-style:preserve-3d]"
     >
-      <div className="flex items-start gap-3">
-        {/* Status icon */}
-        <span className="mt-0.5 shrink-0">
-          {isActive ? (
-            <CheckCircle2 className="size-5 text-[#22c55e]" />
-          ) : (
-            <Circle
-              className="size-5"
-              style={{ color: "var(--pdp-stat-fg-muted)" }}
-            />
-          )}
+      {!reduce && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 grid place-items-center
+                      transition-opacity duration-500 group-hover:opacity-100
+                      ${isActive ? "opacity-80" : "opacity-0"}`}
+        >
+          <span
+            className="block size-[240%] shrink-0
+                       bg-[conic-gradient(from_0deg,transparent_0_68%,var(--pdp-card-accent)_88%,var(--pdp-card-accent)_100%)]
+                       animate-[spin_4s_linear_infinite]
+                       will-change-transform"
+          />
         </span>
+      )}
 
-        <div className="min-w-0 flex-1">
-          {/* Title row */}
-          <div className="flex items-start justify-between gap-2">
-            <p
-              className="text-[13px] sm:text-[14px] font-semibold leading-snug"
-              style={{ color: "var(--foreground)" }}
-            >
-              {item.title}
+      <div
+        className={`relative overflow-hidden rounded-[17px] border
+                    bg-[var(--pdp-stat-bg)] p-3.5 sm:p-4
+                    shadow-[var(--pdp-stat-shadow)]
+                    transition-[border-color,box-shadow] duration-300
+                    group-hover:shadow-[var(--pdp-card-hover-sh)]
+                    ${
+                      isActive
+                        ? "border-[var(--pdp-lib-accent-fg)]/50"
+                        : "border-[var(--pdp-card-border)] group-hover:border-[var(--pdp-card-hover-br)]"
+                    }`}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-14 -right-10 size-36 rounded-full
+                     blur-2xl opacity-45 transition-transform duration-700
+                     group-hover:scale-150"
+          style={{
+            background: isActive
+              ? "radial-gradient(closest-side, rgba(34,197,94,0.35), transparent)"
+              : "radial-gradient(closest-side, var(--pdp-card-glow-a), transparent)",
+          }}
+        />
+
+        {!reduce && (
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-0
+                       mix-blend-soft-light transition-opacity duration-500
+                       group-hover:opacity-100"
+            style={{ background: spotlight }}
+          />
+        )}
+
+        {!reduce && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                       -translate-x-full group-hover:translate-x-[420%]
+                       transition-transform duration-[1000ms] ease-out
+                       bg-gradient-to-r from-transparent via-[var(--pdp-card-shine)] to-transparent"
+          />
+        )}
+
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-px
+                     bg-gradient-to-r from-transparent via-white/40 to-transparent
+                     dark:via-white/15"
+        />
+
+        <div className="relative z-10 flex items-start gap-3">
+          <span className="mt-0.5 shrink-0">
+            {isActive ? (
+              <CheckCircle2
+                className="size-5 text-[var(--pdp-lib-accent-fg)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Circle
+                className="size-5 text-[var(--pdp-stat-fg-muted)]"
+                aria-hidden="true"
+              />
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[13px] sm:text-[14px] font-bold leading-snug tracking-[-0.02em] text-[var(--foreground)]">
+                {item.title}
+              </p>
+              <span className="shrink-0 rounded-[8px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pdp-stat-fg-muted)]">
+                {item.group}
+              </span>
+            </div>
+
+            <p className="mt-1 text-[11px] sm:text-[12px] text-[var(--pdp-stat-fg-muted)]">
+              {item.description}
             </p>
 
-            <span
-              className="shrink-0 rounded-[6px] border px-2 py-0.5 text-[10px] font-semibold"
-              style={{
-                backgroundColor: "var(--pdp-card-bg)",
-                borderColor: "var(--pdp-card-border)",
-                color: "var(--pdp-stat-fg-muted)",
-              }}
-            >
-              {item.group}
-            </span>
-          </div>
+            {/* Прогресс */}
+            <div className="mt-3">
+              <div className="mb-1 flex items-center justify-between text-[10px] sm:text-[11px]">
+                <span className="text-[var(--pdp-stat-fg-muted)]">
+                  Topshirganlar
+                </span>
+                <span className="font-semibold tabular-nums text-[var(--pdp-lib-accent-fg)]">
+                  {item.completed}/{item.total} • {pct}%
+                </span>
+              </div>
+              <div
+                className="relative h-1.5 w-full overflow-hidden rounded-full
+                           bg-[var(--pdp-hw-track)]
+                           shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                aria-label={`${item.title} progress`}
+              >
+                <motion.div
+                  className="relative h-full overflow-hidden rounded-full
+                             bg-[var(--pdp-lib-accent-fg)]
+                             shadow-[0_0_10px_var(--pdp-lib-accent-fg)]"
+                  style={{ transformOrigin: "left center" }}
+                  initial={reduce ? false : { scaleX: 0 }}
+                  animate={{ scaleX: pct / 100 }}
+                  transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
+                >
+                  {!reduce && (
+                    <motion.span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
+                      initial={{ x: "-120%" }}
+                      animate={{ x: "380%" }}
+                      transition={{
+                        duration: 2,
+                        repeat: Infinity,
+                        repeatDelay: 2,
+                        delay: 1.2,
+                      }}
+                    />
+                  )}
+                </motion.div>
+              </div>
+            </div>
 
-          {/* Description */}
-          <p
-            className="mt-1 text-[11px] sm:text-[12px]"
-            style={{ color: "var(--pdp-stat-fg-muted)" }}
-          >
-            {item.description}
-          </p>
-
-          {/* Footer */}
-          <div
-            className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-[10px] sm:text-[11px]"
-            style={{ borderColor: "var(--pdp-card-border)" }}
-          >
-            <span
-              className="inline-flex items-center gap-1.5"
-              style={{ color: "var(--pdp-stat-fg-muted)" }}
-            >
-              <Clock className="size-3.5" />
-              Muddat: {item.deadline} • Max: {item.maxScore} ball
-            </span>
-
-            <span className="font-semibold text-[#22c55e] tabular-nums">
-              {item.completed}/{item.total} topshirdi
-            </span>
+            {/* Footer */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pdp-card-border)] pt-2.5 text-[10px] sm:text-[11px]">
+              <span className="inline-flex items-center gap-1.5 text-[var(--pdp-stat-fg-muted)]">
+                <Clock className="size-3.5" aria-hidden="true" />
+                Muddat: {item.deadline} • Max: {item.maxScore} ball
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--pdp-lib-accent-fg)]">
+                {isOpen && <Flame className="size-3.5" aria-hidden="true" />}
+                {item.completed}/{item.total} topshirdi
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -217,171 +498,366 @@ const HomeworkCard = memo(function HomeworkCard({
 
 const ProblemRow = memo(function ProblemRow({
   item,
+  reduce,
 }: {
   item: ProblemItem;
   reduce: boolean;
 }) {
-  const diffColor =
+  const diff =
     item.difficulty === "O'rta"
       ? {
           bg: "rgba(245,158,11,0.14)",
           fg: "#f59e0b",
           br: "rgba(245,158,11,0.3)",
         }
-      : {
-          bg: "rgba(34,197,94,0.14)",
-          fg: "#4ade80",
-          br: "rgba(34,197,94,0.3)",
-        };
+      : item.difficulty === "Qiyin"
+        ? {
+            bg: "rgba(239,68,68,0.14)",
+            fg: "#ef4444",
+            br: "rgba(239,68,68,0.3)",
+          }
+        : {
+            bg: "rgba(34,197,94,0.14)",
+            fg: "var(--pdp-lib-accent-fg)",
+            br: "var(--pdp-lib-accent-fg)",
+          };
+
+  const pct = Math.round((item.solved / Math.max(item.total, 1)) * 100);
+
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const mx = useMotionValue(-300);
+  const my = useMotionValue(-300);
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24 });
+  const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24 });
+  const spotlight = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+
+  useEffect(
+    () => () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduce || e.pointerType !== "mouse") return;
+    const el = rowRef.current;
+    if (!el || rafRef.current) return;
+    const { clientX, clientY } = e;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const r = el.getBoundingClientRect();
+      const x = clientX - r.left;
+      const y = clientY - r.top;
+      mx.set(x);
+      my.set(y);
+      tiltY.set((x / r.width - 0.5) * 3);
+      tiltX.set((0.5 - y / r.height) * 3);
+    });
+  };
+
+  const handleLeave = () => {
+    mx.set(-300);
+    my.set(-300);
+    tiltX.set(0);
+    tiltY.set(0);
+  };
 
   return (
     <motion.div
+      ref={rowRef}
       variants={cardVariants}
-      className="rounded-[12px] border p-3.5 transition-colors duration-300 hover:border-[var(--pdp-card-hover-br)]"
-      style={{
-        backgroundColor: "var(--pdp-stat-bg)",
-        borderColor: "var(--pdp-card-border)",
-      }}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      whileHover={reduce ? undefined : { y: -4 }}
+      transition={SPRING}
+      style={{ rotateX, rotateY, transformPerspective: 900 }}
+      className="group relative overflow-hidden rounded-[18px] p-px
+                 [transform-style:preserve-3d]"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p
-              className="text-[13px] font-semibold"
-              style={{ color: "var(--foreground)" }}
-            >
-              {item.title}
-            </p>
-            <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-semibold border"
-              style={{
-                backgroundColor: diffColor.bg,
-                color: diffColor.fg,
-                borderColor: diffColor.br,
-              }}
-            >
-              {item.difficulty}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1 text-[#f59e0b] tabular-nums">
-            +{item.points}
-            <Coins className="size-3.5" />
-          </span>
+      {!reduce && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 grid place-items-center
+                     opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        >
           <span
-            className="tabular-nums"
-            style={{ color: "var(--pdp-stat-fg-muted)" }}
+            className="block size-[240%] shrink-0
+                       bg-[conic-gradient(from_0deg,transparent_0_68%,var(--pdp-card-accent)_88%,var(--pdp-card-accent)_100%)]
+                       animate-[spin_4s_linear_infinite]
+                       [animation-play-state:paused] group-hover:[animation-play-state:running]
+                       will-change-transform"
+          />
+        </span>
+      )}
+
+      <div className="relative overflow-hidden rounded-[17px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-3.5 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)]">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-14 -right-10 size-36 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-150"
+          style={{
+            background:
+              "radial-gradient(closest-side, var(--pdp-card-glow-a), transparent)",
+          }}
+        />
+
+        {!reduce && (
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-500 group-hover:opacity-100"
+            style={{ background: spotlight }}
+          />
+        )}
+
+        {!reduce && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 -translate-x-full group-hover:translate-x-[420%] transition-transform duration-[1000ms] ease-out bg-gradient-to-r from-transparent via-[var(--pdp-card-shine)] to-transparent"
+          />
+        )}
+
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
+        />
+
+        <div className="relative z-10">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[13px] sm:text-[14px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                  {item.title}
+                </p>
+                <span
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                  style={{
+                    backgroundColor: diff.bg,
+                    color: diff.fg,
+                    borderColor: diff.br,
+                  }}
+                >
+                  {item.difficulty}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 tabular-nums text-[var(--pdp-hw-coin)]">
+                +{item.points}
+                <Coins className="size-3.5" aria-hidden="true" />
+              </span>
+              <span className="tabular-nums text-[var(--pdp-stat-fg-muted)]">
+                • {item.solved}/{item.total} yechdi
+              </span>
+            </div>
+          </div>
+
+          {/* Прогресс решения */}
+          <div className="mt-3">
+            <div
+              className="relative h-1.5 w-full overflow-hidden rounded-full
+                         bg-[var(--pdp-hw-track)]
+                         shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              aria-label={`${item.title} solved`}
+            >
+              <motion.div
+                className="relative h-full overflow-hidden rounded-full
+                           bg-[var(--pdp-lib-accent-fg)]
+                           shadow-[0_0_10px_var(--pdp-lib-accent-fg)]"
+                style={{ transformOrigin: "left center" }}
+                initial={reduce ? false : { scaleX: 0 }}
+                animate={{ scaleX: pct / 100 }}
+                transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
+              >
+                {!reduce && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
+                    initial={{ x: "-120%" }}
+                    animate={{ x: "380%" }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      repeatDelay: 2,
+                      delay: 1.2,
+                    }}
+                  />
+                )}
+              </motion.div>
+            </div>
+          </div>
+
+          <motion.a
+            href={`https://${item.url}`}
+            target="_blank"
+            rel="noreferrer"
+            whileHover={reduce ? undefined : { y: -1 }}
+            transition={SPRING}
+            className="pdp-focus mt-3 flex items-center justify-between gap-2 rounded-[12px]
+                       border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)]
+                       px-3 py-2 text-[11px] text-[var(--pdp-stat-fg-muted)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       transition-[border-color,color] duration-300
+                       hover:border-[var(--pdp-card-hover-br)]
+                       hover:text-[var(--pdp-lib-accent-fg)]
+                       focus-visible:outline-2 focus-visible:outline-offset-2
+                       focus-visible:outline-[var(--pdp-card-ring)]"
           >
-            • {item.solved}/{item.total} yechdi
-          </span>
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <Code2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{item.url}</span>
+            </span>
+            <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+          </motion.a>
         </div>
       </div>
-
-      <a
-        href={`https://${item.url}`}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-2.5 flex items-center justify-between gap-2 rounded-[8px] border px-3 py-2
-                   text-[11px] transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
-        style={{
-          backgroundColor: "var(--pdp-card-bg)",
-          borderColor: "var(--pdp-card-border)",
-          color: "var(--pdp-stat-fg-muted)",
-        }}
-      >
-        <span className="inline-flex items-center gap-1.5 truncate">
-          <Code2 className="size-3.5 shrink-0" />
-          {item.url}
-        </span>
-        <ExternalLink className="size-3.5 shrink-0" />
-      </a>
     </motion.div>
   );
 });
 
 const TeacherTasksPage = () => {
   const reduce = useReducedMotion() ?? false;
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [logicModalOpen, setLogicModalOpen] = useState(false);
 
   return (
-    <main className="pdp-app-bg min-h-screen w-full px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+      {/* фоновые свечения */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        {[
+          {
+            pos: "-left-32 -top-40",
+            color: "var(--pdp-card-glow-a)",
+            x: 80,
+            y: 50,
+          },
+          {
+            pos: "-bottom-48 -right-32",
+            color: "var(--pdp-card-glow-b)",
+            x: -70,
+            y: -45,
+          },
+        ].map((b) => (
+          <motion.div
+            key={b.pos}
+            className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+            style={{
+              background: `radial-gradient(closest-side, ${b.color}, transparent)`,
+            }}
+            animate={
+              reduce
+                ? undefined
+                : { x: [0, b.x, 0], y: [0, b.y, 0], scale: [1, 1.15, 1] }
+            }
+            transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+          />
+        ))}
+      </div>
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 sm:gap-6">
         {/* Header */}
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <motion.header
+          initial={reduce ? false : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: EASE }}
+          className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+        >
           <div className="flex items-start gap-3">
             <span
-              className="grid size-10 shrink-0 place-items-center rounded-[12px] border"
-              style={{
-                backgroundColor: "rgba(34,197,94,0.12)",
-                borderColor: "rgba(34,197,94,0.3)",
-                color: "#22c55e",
-              }}
+              className="grid size-12 shrink-0 place-items-center rounded-[14px] border
+                         border-[var(--pdp-lib-accent-fg)]/30
+                         bg-[var(--pdp-lib-accent-soft)]
+                         text-[var(--pdp-lib-accent-fg)]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
             >
-              <ClipboardList className="size-5" />
+              <ClipboardList className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <h1
-                className="font-heading text-[22px] sm:text-[26px] font-bold tracking-[-0.02em]"
-                style={{ color: "var(--foreground)" }}
-              >
+              <h1 className="font-heading text-[26px] sm:text-[32px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
                 Vazifalar
               </h1>
-              <p
-                className="mt-0.5 text-[12px] sm:text-[13px]"
-                style={{ color: "var(--pdp-stat-fg-muted)" }}
-              >
+              <p className="mt-0.5 text-[12px] sm:text-[13px] text-[var(--pdp-stat-fg-muted)]">
                 Uyga vazifalar va algoritmik masalalar ro'yxatini boshqarish
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <motion.button
               type="button"
-              className="pdp-focus inline-flex items-center gap-1.5 rounded-[10px]
-                         bg-[#22c55e] px-4 py-2.5 text-[12px] font-semibold text-[#06210f]
-                         transition-colors hover:bg-[#16a34a] active:scale-[0.98]"
+              onClick={() => setTaskModalOpen(true)}
+              whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+              whileTap={reduce ? undefined : { scale: 0.97 }}
+              transition={SPRING}
+              className="pdp-focus inline-flex items-center gap-1.5 rounded-[12px]
+                         border border-[var(--pdp-lib-accent-fg)]/40
+                         bg-[var(--pdp-lib-accent-soft)] px-4 py-2.5
+                         text-[12px] font-semibold text-[var(--pdp-lib-accent-fg)]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
+                         transition-[border-color,background-color] duration-300
+                         hover:border-[var(--pdp-card-hover-br)]
+                         focus-visible:outline-2 focus-visible:outline-offset-2
+                         focus-visible:outline-[var(--pdp-card-ring)]"
             >
-              <Plus className="size-4" />
+              <Plus className="size-4" aria-hidden="true" />
               Yangi vazifa yaratish
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
-              className="pdp-focus inline-flex items-center gap-1.5 rounded-[10px]
-                         bg-[#22c55e] px-4 py-2.5 text-[12px] font-semibold text-[#06210f]
-                         transition-colors hover:bg-[#16a34a] active:scale-[0.98]"
+              onClick={() => setLogicModalOpen(true)}
+              whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+              whileTap={reduce ? undefined : { scale: 0.97 }}
+              transition={SPRING}
+              className="pdp-focus inline-flex items-center gap-1.5 rounded-[12px]
+                         border border-[var(--pdp-card-border)]
+                         bg-[var(--pdp-card-bg)] px-4 py-2.5
+                         text-[12px] font-semibold text-[var(--foreground)]
+                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
+                         transition-[border-color,color] duration-300
+                         hover:border-[var(--pdp-card-hover-br)]
+                         hover:text-[var(--pdp-lib-accent-fg)]
+                         focus-visible:outline-2 focus-visible:outline-offset-2
+                         focus-visible:outline-[var(--pdp-card-ring)]"
             >
-              <Plus className="size-4" />
+              <Plus className="size-4" aria-hidden="true" />
               Masala yaratish
-            </button>
+            </motion.button>
           </div>
-        </header>
+        </motion.header>
 
         {/* Two columns */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <motion.div
+          variants={listVariants}
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5"
+        >
           {/* Left: Homework */}
-          <section
-            className="rounded-[16px] border p-4 sm:p-5"
-            style={{
-              backgroundColor: "var(--pdp-card-bg)",
-              borderColor: "var(--pdp-card-border)",
-            }}
-          >
-            <div className="mb-4 flex items-center justify-between">
+          <GlassPanel reduce={reduce}>
+            <div className="mb-4 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ClipboardList className="size-4 text-[#22c55e]" />
-                <h2
-                  className="font-heading text-[15px] sm:text-[16px] font-semibold tracking-[-0.02em]"
-                  style={{ color: "var(--foreground)" }}
+                <span
+                  className="grid size-8 place-items-center rounded-[10px] border
+                             border-[var(--pdp-lib-accent-fg)]/30
+                             bg-[var(--pdp-lib-accent-soft)]
+                             text-[var(--pdp-lib-accent-fg)]"
                 >
+                  <ClipboardList className="size-4" aria-hidden="true" />
+                </span>
+                <h2 className="font-heading text-[16px] sm:text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
                   Uyga vazifalar
                 </h2>
               </div>
-              <span
-                className="text-[11px] sm:text-[12px]"
-                style={{ color: "var(--pdp-stat-fg-muted)" }}
-              >
+              <span className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
                 {homeworks.length} ta topshiriq
               </span>
             </div>
@@ -396,30 +872,25 @@ const TeacherTasksPage = () => {
                 <HomeworkCard key={item.id} item={item} reduce={reduce} />
               ))}
             </motion.div>
-          </section>
+          </GlassPanel>
 
           {/* Right: Problems */}
-          <section
-            className="rounded-[16px] border p-4 sm:p-5"
-            style={{
-              backgroundColor: "var(--pdp-card-bg)",
-              borderColor: "var(--pdp-card-border)",
-            }}
-          >
-            <div className="mb-4 flex items-center justify-between">
+          <GlassPanel reduce={reduce}>
+            <div className="mb-4 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Code2 className="size-4 text-[#22c55e]" />
-                <h2
-                  className="font-heading text-[15px] sm:text-[16px] font-semibold tracking-[-0.02em]"
-                  style={{ color: "var(--foreground)" }}
+                <span
+                  className="grid size-8 place-items-center rounded-[10px] border
+                             border-[var(--pdp-lib-accent-fg)]/30
+                             bg-[var(--pdp-lib-accent-soft)]
+                             text-[var(--pdp-lib-accent-fg)]"
                 >
+                  <Code2 className="size-4" aria-hidden="true" />
+                </span>
+                <h2 className="font-heading text-[16px] sm:text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
                   Masalalar (LeetCode & kep.uz)
                 </h2>
               </div>
-              <span
-                className="text-[11px] sm:text-[12px]"
-                style={{ color: "var(--pdp-stat-fg-muted)" }}
-              >
+              <span className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
                 {problems.length} ta masala
               </span>
             </div>
@@ -434,9 +905,19 @@ const TeacherTasksPage = () => {
                 <ProblemRow key={item.id} item={item} reduce={reduce} />
               ))}
             </motion.div>
-          </section>
-        </div>
+          </GlassPanel>
+        </motion.div>
       </div>
+      <AddNewTask
+        open={taskModalOpen}
+        onClose={() => setTaskModalOpen(false)}
+        onSave={(data) => console.log("task", data)}
+      />
+      <AddLogicTasks
+        open={logicModalOpen}
+        onClose={() => setLogicModalOpen(false)}
+        onSave={(data) => console.log("logic", data)}
+      />
     </main>
   );
 };

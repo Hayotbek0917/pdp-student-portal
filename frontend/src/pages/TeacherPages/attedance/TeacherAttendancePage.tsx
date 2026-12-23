@@ -1,26 +1,17 @@
+// src/pages/teacher/TeacherAttendancePage.tsx
 import { memo, useState } from "react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
-  CalendarCheck,
-  ChevronDown,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle2,
   AlertCircle,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronDown,
+  MessageSquareWarning,
+  TrendingDown,
+  TrendingUp,
+  Users,
   XCircle,
 } from "lucide-react";
-
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-const listVariants: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } },
-};
-
-const rowVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
-};
+import ParentNotificationModal from "./ui/ParentNotificationModal";
 
 type AttendanceStatus = "keldi" | "sababli" | "sababsiz";
 
@@ -112,24 +103,24 @@ const StatusPill = memo(function StatusPill({
   const config = {
     keldi: {
       label: "Kelgan",
-      activeBg: "rgba(34,197,94,0.16)",
-      activeFg: "#4ade80",
-      activeBr: "#22c55e",
-      icon: <CheckCircle2 className="size-3.5" />,
+      activeBg: "var(--pdp-lib-accent-soft)",
+      activeFg: "var(--pdp-lib-accent-fg)",
+      activeBr: "var(--pdp-lib-accent-fg)",
+      icon: <CheckCircle2 className="size-3.5" aria-hidden="true" />,
     },
     sababli: {
       label: "Sababli",
       activeBg: "rgba(245,158,11,0.16)",
       activeFg: "#fbbf24",
-      activeBr: "#f59e0b",
-      icon: <AlertCircle className="size-3.5" />,
+      activeBr: "rgba(245,158,11,0.5)",
+      icon: <AlertCircle className="size-3.5" aria-hidden="true" />,
     },
     sababsiz: {
       label: "Sababsiz",
       activeBg: "rgba(239,68,68,0.16)",
       activeFg: "#f87171",
-      activeBr: "#ef4444",
-      icon: <XCircle className="size-3.5" />,
+      activeBr: "rgba(239,68,68,0.5)",
+      icon: <XCircle className="size-3.5" aria-hidden="true" />,
     },
   }[status];
 
@@ -137,13 +128,12 @@ const StatusPill = memo(function StatusPill({
     <button
       type="button"
       onClick={onClick}
-      className={`pdp-focus inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1
-                  text-[10px] sm:text-[11px] font-semibold transition-all duration-200
-                  ${
-                    active
-                      ? ""
-                      : "border-transparent bg-transparent text-[var(--pdp-stat-fg-muted)] hover:bg-[var(--pdp-nav-hover-bg)]"
-                  }`}
+      aria-pressed={active}
+      className={`pdp-focus inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold transition-[border-color,color,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] ${
+        active
+          ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
+          : "border-transparent bg-transparent text-[var(--pdp-stat-fg-muted)] hover:bg-[var(--pdp-nav-hover-bg)]"
+      }`}
       style={
         active
           ? {
@@ -163,89 +153,59 @@ const StatusPill = memo(function StatusPill({
 const StudentRowItem = memo(function StudentRowItem({
   row,
   index,
-  reduce,
   onStatusChange,
+  onNotify,
 }: {
   row: StudentRow;
   index: number;
-  reduce: boolean;
   onStatusChange: (id: number, status: AttendanceStatus) => void;
+  onNotify: () => void;
 }) {
   return (
-    <motion.tr
-      variants={rowVariants}
-      className="border-b last:border-b-0 transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
-      style={{ borderColor: "var(--pdp-card-border)" }}
-    >
-      {/* # */}
-      <td
-        className="py-3 pl-4 pr-2 text-[11px] tabular-nums sm:pl-5"
-        style={{ color: "var(--pdp-stat-fg-muted)" }}
-      >
+    <tr className="border-b border-[var(--pdp-card-border)] transition-colors duration-300 last:border-b-0 hover:bg-[var(--pdp-nav-hover-bg)]">
+      <td className="py-3 pl-4 pr-2 text-[11px] tabular-nums text-[var(--pdp-stat-fg-muted)] sm:pl-5">
         {index + 1}
       </td>
 
-      {/* Talaba */}
       <td className="py-3 pr-3">
         <div className="flex items-center gap-2.5">
-          <span
-            className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold"
-            style={{
-              backgroundColor: "var(--pdp-card-border)",
-              color: "var(--foreground)",
-            }}
-          >
+          <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[11px] font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
             {row.initial}
           </span>
-          <span
-            className="truncate text-[12px] sm:text-[13px] font-semibold"
-            style={{ color: "var(--foreground)" }}
-          >
+          <span className="truncate text-[12px] sm:text-[13px] font-semibold text-[var(--foreground)]">
             {row.name}
           </span>
         </div>
       </td>
 
-      {/* O'zlashtirish */}
       <td className="py-3 pr-4">
         <div className="flex items-center gap-2.5">
           <div
-            className="h-1.5 w-20 sm:w-28 overflow-hidden rounded-full"
-            style={{ backgroundColor: "var(--pdp-card-border)" }}
+            className="relative h-2 w-20 overflow-hidden rounded-full sm:w-28 bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={row.attendance}
+            aria-label={`${row.name} o'zlashtirish`}
           >
-            <motion.div
-              initial={reduce ? false : { width: 0 }}
-              animate={{ width: `${row.attendance}%` }}
-              transition={{ duration: 0.7, ease: EASE, delay: 0.1 }}
-              className="h-full rounded-full bg-[#22c55e]"
+            <div
+              className="h-full rounded-full bg-[var(--pdp-lib-accent-fg)] shadow-[0_0_8px_var(--pdp-lib-accent-fg)]"
+              style={{ width: `${row.attendance}%` }}
             />
           </div>
-          <span
-            className="w-9 text-[11px] font-semibold tabular-nums"
-            style={{ color: "var(--foreground)" }}
-          >
+          <span className="w-9 text-[11px] font-semibold tabular-nums text-[var(--foreground)]">
             {row.attendance}%
           </span>
         </div>
       </td>
 
-      {/* Baho */}
       <td className="py-3 pr-4">
-        <span
-          className="inline-grid min-w-9 place-items-center rounded-[6px] px-2 py-1
-                     text-[11px] font-bold tabular-nums"
-          style={{
-            backgroundColor: "var(--pdp-card-bg)",
-            border: "1px solid var(--pdp-card-border)",
-            color: "var(--foreground)",
-          }}
-        >
+        <span className="inline-grid min-w-9 place-items-center rounded-[8px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-2 py-1 text-[11px] font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] dark:ring-white/[0.06]">
           {row.grade}
         </span>
       </td>
 
-      {/* Holat */}
-      <td className="py-3 pr-4 sm:pr-5">
+      <td className="py-3 pr-4">
         <div className="flex flex-wrap items-center gap-1.5">
           {(["keldi", "sababli", "sababsiz"] as AttendanceStatus[]).map(
             (st) => (
@@ -259,7 +219,19 @@ const StudentRowItem = memo(function StudentRowItem({
           )}
         </div>
       </td>
-    </motion.tr>
+
+      <td className="py-3 pr-4 sm:pr-5">
+        <button
+          type="button"
+          onClick={onNotify}
+          aria-label={`${row.name} bo'yicha shikoyat yuborish`}
+          className="pdp-focus inline-flex items-center gap-1.5 rounded-[10px] border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-500 transition-colors duration-200 hover:border-red-500/50 hover:bg-red-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500/50"
+        >
+          <MessageSquareWarning className="size-3.5" aria-hidden="true" />
+          Shikoyat
+        </button>
+      </td>
+    </tr>
   );
 });
 
@@ -278,73 +250,48 @@ const StatBox = memo(function StatBox({
 }) {
   const styles = {
     green: {
-      bg: "rgba(34,197,94,0.08)",
-      br: "rgba(34,197,94,0.35)",
-      val: "#22c55e",
-      delta: "#4ade80",
+      val: "var(--pdp-lib-accent-fg)",
+      delta: "var(--pdp-lib-accent-fg)",
     },
-    neutral: {
-      bg: "var(--pdp-card-bg)",
-      br: "var(--pdp-card-border)",
-      val: "var(--foreground)",
-      delta: "#4ade80",
-    },
-    red: {
-      bg: "rgba(239,68,68,0.08)",
-      br: "rgba(239,68,68,0.35)",
-      val: "#ef4444",
-      delta: "#f87171",
-    },
+    neutral: { val: "var(--foreground)", delta: "var(--pdp-lib-accent-fg)" },
+    red: { val: "#ef4444", delta: "#f87171" },
   }[tone];
 
   return (
-    <div
-      className="flex items-center justify-between rounded-[14px] border px-4 py-3.5 sm:px-5"
-      style={{
-        backgroundColor: styles.bg,
-        borderColor: styles.br,
-      }}
-    >
+    <div className="rounded-[18px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4 shadow-[var(--pdp-stat-shadow)]">
       <div className="flex items-center gap-3.5">
         <span
-          className="grid size-10 shrink-0 place-items-center rounded-full border"
-          style={{
-            borderColor: styles.br,
-            color: styles.val,
-          }}
+          className="grid size-10 shrink-0 place-items-center rounded-[12px] border border-[var(--pdp-card-border)]"
+          style={{ color: styles.val }}
+          aria-hidden="true"
         >
           {icon}
         </span>
         <div>
-          <p
-            className="text-[11px] font-medium"
-            style={{ color: "var(--pdp-stat-fg-muted)" }}
-          >
+          <p className="text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
             {title}
           </p>
           <p
-            className="mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums leading-none"
+            className="mt-0.5 text-[20px] sm:text-[22px] font-bold tabular-nums leading-none"
             style={{ color: styles.val }}
           >
             {value}
           </p>
         </div>
       </div>
-      <span
-        className="self-end text-[11px] font-semibold tabular-nums"
+      <p
+        className="mt-2 text-[11px] font-semibold tabular-nums"
         style={{ color: styles.delta }}
       >
         {delta}
-      </span>
+      </p>
     </div>
   );
 });
 
 const TeacherAttendancePage = () => {
-  const reduce = useReducedMotion() ?? false;
   const [rows, setRows] = useState<StudentRow[]>(students);
-  const [selectedGroup] = useState("Frontend N32");
-  const [selectedMonth] = useState("Dekabr 2026");
+  const [notifyStudent, setNotifyStudent] = useState<StudentRow | null>(null);
 
   const handleStatusChange = (id: number, status: AttendanceStatus) => {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
@@ -357,174 +304,119 @@ const TeacherAttendancePage = () => {
   };
 
   return (
-    <main className="pdp-app-bg min-h-screen w-full px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5">
-        {/* Header */}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="grid size-9 place-items-center rounded-[10px] border"
-              style={{
-                backgroundColor: "rgba(34,197,94,0.12)",
-                borderColor: "rgba(34,197,94,0.3)",
-                color: "#22c55e",
-              }}
-            >
-              <CalendarCheck className="size-4.5" />
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+              <CalendarCheck className="size-5" aria-hidden="true" />
             </span>
-            <h1
-              className="font-heading text-[20px] sm:text-[24px] font-bold tracking-[-0.02em]"
-              style={{ color: "var(--foreground)" }}
-            >
+            <h1 className="font-heading text-[24px] sm:text-[30px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
               Davomat va Baholar
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-[10px] border px-3 py-2
-                         text-[12px] font-semibold"
-              style={{
-                backgroundColor: "var(--pdp-card-bg)",
-                borderColor: "var(--pdp-card-border)",
-                color: "var(--foreground)",
-              }}
-            >
-              {selectedGroup}
-              <ChevronDown className="size-3.5" />
-            </button>
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-[10px] border px-3 py-2
-                         text-[12px] font-semibold"
-              style={{
-                backgroundColor: "var(--pdp-card-bg)",
-                borderColor: "var(--pdp-card-border)",
-                color: "var(--foreground)",
-              }}
-            >
-              {selectedMonth}
-              <ChevronDown className="size-3.5" />
-            </button>
+            {["Frontend N32", "Dekabr 2026"].map((label) => (
+              <button
+                key={label}
+                type="button"
+                className="pdp-focus inline-flex items-center gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] dark:ring-white/[0.06]"
+              >
+                {label}
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </button>
+            ))}
           </div>
         </header>
 
-        {/* Stats */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <StatBox
             title="O'rtacha baho"
             value="84%"
             delta="+ 12.4%"
             tone="green"
-            icon={<TrendingUp className="size-4.5" />}
+            icon={<TrendingUp className="size-5" />}
           />
           <StatBox
             title="Eng yuqori natija"
             value="96%"
             delta="+ 4.2%"
             tone="neutral"
-            icon={<TrendingUp className="size-4.5" />}
+            icon={<TrendingUp className="size-5" />}
           />
           <StatBox
             title="Eng past natija"
             value="70%"
             delta="- 1.2%"
             tone="red"
-            icon={<TrendingDown className="size-4.5" />}
+            icon={<TrendingDown className="size-5" />}
           />
         </section>
 
-        {/* Table */}
-        <section
-          className="overflow-hidden rounded-[16px] border"
-          style={{
-            backgroundColor: "var(--pdp-card-bg)",
-            borderColor: "var(--pdp-card-border)",
-          }}
-        >
-          <div className="flex items-center justify-between px-4 py-3.5 sm:px-5">
-            <h2
-              className="font-heading text-[14px] sm:text-[15px] font-semibold"
-              style={{ color: "var(--foreground)" }}
-            >
-              Talabalar
-            </h2>
-            <p
-              className="text-[10px] sm:text-[11px]"
-              style={{ color: "var(--pdp-stat-fg-muted)" }}
-            >
+        <section className="overflow-hidden rounded-[22px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-stat-shadow)]">
+          <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
+            <div className="flex items-center gap-2">
+              <span className="grid size-8 place-items-center rounded-[10px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                <Users className="size-4" aria-hidden="true" />
+              </span>
+              <h2 className="font-heading text-[15px] sm:text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                Talabalar
+              </h2>
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-[var(--pdp-stat-fg-muted)]">
               Har bir talaba uchun davomat holatini tanlang
             </p>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left">
+            <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
-                <tr
-                  className="border-y text-[10px] uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--pdp-card-border)",
-                    color: "var(--pdp-stat-fg-muted)",
-                  }}
-                >
+                <tr className="border-y border-[var(--pdp-card-border)] text-[10px] uppercase tracking-wider text-[var(--pdp-stat-fg-muted)]">
                   <th className="py-2.5 pl-4 pr-2 font-semibold sm:pl-5">#</th>
                   <th className="py-2.5 pr-3 font-semibold">Talaba</th>
                   <th className="py-2.5 pr-4 font-semibold">O'zlashtirish</th>
                   <th className="py-2.5 pr-4 font-semibold">Baho (%)</th>
-                  <th className="py-2.5 pr-5 font-semibold">Holat</th>
+                  <th className="py-2.5 pr-4 font-semibold">Holat</th>
+                  <th className="py-2.5 pr-5 font-semibold">Amallar</th>
                 </tr>
               </thead>
-              <motion.tbody
-                variants={listVariants}
-                initial={reduce ? false : "hidden"}
-                animate="show"
-              >
+              <tbody>
                 {rows.map((row, idx) => (
                   <StudentRowItem
                     key={row.id}
                     row={row}
                     index={idx}
-                    reduce={reduce}
                     onStatusChange={handleStatusChange}
+                    onNotify={() => setNotifyStudent(row)}
                   />
                 ))}
-              </motion.tbody>
+              </tbody>
             </table>
           </div>
         </section>
 
-        {/* Footer summary */}
-        <section
-          className="rounded-[16px] border p-4 sm:p-5"
-          style={{
-            backgroundColor: "var(--pdp-card-bg)",
-            borderColor: "var(--pdp-card-border)",
-          }}
-        >
-          <p
-            className="text-[11px] font-medium"
-            style={{ color: "var(--pdp-stat-fg-muted)" }}
-          >
+        <section className="rounded-[22px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-4 shadow-[var(--pdp-stat-shadow)] sm:p-5">
+          <p className="text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
             Bugungi davomat
           </p>
-          <p
-            className="mt-1 text-[20px] font-bold tabular-nums"
-            style={{ color: "var(--foreground)" }}
-          >
+          <p className="mt-1 text-[22px] font-bold tabular-nums text-[var(--foreground)]">
             {counts.keldi}{" "}
-            <span
-              className="text-[14px] font-medium"
-              style={{ color: "var(--pdp-stat-fg-muted)" }}
-            >
+            <span className="text-[14px] font-medium text-[var(--pdp-stat-fg-muted)]">
               / {rows.length}
             </span>
           </p>
 
-          {/* Progress bar split */}
-          <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full">
+          <div
+            className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={rows.length}
+            aria-valuenow={counts.keldi}
+            aria-label="Bugungi davomat"
+          >
             <div
-              className="h-full bg-[#22c55e]"
+              className="h-full bg-[var(--pdp-lib-accent-fg)]"
               style={{ width: `${(counts.keldi / rows.length) * 100}%` }}
             />
             <div
@@ -537,47 +429,53 @@ const TeacherAttendancePage = () => {
             />
           </div>
 
-          {/* Legend */}
           <div className="mt-4 space-y-2 text-[12px]">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-[#22c55e]">
-                <CheckCircle2 className="size-4" />
-                Kelgan
-              </span>
-              <span
-                className="font-semibold tabular-nums"
-                style={{ color: "var(--foreground)" }}
-              >
-                {counts.keldi}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-[#f59e0b]">
-                <AlertCircle className="size-4" />
-                Sababli
-              </span>
-              <span
-                className="font-semibold tabular-nums"
-                style={{ color: "var(--foreground)" }}
-              >
-                {counts.sababli}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-[#ef4444]">
-                <XCircle className="size-4" />
-                Sababsiz
-              </span>
-              <span
-                className="font-semibold tabular-nums"
-                style={{ color: "var(--foreground)" }}
-              >
-                {counts.sababsiz}
-              </span>
-            </div>
+            {[
+              {
+                label: "Kelgan",
+                count: counts.keldi,
+                color: "var(--pdp-lib-accent-fg)",
+                Icon: CheckCircle2,
+              },
+              {
+                label: "Sababli",
+                count: counts.sababli,
+                color: "#f59e0b",
+                Icon: AlertCircle,
+              },
+              {
+                label: "Sababsiz",
+                count: counts.sababsiz,
+                color: "#ef4444",
+                Icon: XCircle,
+              },
+            ].map(({ label, count, color, Icon }) => (
+              <div key={label} className="flex items-center justify-between">
+                <span
+                  className="inline-flex items-center gap-2 font-semibold"
+                  style={{ color }}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </span>
+                <span className="font-semibold tabular-nums text-[var(--foreground)]">
+                  {count}
+                </span>
+              </div>
+            ))}
           </div>
         </section>
       </div>
+
+      <ParentNotificationModal
+        open={!!notifyStudent}
+        student={notifyStudent}
+        onClose={() => setNotifyStudent(null)}
+        onSend={(data) => {
+          console.log("notify parent", data);
+          setNotifyStudent(null);
+        }}
+      />
     </main>
   );
 };

@@ -16,6 +16,7 @@ interface ItemDetailModalProps {
     category: string;
     image: string;
   } | null;
+  onConfirm?: (productId: number) => void;
 }
 
 const SIZES = ["XS", "S", "M", "L", "XL"];
@@ -27,6 +28,7 @@ export default function ItemDetailModal({
   isOpen,
   onClose,
   product,
+  onConfirm,
 }: ItemDetailModalProps) {
   const { t } = useTranslation("studentItemDetailModal");
 
@@ -37,6 +39,9 @@ export default function ItemDetailModal({
 
   const userBalance = 1450;
   const remainingBalance = product ? userBalance - product.price : userBalance;
+
+  // Размеры только для одежды
+  const showSizes = product?.category === "Kiyimlar";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -111,25 +116,30 @@ export default function ItemDetailModal({
                       <span className="text-yellow-500">🪙</span>
                     </div>
                   </div>
-                  <p className="text-xs text-[var(--settings-text-muted)] mt-1">
-                    {t("product.chooseSize")}
-                  </p>
 
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {SIZES.map((size) => (
-                      <button
-                        key={size}
-                        onClick={() => setSelectedSize(size)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors border ${
-                          selectedSize === size
-                            ? "bg-[#00b533] text-white border-[#00b533]"
-                            : "bg-transparent text-[var(--settings-text-muted)] border-[var(--settings-border)] hover:border-[#00b533]/50"
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    ))}
-                  </div>
+                  {showSizes && (
+                    <>
+                      <p className="text-xs text-[var(--settings-text-muted)] mt-1">
+                        {t("product.chooseSize")}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {SIZES.map((size) => (
+                          <button
+                            key={size}
+                            onClick={() => setSelectedSize(size)}
+                            className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors border ${
+                              selectedSize === size
+                                ? "bg-[#00b533] text-white border-[#00b533]"
+                                : "bg-transparent text-[var(--settings-text-muted)] border-[var(--settings-border)] hover:border-[#00b533]/50"
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -215,7 +225,9 @@ export default function ItemDetailModal({
                     {t("balance.remaining")}
                   </span>
                   <span
-                    className={`font-bold flex items-center gap-1 ${remainingBalance < 0 ? "text-red-500" : "text-[#00b533]"}`}
+                    className={`font-bold flex items-center gap-1 ${
+                      remainingBalance < 0 ? "text-red-500" : "text-[#00b533]"
+                    }`}
                   >
                     {remainingBalance.toLocaleString()}{" "}
                     <span className="text-yellow-500 text-xs">🪙</span>
@@ -237,10 +249,12 @@ export default function ItemDetailModal({
                 variant="primary"
                 disabled={remainingBalance < 0}
                 onClick={() => {
-                  alert(t("successAlert"));
+                  onConfirm?.(product.id);
                   onClose();
                 }}
-                className={`flex-1 py-3.5 rounded-xl font-bold gap-2 ${remainingBalance < 0 ? "opacity-50 cursor-not-allowed" : ""}`}
+                className={`flex-1 py-3.5 rounded-xl font-bold gap-2 ${
+                  remainingBalance < 0 ? "opacity-50 cursor-not-allowed" : ""
+                }`}
               >
                 <CheckCircle2 className="size-5" />
                 {t("actions.confirm")}

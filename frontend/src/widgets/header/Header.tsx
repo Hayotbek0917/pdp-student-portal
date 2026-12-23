@@ -1,6 +1,7 @@
 import { useAuthStore } from "../../shared/store/auth/useAuthStore";
 import { StudentHeader } from "./roles/StudentHeader";
 import { TeacherHeader } from "./roles/TeacherHeader";
+import { DirectorHeader } from "./roles/DirectorHeader";
 
 export interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -18,10 +19,15 @@ export function Header({ onOpenMobileMenu, isMobileOpen }: HeaderProps) {
           isMobileOpen={isMobileOpen}
         />
       );
+    case "director":
+      return (
+        <DirectorHeader
+          onOpenMobileMenu={onOpenMobileMenu}
+          isMobileOpen={isMobileOpen}
+        />
+      );
     // case "admin":
     //   return <AdminHeader ... />;
-    // case "director":
-    //   return <DirectorHeader ... />;
     default:
       return (
         <StudentHeader

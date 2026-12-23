@@ -1,0 +1,48 @@
+:root {
+  --dd-bg: #f3f6f5;
+  --dd-card: #ffffff;
+  --dd-border: #dfe7e4;
+  --dd-text: #10201a;
+  --dd-muted: #5d6f68;
+  --dd-track: #e6edea;
+  --dd-green: #00a22e;
+  --dd-red: #dc2626;
+  --dd-violet: #7c3aed;
+  --dd-bg: #0b0f0e;
+  --dd-card: #101614;
+  --dd-border: #1c2622;
+  --dd-track: #16201c;
+  --dd-muted: #7d8c85;
+  --dd-text: #e8f0ec;
+  --dd-green: #16a36a;
+  --dd-green-soft: #0f3a28;
+  --dd-red: #e5484d;
+  --dd-red-soft: #3a1416;
+  --dd-amber: #e0a82e;
+  --dd-amber-soft: #3a2c0e;
+  --dd-bg: #0b0f0e;
+  --dd-card: #101614;
+  --dd-border: #1c2622;
+  --dd-track: #16201c;
+  --dd-muted: #7d8c85;
+  --dd-text: #e8f0ec;
+  --dd-green: #16a36a;
+  --dd-green-soft: #0f3a28;
+  --dd-red: #e5484d;
+  --dd-red-soft: #3a1416;
+  --dd-amber: #e0a82e;
+  --dd-amber-soft: #3a2c0e;
+  --dd-blue: #38bdf8;
+}
+
+.dark {
+  --dd-bg: #0a100f;
+  --dd-card: #141d1b;
+  --dd-border: #26332f;
+  --dd-text: #f1f5f9;
+  --dd-muted: #94a3b8;
+  --dd-track: #26332f;
+  --dd-green: #10c94a;
+  --dd-red: #f87171;
+  --dd-violet: #a78bfa;
+}

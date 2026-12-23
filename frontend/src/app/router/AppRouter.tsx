@@ -3,11 +3,10 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "../router/ProtectedRouter";
 import { DashboardLayout } from "../layouts/DashboardLayout";
 
-// Auth & Not Found — грузим сразу (нужны на первом экране)
 import AuthPage from "../../pages/auth/AuthPage";
 import NotFound from "../../pages/not-found/NotFound";
 
-// Student Pages — лениво
+// Student Pages
 const DashboardPage = lazy(
   () => import("../../pages/StudentPages/dashboard/DashboardPage"),
 );
@@ -65,7 +64,7 @@ const VideosPage = lazy(
   () => import("../../pages/StudentPages/videospage/VideosPage"),
 );
 
-// Teacher Pages — лениво
+// Teacher Pages
 const TeacherDashboardPage = lazy(
   () => import("../../pages/TeacherPages/dashboard/TeacherDashboardPage"),
 );
@@ -88,7 +87,6 @@ const TeacherMockExamsPage = lazy(
   () => import("../../pages/TeacherPages/mock/TeacherMockExamsPage"),
 );
 const TypingRace = lazy(() => import("../../games/typing-race/TypingRace"));
-
 const BugDetective = lazy(
   () => import("../../games/bug-detective/DebugDetective"),
 );
@@ -97,6 +95,35 @@ const TeacherNotification = lazy(
 );
 const TeacherSettings = lazy(
   () => import("../../pages/TeacherPages/settings/TeacherSettings"),
+);
+
+// Director Pages
+const DirectorDashboardPage = lazy(
+  () => import("../../pages/DirectorPage/dashboard/DirectorPage"),
+);
+const DirectorStudentsPage = lazy(
+  () => import("../../pages/DirectorPage/students/DirectorStudentsPage"),
+);
+const DirectorGroupsPageDetail = lazy(
+  () => import("../../pages/DirectorPage/groups/DirectorGroupsPageDetail"),
+);
+const DirectorTeachersPage = lazy(
+  () => import("../../pages/DirectorPage/teachers/DirectorTeachersPage"),
+);
+const DirectorStaffPage = lazy(
+  () => import("../../pages/DirectorPage/staff/DirectorStaffPage"),
+);
+const DirectorNotifciation = lazy(
+  () => import("../../pages/DirectorPage/notification/DirectorNotifciation"),
+);
+const DirectorFinancePage = lazy(
+  () => import("../../pages/DirectorPage/finance/DirectorFinancePage"),
+);
+const DirectorBranchesPageDetail = lazy(
+  () => import("../../pages/DirectorPage/branches/DirectorBranchesPageDetail"),
+);
+const DirectorSettingsPage = lazy(
+  () => import("../../pages/DirectorPage/settings/DirectorSettingsPage"),
 );
 
 function PageFallback() {
@@ -111,11 +138,10 @@ export function AppRouter() {
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
-        {/* Публичные роуты авторизации */}
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/login" element={<Navigate to="/auth" replace />} />
 
-        {/* Ветка СТУДЕНТА */}
+        {/* STUDENT */}
         <Route element={<ProtectedRoute allowedRole="student" />}>
           <Route element={<DashboardLayout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
@@ -146,7 +172,7 @@ export function AppRouter() {
           </Route>
         </Route>
 
-        {/* Ветка УЧИТЕЛЯ */}
+        {/* TEACHER */}
         <Route
           path="/teacher"
           element={<ProtectedRoute allowedRole="teacher" />}
@@ -162,6 +188,24 @@ export function AppRouter() {
             <Route path="notifications" element={<TeacherNotification />} />
             <Route path="attendance" element={<TeacherAttendancePage />} />
             <Route path="mock-exams" element={<TeacherMockExamsPage />} />
+          </Route>
+        </Route>
+
+        <Route
+          path="/director"
+          element={<ProtectedRoute allowedRole="director" />}
+        >
+          <Route element={<DashboardLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<DirectorDashboardPage />} />
+            <Route path="students" element={<DirectorStudentsPage />} />
+            <Route path="groups" element={<DirectorGroupsPageDetail />} />
+            <Route path="teachers" element={<DirectorTeachersPage />} />
+            <Route path="notification" element={<DirectorNotifciation />} />
+            <Route path="staff" element={<DirectorStaffPage />} />
+            <Route path="finance" element={<DirectorFinancePage />} />
+            <Route path="branches" element={<DirectorBranchesPageDetail />} />
+            <Route path="settings" element={<DirectorSettingsPage />} />
           </Route>
         </Route>
 

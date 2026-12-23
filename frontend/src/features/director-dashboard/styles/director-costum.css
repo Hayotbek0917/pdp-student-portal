@@ -1,0 +1,836 @@
+@layer theme {
+  :root {
+    color-scheme: light;
+
+    /* Core surfaces */
+    --dd-bg: #f3f6f5;
+    --dd-card: #ffffff;
+    --dd-card-2: #f8fbfa;
+    --dd-border: #dfe7e4;
+    --dd-border-strong: #cbd8d3;
+    --dd-track: #e6edea;
+    --dd-text: #10201a;
+    --dd-muted: #5d6f68;
+
+    /* Semantic accents */
+    --dd-green: #00a22e;
+    --dd-green-soft: #e3f7e9;
+    --dd-red: #dc2626;
+    --dd-red-soft: #fde8e8;
+    --dd-amber: #b7791f;
+    --dd-amber-soft: #fdf3dc;
+    --dd-violet: #7c3aed;
+    --dd-violet-soft: #efe9fe;
+    --dd-blue: #0284c7;
+    --dd-blue-soft: #e0f2fe;
+
+    /* Focus / overlay */
+    --dd-ring: color-mix(in srgb, var(--dd-green) 45%, transparent);
+    --dd-shadow:
+      0 1px 2px rgb(16 32 26 / 0.05), 0 8px 24px rgb(16 32 26 / 0.06);
+    --dd-shadow-hover:
+      0 2px 4px rgb(16 32 26 / 0.06), 0 14px 32px rgb(16 32 26 / 0.1);
+
+    /* Radii & spacing */
+    --dd-radius-sm: 0.5rem;
+    --dd-radius: 0.75rem;
+    --dd-radius-lg: 1rem;
+    --dd-radius-xl: 1.25rem;
+
+    /* Motion */
+    --dd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dd-dur: 220ms;
+    --dd-dur-slow: 420ms;
+  }
+
+  /* ---------- DARK THEME (class strategy) ---------- */
+  .dark {
+    color-scheme: dark;
+
+    --dd-bg: #0b0f0e;
+    --dd-card: #101614;
+    --dd-card-2: #131c19;
+    --dd-border: #1c2622;
+    --dd-border-strong: #2a3833;
+    --dd-track: #16201c;
+    --dd-text: #e8f0ec;
+    --dd-muted: #7d8c85;
+
+    --dd-green: #16a36a;
+    --dd-green-soft: #0f3a28;
+    --dd-red: #e5484d;
+    --dd-red-soft: #3a1416;
+    --dd-amber: #e0a82e;
+    --dd-amber-soft: #3a2c0e;
+    --dd-violet: #8b7cf6;
+    --dd-violet-soft: #241d45;
+    --dd-blue: #38bdf8;
+    --dd-blue-soft: #0e2a33;
+
+    --dd-ring: color-mix(in srgb, var(--dd-green) 55%, transparent);
+    --dd-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 30px rgb(0 0 0 / 0.35);
+    --dd-shadow-hover:
+      0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.45);
+  }
+
+  /* ---------- DARK THEME (system fallback) ---------- */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) {
+      color-scheme: dark;
+
+      --dd-bg: #0b0f0e;
+      --dd-card: #101614;
+      --dd-card-2: #131c19;
+      --dd-border: #1c2622;
+      --dd-border-strong: #2a3833;
+      --dd-track: #16201c;
+      --dd-text: #e8f0ec;
+      --dd-muted: #7d8c85;
+
+      --dd-green: #16a36a;
+      --dd-green-soft: #0f3a28;
+      --dd-red: #e5484d;
+      --dd-red-soft: #3a1416;
+      --dd-amber: #e0a82e;
+      --dd-amber-soft: #3a2c0e;
+      --dd-violet: #8b7cf6;
+      --dd-violet-soft: #241d45;
+      --dd-blue: #38bdf8;
+      --dd-blue-soft: #0e2a33;
+
+      --dd-ring: color-mix(in srgb, var(--dd-green) 55%, transparent);
+      --dd-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 30px rgb(0 0 0 / 0.35);
+      --dd-shadow-hover:
+        0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.45);
+    }
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background: var(--dd-bg);
+    color: var(--dd-text);
+    font-family:
+      "Inter",
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Arial,
+      sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color var(--dd-dur) var(--dd-ease),
+      color var(--dd-dur) var(--dd-ease);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--dd-text);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input,
+  select,
+  textarea {
+    background: transparent;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-sm);
+    outline: none;
+    transition:
+      border-color var(--dd-dur) var(--dd-ease),
+      box-shadow var(--dd-dur) var(--dd-ease);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--dd-muted);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: none;
+    border-color: var(--dd-green);
+    box-shadow: 0 0 0 3px var(--dd-ring);
+  }
+
+  select {
+    appearance: none;
+    background-image: none;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--dd-green) 35%, transparent);
+    color: var(--dd-text);
+  }
+
+  /* Scrollbar (WebKit + Firefox) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--dd-border-strong) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--dd-border-strong);
+    border-radius: 99px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--dd-muted);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---------- Layout ---------- */
+  .dd-page {
+    min-height: 100vh;
+    background: var(--dd-bg);
+    color: var(--dd-text);
+    padding: 1.25rem 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .dd-page {
+      padding: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .dd-page {
+      padding: 2rem;
+    }
+  }
+
+  .dd-container {
+    max-width: 1400px;
+    margin-inline: auto;
+    min-width: 0;
+  }
+
+  /* ---------- Cards ---------- */
+  .dd-card {
+    min-width: 0;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-lg);
+    background: var(--dd-card);
+    padding: 1rem;
+    box-shadow: var(--dd-shadow);
+    transition:
+      transform var(--dd-dur) var(--dd-ease),
+      box-shadow var(--dd-dur) var(--dd-ease),
+      border-color var(--dd-dur) var(--dd-ease),
+      background-color var(--dd-dur) var(--dd-ease);
+  }
+
+  .dd-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--dd-shadow-hover);
+    border-color: var(--dd-border-strong);
+  }
+
+  .dd-card-2 {
+    background: var(--dd-card-2);
+  }
+
+  .dd-card-pad-sm {
+    padding: 0.75rem;
+  }
+  .dd-card-pad-lg {
+    padding: 1.25rem;
+  }
+
+  /* ---------- Text helpers ---------- */
+  .dd-muted {
+    color: var(--dd-muted);
+  }
+  .dd-up {
+    color: var(--dd-green);
+  }
+  .dd-down {
+    color: var(--dd-red);
+  }
+  .dd-warn {
+    color: var(--dd-amber);
+  }
+  .dd-info {
+    color: var(--dd-blue);
+  }
+  .dd-accent-violet {
+    color: var(--dd-violet);
+  }
+
+  .dd-title {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .dd-subtitle {
+    font-size: 0.8125rem;
+    color: var(--dd-muted);
+  }
+
+  .dd-section-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .dd-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* ---------- Icons ---------- */
+  .dd-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--dd-radius);
+    color: var(--dd-green);
+    background: color-mix(in srgb, var(--dd-green) 14%, transparent);
+    transition:
+      transform var(--dd-dur) var(--dd-ease),
+      background-color var(--dd-dur) var(--dd-ease);
+  }
+
+  .dd-icon-sm {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--dd-radius-sm);
+  }
+  .dd-icon-lg {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--dd-radius-lg);
+  }
+
+  .dd-icon-green {
+    color: var(--dd-green);
+    background: var(--dd-green-soft);
+  }
+  .dd-icon-red {
+    color: var(--dd-red);
+    background: var(--dd-red-soft);
+  }
+  .dd-icon-amber {
+    color: var(--dd-amber);
+    background: var(--dd-amber-soft);
+  }
+  .dd-icon-violet {
+    color: var(--dd-violet);
+    background: var(--dd-violet-soft);
+  }
+  .dd-icon-blue {
+    color: var(--dd-blue);
+    background: var(--dd-blue-soft);
+  }
+  .dd-icon-neutral {
+    color: var(--dd-muted);
+    background: var(--dd-track);
+  }
+
+  .dd-card-hover:hover .dd-icon,
+  .dd-card:hover .dd-icon {
+    transform: scale(1.06) rotate(2deg);
+  }
+
+  /* ---------- Progress ---------- */
+  .dd-track {
+    height: 0.375rem;
+    border-radius: 99px;
+    background: var(--dd-track);
+    overflow: hidden;
+  }
+
+  .dd-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--dd-green);
+    transition: width var(--dd-dur-slow) var(--dd-ease);
+  }
+
+  .dd-fill-red {
+    background: var(--dd-red);
+  }
+  .dd-fill-amber {
+    background: var(--dd-amber);
+  }
+  .dd-fill-blue {
+    background: var(--dd-blue);
+  }
+
+  /* ---------- Buttons ---------- */
+  .dd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 2.25rem;
+    padding-inline: 0.85rem;
+    border-radius: var(--dd-radius-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition:
+      transform var(--dd-dur) var(--dd-ease),
+      background-color var(--dd-dur) var(--dd-ease),
+      border-color var(--dd-dur) var(--dd-ease),
+      color var(--dd-dur) var(--dd-ease),
+      box-shadow var(--dd-dur) var(--dd-ease);
+  }
+
+  .dd-btn:hover {
+    transform: translateY(-1px);
+  }
+  .dd-btn:active {
+    transform: scale(0.98);
+  }
+
+  .dd-btn-primary {
+    background: var(--dd-green);
+    color: #04140c;
+  }
+  .dd-btn-primary:hover {
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--dd-green) 40%, transparent);
+  }
+
+  .dd-btn-soft {
+    background: var(--dd-green-soft);
+    color: var(--dd-green);
+  }
+
+  .dd-btn-outline {
+    border-color: var(--dd-border);
+    background: var(--dd-card);
+    color: var(--dd-text);
+  }
+  .dd-btn-outline:hover {
+    border-color: var(--dd-green);
+    color: var(--dd-green);
+  }
+
+  .dd-btn-danger {
+    border: 1px solid color-mix(in srgb, var(--dd-red) 55%, transparent);
+    color: var(--dd-red);
+    background: transparent;
+  }
+  .dd-btn-danger:hover {
+    background: var(--dd-red-soft);
+  }
+
+  .dd-btn-amber {
+    border: 1px solid color-mix(in srgb, var(--dd-amber) 55%, transparent);
+    color: var(--dd-amber);
+    background: transparent;
+  }
+  .dd-btn-amber:hover {
+    background: var(--dd-amber-soft);
+  }
+
+  .dd-btn-ghost {
+    color: var(--dd-muted);
+  }
+  .dd-btn-ghost:hover {
+    color: var(--dd-text);
+    background: var(--dd-track);
+  }
+
+  .dd-btn-sm {
+    height: 1.75rem;
+    padding-inline: 0.6rem;
+    font-size: 0.6875rem;
+  }
+  .dd-btn-lg {
+    height: 2.75rem;
+    padding-inline: 1.1rem;
+    font-size: 0.8125rem;
+  }
+
+  /* ---------- Badges / pills ---------- */
+  .dd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 99px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .dd-badge-green {
+    color: var(--dd-green);
+    background: var(--dd-green-soft);
+  }
+  .dd-badge-red {
+    color: var(--dd-red);
+    background: var(--dd-red-soft);
+  }
+  .dd-badge-amber {
+    color: var(--dd-amber);
+    background: var(--dd-amber-soft);
+  }
+  .dd-badge-violet {
+    color: var(--dd-violet);
+    background: var(--dd-violet-soft);
+  }
+  .dd-badge-blue {
+    color: var(--dd-blue);
+    background: var(--dd-blue-soft);
+  }
+  .dd-badge-neutral {
+    color: var(--dd-muted);
+    background: var(--dd-track);
+  }
+
+  .dd-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 99px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* ---------- Inputs / selects ---------- */
+  .dd-input {
+    height: 2.25rem;
+    width: 100%;
+    padding-inline: 0.75rem;
+    border-radius: var(--dd-radius-sm);
+    font-size: 0.75rem;
+    color: var(--dd-text);
+    background: transparent;
+  }
+
+  .dd-input-icon {
+    padding-left: 2rem;
+  }
+
+  .dd-select {
+    height: 2.25rem;
+    width: 100%;
+    padding-inline: 0.75rem 2rem;
+    border-radius: var(--dd-radius-sm);
+    font-size: 0.75rem;
+    color: var(--dd-text);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .dd-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.6875rem;
+    color: var(--dd-muted);
+  }
+
+  /* ---------- Tables ---------- */
+  .dd-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.75rem;
+  }
+
+  .dd-table thead th {
+    padding: 0.625rem 1rem;
+    text-align: left;
+    font-weight: 500;
+    font-size: 0.6875rem;
+    color: var(--dd-muted);
+    border-bottom: 1px solid var(--dd-border);
+    white-space: nowrap;
+  }
+
+  .dd-table tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--dd-border);
+    vertical-align: middle;
+  }
+
+  .dd-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .dd-table tbody tr {
+    transition: background-color var(--dd-dur) var(--dd-ease);
+  }
+
+  .dd-table tbody tr:hover {
+    background: color-mix(in srgb, var(--dd-track) 45%, transparent);
+  }
+
+  .dd-table-row-danger {
+    background: color-mix(in srgb, var(--dd-red-soft) 30%, transparent);
+  }
+
+  .dd-table-row-total {
+    background: color-mix(in srgb, var(--dd-track) 35%, transparent);
+    font-weight: 600;
+  }
+
+  .dd-group-link {
+    text-decoration: underline;
+    text-decoration-color: var(--dd-border-strong);
+    text-underline-offset: 3px;
+    transition:
+      text-decoration-color var(--dd-dur) var(--dd-ease),
+      color var(--dd-dur) var(--dd-ease);
+  }
+  .dd-group-link:hover {
+    color: var(--dd-green);
+    text-decoration-color: var(--dd-green);
+  }
+
+  /* ---------- Segmented / tabs ---------- */
+  .dd-segment {
+    display: inline-flex;
+    padding: 0.2rem;
+    gap: 0.2rem;
+    border-radius: var(--dd-radius);
+    background: var(--dd-track);
+  }
+
+  .dd-segment-item {
+    padding: 0.35rem 0.75rem;
+    border-radius: calc(var(--dd-radius) - 0.2rem);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--dd-muted);
+    transition: color var(--dd-dur) var(--dd-ease);
+  }
+
+  .dd-segment-item[data-active="true"] {
+    color: var(--dd-text);
+    background: var(--dd-card);
+    box-shadow: var(--dd-shadow);
+  }
+
+  /* ---------- Alert / callout ---------- */
+  .dd-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--dd-radius);
+    border: 1px solid var(--dd-border);
+    background: var(--dd-card);
+    font-size: 0.75rem;
+  }
+
+  .dd-callout-red {
+    border-color: color-mix(in srgb, var(--dd-red) 55%, transparent);
+    background: color-mix(in srgb, var(--dd-red-soft) 35%, var(--dd-card));
+  }
+  .dd-callout-amber {
+    border-color: color-mix(in srgb, var(--dd-amber) 55%, transparent);
+    background: color-mix(in srgb, var(--dd-amber-soft) 35%, var(--dd-card));
+  }
+  .dd-callout-green {
+    border-color: color-mix(in srgb, var(--dd-green) 55%, transparent);
+    background: color-mix(in srgb, var(--dd-green-soft) 35%, var(--dd-card));
+  }
+
+  /* ---------- Divider ---------- */
+  .dd-divider {
+    height: 1px;
+    width: 100%;
+    background: var(--dd-border);
+    border: 0;
+  }
+
+  /* ---------- Tooltip (recharts / custom) ---------- */
+  .dd-tooltip {
+    border-radius: var(--dd-radius-sm);
+    border: 1px solid var(--dd-border);
+    background: var(--dd-card);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--dd-text);
+    box-shadow: var(--dd-shadow);
+  }
+}
+
+@layer utilities {
+  /* ---------- Motion-safe helpers ---------- */
+  .dd-fade-up {
+    animation: dd-fade-up var(--dd-dur-slow) var(--dd-ease) both;
+  }
+
+  .dd-fade-in {
+    animation: dd-fade-in var(--dd-dur-slow) var(--dd-ease) both;
+  }
+
+  .dd-scale-in {
+    animation: dd-scale-in var(--dd-dur-slow) var(--dd-ease) both;
+  }
+
+  .dd-stagger > * {
+    animation: dd-fade-up var(--dd-dur-slow) var(--dd-ease) both;
+  }
+  .dd-stagger > *:nth-child(1) {
+    animation-delay: 0ms;
+  }
+  .dd-stagger > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .dd-stagger > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .dd-stagger > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .dd-stagger > *:nth-child(5) {
+    animation-delay: 240ms;
+  }
+  .dd-stagger > *:nth-child(6) {
+    animation-delay: 300ms;
+  }
+
+  @keyframes dd-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes dd-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes dd-scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* ---------- GPU / layout ---------- */
+  .dd-gpu {
+    will-change: transform, opacity;
+  }
+  .dd-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  /* ---------- Focus ring utility ---------- */
+  .dd-ring {
+    box-shadow: 0 0 0 3px var(--dd-ring);
+  }
+
+  /* ---------- Scrollable table wrapper (mobile) ---------- */
+  .dd-scroll-x {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .dd-fade-up,
+    .dd-fade-in,
+    .dd-scale-in,
+    .dd-stagger > * {
+      animation: none !important;
+    }
+    .dd-card-hover:hover,
+    .dd-btn:hover,
+    .dd-btn:active,
+    .dd-card:hover .dd-icon,
+    .dd-card-hover:hover .dd-icon {
+      transform: none !important;
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useAuthStore } from "../../shared/store/auth/useAuthStore";
+import { DirectorSidebar } from "./roles/DirectorSidebar";
 import { StudentSidebar } from "./roles/StudentSidebar";
 import { TeacherSidebar } from "./roles/TeacherSidebar";
 
@@ -15,6 +16,8 @@ export function Sidebar(props: SidebarProps) {
   switch (role) {
     case "teacher":
       return <TeacherSidebar {...props} />;
+    case "director":
+      return <DirectorSidebar {...props} />;
     default:
       return <StudentSidebar {...props} />;
   }

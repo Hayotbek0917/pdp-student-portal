@@ -15,11 +15,19 @@ interface ProtectedRouteProps {
   allowedRole: UserRole;
 }
 
+const HOME_BY_ROLE: Record<UserRole, string> = {
+  student: "/dashboard",
+  teacher: "/teacher/dashboard",
+  director: "/director/dashboard",
+};
+
 export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   const accessToken = tokenStorage.getAccess();
   const role = useAuthStore((state) => state.role);
   const [loadedRole, setLoadedRole] = useState<UserRole | null>(null);
-  const needsNamespaces = role === "student" || role === "teacher";
+
+  const needsNamespaces =
+    role === "student" || role === "teacher" || role === "director";
 
   useEffect(() => {
     if (!needsNamespaces || !role) return;
@@ -39,7 +47,7 @@ export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   // ⚠️ Перезапуск при смене языка
   useEffect(() => {
     const handler = async (lng: string) => {
-      if (role === "student" || role === "teacher") {
+      if (role === "student" || role === "teacher" || role === "director") {
         await loadRoleNamespaces(normalizeLang(lng), role);
       }
     };
@@ -52,12 +60,7 @@ export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   if (!accessToken || !role) return <Navigate to="/auth" replace />;
 
   if (role !== allowedRole) {
-    return (
-      <Navigate
-        to={role === "teacher" ? "/teacher/dashboard" : "/dashboard"}
-        replace
-      />
-    );
+    return <Navigate to={HOME_BY_ROLE[role]} replace />;
   }
 
   if (!i18nReady) {

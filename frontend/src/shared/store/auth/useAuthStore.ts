@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type UserRole = "student" | "teacher";
+export type UserRole = "student" | "teacher" | "director";
 
 interface AuthState {
   role: UserRole | null;

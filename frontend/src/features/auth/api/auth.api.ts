@@ -6,6 +6,7 @@ import {
 import type { LoginResponse, UserSessionItem } from "../types/auth.types";
 
 const MOCK_TEACHER_PHONES = ["+998901111111", "+998902222222"];
+const MOCK_DIRECTOR_PHONES = ["+998903333333"];
 
 export const authApi = {
   login: async (phone: string, password: string): Promise<LoginResponse> => {
@@ -31,6 +32,30 @@ export const authApi = {
 
       return mockResponse;
     }
+
+    if (MOCK_DIRECTOR_PHONES.includes(phone)) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const mockResponse = {
+        access: "mock-director-access-token",
+        refresh: "mock-director-refresh-token",
+        role: "director" as UserRole,
+        user: {
+          full_name: "Dilshod Karimov",
+          phone,
+          role: "director" as UserRole,
+        },
+      } as unknown as LoginResponse;
+
+      tokenStorage.setTokens(mockResponse.access, mockResponse.refresh);
+      useAuthStore.getState().setUserRole("director", {
+        full_name: "Dilshod Karimov",
+        phone,
+      });
+
+      return mockResponse;
+    }
+
     const { data } = await api.post<
       LoginResponse & {
         role?: UserRole;
@@ -55,7 +80,11 @@ export const authApi = {
   logout: async () => {
     const refresh = tokenStorage.getRefresh();
     try {
-      if (refresh && refresh !== "mock-teacher-refresh-token") {
+      if (
+        refresh &&
+        refresh !== "mock-teacher-refresh-token" &&
+        refresh !== "mock-director-refresh-token"
+      ) {
         await api.post("/auth/logout/", { refresh });
       }
     } finally {

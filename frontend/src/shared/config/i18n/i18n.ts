@@ -135,8 +135,9 @@ export function loadNamespace(lng: string, ns: string): Promise<void> {
   pending.set(key, promise);
   return promise;
 }
+export type AppRole = "student" | "teacher" | "director";
 
-export function loadRoleNamespaces(lng: string, role: "student" | "teacher") {
+export function loadRoleNamespaces(lng: string, role: AppRole) {
   const nsList = Object.entries(NS_MAP)
     .filter(([, v]) => v.role === role)
     .map(([k]) => k);

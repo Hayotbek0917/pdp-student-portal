@@ -1,3 +1,4 @@
+// src/pages/director/DirectorBranchesPage.tsx
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -20,7 +21,7 @@ type GroupRow = {
   direction: string;
   teacher: string;
   students: number;
-  attendance: number; // %
+  attendance: number;
   isLow?: boolean;
 };
 
@@ -80,12 +81,12 @@ function MetricCard({
   children?: React.ReactNode;
   delay: number;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() ?? false;
   const accentCls = {
-    green: "text-[var(--dd-green)]",
-    red: "text-[var(--dd-red)]",
-    blue: "text-[var(--dd-blue)]",
-    neutral: "text-[var(--dd-muted)]",
+    green: "text-[var(--pdp-stat-success)]",
+    red: "text-[var(--destructive)]",
+    blue: "text-[var(--primary)]",
+    neutral: "text-[var(--muted-foreground)]",
   }[accent];
 
   return (
@@ -94,27 +95,50 @@ function MetricCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 240, damping: 24, delay }}
       whileHover={reduced ? undefined : { y: -2 }}
-      className="flex flex-col rounded-xl border border-[var(--dd-border)] bg-[var(--dd-card)] px-4 py-3"
+      className="group relative flex flex-col overflow-hidden rounded-[28px]
+                 border border-[var(--pdp-card-border)]
+                 bg-[var(--pdp-card-bg)] px-4 py-4
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 transition-[border-color,box-shadow,transform] duration-500
+                 hover:border-[var(--pdp-card-hover-br)]
+                 hover:shadow-[var(--pdp-card-hover-sh)]"
     >
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] text-[var(--dd-muted)]">{label}</p>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px
+                   bg-gradient-to-r from-transparent via-white/30 to-transparent
+                   dark:via-white/20"
+      />
+
+      <div className="relative z-20 flex items-center justify-between">
+        <p
+          className="text-[11px] font-semibold uppercase tracking-[0.12em]
+                      text-[var(--pdp-stat-fg-muted)]"
+        >
+          {label}
+        </p>
         <span className={`shrink-0 ${accentCls}`}>{icon}</span>
       </div>
       <p
-        className={`mt-2 text-xl font-bold sm:text-2xl ${
-          accent === "red" ? "text-[var(--dd-red)]" : "text-[var(--dd-text)]"
-        }`}
+        className={`relative z-20 mt-2 text-xl font-bold tabular-nums
+                    tracking-[-0.02em] sm:text-2xl
+                    [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)] ${
+                      accent === "red"
+                        ? "text-[var(--destructive)]"
+                        : "text-[var(--pdp-stat-fg)]"
+                    }`}
       >
         {value}
       </p>
-      {children}
+      <div className="relative z-20">{children}</div>
     </motion.section>
   );
 }
 
 /* ---------------- Page ---------------- */
 export default function DirectorBranchesPage() {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() ?? false;
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
 
@@ -130,29 +154,47 @@ export default function DirectorBranchesPage() {
   }, [query]);
 
   return (
-    <div className="min-h-screen bg-[var(--dd-bg)] px-4 py-5 text-[var(--dd-text)] sm:px-6 lg:px-8">
+    <div className="pdp-app-bg min-h-screen px-4 py-5 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1400px]">
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              className="flex h-9 items-center gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-xs font-medium transition-colors hover:border-[var(--dd-green)]/50"
+              className="flex h-9 items-center gap-2 rounded-xl
+                         border border-[var(--pdp-card-border)]
+                         bg-[var(--pdp-card-bg)] px-3 text-xs font-semibold
+                         text-[var(--foreground)]
+                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.06)]
+                         transition-[border-color,box-shadow] duration-300
+                         hover:border-[var(--pdp-card-hover-br)]
+                         hover:shadow-[var(--pdp-card-hover-sh)]"
             >
               <ArrowLeft className="size-4" />
               Orqaga
             </button>
-            <nav className="flex items-center gap-2 text-xs text-[var(--dd-muted)]">
+            <nav className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
               <span>Boshqaruv</span>
               <ChevronRight className="size-3.5" />
-              <span className="text-[var(--dd-text)]">Chilonzor filiali</span>
+              <span className="text-[var(--foreground)]">
+                Chilonzor filiali
+              </span>
             </nav>
           </div>
           <button
             type="button"
-            className="flex h-9 items-center gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-xs font-medium transition-colors hover:border-[var(--dd-green)]/50"
+            className="flex h-9 items-center gap-2 rounded-xl
+                       border border-[var(--pdp-card-border)]
+                       bg-[var(--pdp-card-bg)] px-3 text-xs font-semibold
+                       text-[var(--foreground)]
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.06)]
+                       transition-[border-color,box-shadow] duration-300
+                       hover:border-[var(--pdp-card-hover-br)]
+                       hover:shadow-[var(--pdp-card-hover-sh)]"
           >
-            <Wallet className="size-4 text-[var(--dd-red)]" />
+            <Wallet className="size-4 text-[var(--destructive)]" />
             Filial qarzdorliklari
           </button>
         </div>
@@ -162,28 +204,55 @@ export default function DirectorBranchesPage() {
           initial={reduced ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 220, damping: 24 }}
-          className="mt-4 flex flex-col gap-4 rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-card)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-5"
+          className="group relative mt-4 flex flex-col gap-4 overflow-hidden
+                     rounded-[28px] border border-[var(--pdp-card-border)]
+                     bg-[var(--pdp-card-bg)] px-4 py-4
+                     ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                     transition-[border-color,box-shadow] duration-500
+                     hover:border-[var(--pdp-card-hover-br)]
+                     hover:shadow-[var(--pdp-card-hover-sh)]
+                     sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-5"
         >
-          <div className="min-w-0">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px
+                       bg-gradient-to-r from-transparent via-white/30 to-transparent
+                       dark:via-white/20"
+          />
+
+          <div className="relative z-20 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold sm:text-2xl">
+              <h1
+                className="font-heading text-xl font-extrabold tracking-[-0.02em]
+                             text-[var(--foreground)] sm:text-2xl"
+              >
                 Chilonzor filiali
               </h1>
-              <span className="rounded-full bg-[var(--dd-green-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--dd-green)]">
+              <span
+                className="rounded-full bg-[var(--pdp-stat-accent-soft)] px-2 py-0.5
+                               text-[11px] font-semibold text-[var(--pdp-stat-success)]"
+              >
                 Faol filial
               </span>
             </div>
-            <p className="mt-1 text-xs text-[var(--dd-muted)] sm:text-sm">
+            <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
               Filial rahbari: Sherzod Alimov · 3,420 nafar talaba · 142 ta faol
               guruh
             </p>
           </div>
 
-          <div className="sm:text-right">
-            <p className="text-[11px] text-[var(--dd-muted)]">
+          <div className="relative z-20 sm:text-right">
+            <p
+              className="text-[11px] font-semibold uppercase tracking-[0.12em]
+                          text-[var(--pdp-stat-fg-muted)]"
+            >
               Oylik tushum rejasi
             </p>
-            <p className="text-lg font-bold text-[var(--dd-green)] sm:text-xl">
+            <p
+              className="text-lg font-bold tabular-nums text-[var(--pdp-stat-success)]
+                          sm:text-xl"
+            >
               94.0% bajarildi
             </p>
           </div>
@@ -198,12 +267,17 @@ export default function DirectorBranchesPage() {
             accent="green"
             delay={0.04}
           >
-            <p className="mt-1 text-[11px] text-[var(--dd-muted)]">
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
               Reja: 1,000,000,000 so‘m
             </p>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--dd-track)]">
+            <div
+              className="mt-2 h-2 w-full overflow-hidden rounded-full
+                            bg-[var(--pdp-stat-divider)]
+                            shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]"
+            >
               <motion.div
-                className="h-full rounded-full bg-[var(--dd-green)]"
+                className="h-full rounded-full bg-[var(--pdp-stat-success)]
+                           shadow-[0_0_8px_var(--pdp-stat-accent-soft)]"
                 initial={reduced ? { width: "94%" } : { width: 0 }}
                 animate={{ width: "94%" }}
                 transition={
@@ -227,12 +301,15 @@ export default function DirectorBranchesPage() {
             accent="red"
             delay={0.08}
           >
-            <p className="mt-1 text-[11px] text-[var(--dd-muted)]">
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
               14 nafar talaba
             </p>
             <button
               type="button"
-              className="mt-1 text-[11px] font-medium text-[var(--dd-red)] underline decoration-[var(--dd-red)]/40 underline-offset-4 hover:decoration-[var(--dd-red)]"
+              className="mt-1 text-[11px] font-semibold text-[var(--destructive)]
+                         underline decoration-[var(--destructive)]/40
+                         underline-offset-4
+                         hover:decoration-[var(--destructive)]"
             >
               Qarzdorlik ro‘yxati →
             </button>
@@ -245,12 +322,15 @@ export default function DirectorBranchesPage() {
             accent="blue"
             delay={0.12}
           >
-            <p className="mt-1 text-[11px] text-[var(--dd-amber)]">
+            <p className="mt-1 text-[11px] text-[var(--warning)]">
               1 ta guruhda past davomat
             </p>
             <button
               type="button"
-              className="mt-1 text-[11px] font-medium text-[var(--dd-green)] underline decoration-[var(--dd-green)]/40 underline-offset-4 hover:decoration-[var(--dd-green)]"
+              className="mt-1 text-[11px] font-semibold text-[var(--pdp-stat-success)]
+                         underline decoration-[var(--pdp-stat-success)]/40
+                         underline-offset-4
+                         hover:decoration-[var(--pdp-stat-success)]"
             >
               Past davomatli guruh →
             </button>
@@ -263,12 +343,15 @@ export default function DirectorBranchesPage() {
             accent="neutral"
             delay={0.16}
           >
-            <p className="mt-1 text-[11px] text-[var(--dd-green)]">
+            <p className="mt-1 text-[11px] text-[var(--pdp-stat-success)]">
               +4.1 pp o‘tgan oyga nisbatan
             </p>
             <button
               type="button"
-              className="mt-1 text-[11px] font-medium text-[var(--dd-muted)] underline decoration-[var(--dd-border)] underline-offset-4 hover:text-[var(--dd-text)]"
+              className="mt-1 text-[11px] font-semibold text-[var(--muted-foreground)]
+                         underline decoration-[var(--pdp-card-border)]
+                         underline-offset-4
+                         hover:text-[var(--foreground)]"
             >
               CRM voronkasini ko‘rish →
             </button>
@@ -285,37 +368,74 @@ export default function DirectorBranchesPage() {
             damping: 24,
             delay: 0.1,
           }}
-          className="mt-4 overflow-hidden rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-card)]"
+          className="group relative mt-4 overflow-hidden rounded-[28px]
+                     border border-[var(--pdp-card-border)]
+                     bg-[var(--pdp-card-bg)]
+                     ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                     shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                     transition-[border-color,box-shadow] duration-500
+                     hover:border-[var(--pdp-card-hover-br)]
+                     hover:shadow-[var(--pdp-card-hover-sh)]"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px
+                       bg-gradient-to-r from-transparent via-white/30 to-transparent
+                       dark:via-white/20"
+          />
+
           {/* head */}
-          <div className="flex flex-col gap-3 border-b border-[var(--dd-border)] px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            className="relative z-20 flex flex-col gap-3 border-b border-[var(--pdp-card-border)]
+                          px-4 py-3 lg:flex-row lg:items-center lg:justify-between"
+          >
             <div>
-              <h2 className="text-sm font-semibold">
+              <h2
+                className="font-heading text-sm font-extrabold tracking-[-0.02em]
+                             text-[var(--foreground)] sm:text-base"
+              >
                 Filial guruhlari ro‘yxati
               </h2>
-              <p className="mt-0.5 text-[11px] text-[var(--dd-muted)]">
+              <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
                 Eng past davomatdan boshlab tartiblangan · Guruh ustiga bosib
                 batafsil ko‘ring
               </p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dd-muted)]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Guruh yoki o‘qituvchi qidirish..."
-                  className="h-9 w-full rounded-lg border border-[var(--dd-border)] bg-transparent pl-8 pr-3 text-xs placeholder:text-[var(--dd-muted)] focus:border-[var(--dd-green)]/60 focus:outline-none sm:w-64"
+                  className="h-9 w-full rounded-xl border border-[var(--pdp-card-border)]
+                             bg-transparent pl-8 pr-3 text-xs text-[var(--foreground)]
+                             placeholder:text-[var(--muted-foreground)]
+                             focus:border-[var(--pdp-card-hover-br)]
+                             focus:outline-none sm:w-64"
                 />
               </div>
-              <span className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-[var(--dd-amber-soft)] px-3 text-[11px] font-medium text-[var(--dd-amber)]">
+              <span
+                className="inline-flex h-8 items-center whitespace-nowrap rounded-full px-3
+                           text-[11px] font-semibold"
+                style={{
+                  background:
+                    "color-mix(in srgb, var(--warning) 15%, transparent)",
+                  color: "var(--warning)",
+                }}
+              >
                 Diqqat talab: Frontend F-28 (64.5%)
               </span>
             </div>
           </div>
 
           {/* desktop header */}
-          <div className="hidden grid-cols-[1.2fr_1.2fr_1.2fr_0.6fr_0.8fr_0.8fr] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] lg:grid">
+          <div
+            className="relative z-20 hidden grid-cols-[1.2fr_1.2fr_1.2fr_0.6fr_0.8fr_0.8fr] items-center gap-3
+                          border-b border-[var(--pdp-card-border)] px-4 py-2.5
+                          text-[11px] font-semibold uppercase tracking-[0.12em]
+                          text-[var(--pdp-stat-fg-muted)] lg:grid"
+          >
             <span>Guruh</span>
             <span>Yo‘nalish</span>
             <span>O‘qituvchi</span>
@@ -325,28 +445,41 @@ export default function DirectorBranchesPage() {
           </div>
 
           {/* rows */}
-          <ul>
+          <ul className="relative z-20">
             {filtered.map((g, i) => (
               <motion.li
                 key={g.id}
                 initial={reduced ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, delay: i * 0.04 }}
-                className={`grid grid-cols-1 gap-2 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 lg:grid-cols-[1.2fr_1.2fr_1.2fr_0.6fr_0.8fr_0.8fr] lg:items-center lg:gap-3 ${
-                  g.isLow ? "bg-[var(--dd-red-soft)]/25" : ""
-                }`}
+                className={`grid grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)]
+                            px-4 py-3 text-xs last:border-b-0
+                            transition-colors duration-200
+                            lg:grid-cols-[1.2fr_1.2fr_1.2fr_0.6fr_0.8fr_0.8fr]
+                            lg:items-center lg:gap-3 ${
+                              g.isLow
+                                ? "bg-[color-mix(in_srgb,var(--destructive)_8%,transparent)]"
+                                : "hover:bg-[var(--pdp-stat-accent-soft)]"
+                            }`}
               >
-                <span className="font-semibold">{g.group}</span>
-                <span className="text-[var(--dd-muted)]">{g.direction}</span>
-                <span>{g.teacher}</span>
-                <span className="lg:text-right">{g.students}</span>
+                <span className="font-semibold text-[var(--foreground)]">
+                  {g.group}
+                </span>
+                <span className="text-[var(--muted-foreground)]">
+                  {g.direction}
+                </span>
+                <span className="text-[var(--foreground)]">{g.teacher}</span>
+                <span className="tabular-nums text-[var(--foreground)] lg:text-right">
+                  {g.students}
+                </span>
                 <span>
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      g.isLow
-                        ? "bg-[var(--dd-red-soft)] text-[var(--dd-red)]"
-                        : "bg-[var(--dd-green-soft)] text-[var(--dd-green)]"
-                    }`}
+                    className={`inline-flex items-center rounded-full px-2 py-0.5
+                                text-[11px] font-semibold ${
+                                  g.isLow
+                                    ? "bg-[color-mix(in_srgb,var(--destructive)_12%,transparent)] text-[var(--destructive)]"
+                                    : "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-success)]"
+                                }`}
                   >
                     {g.attendance.toFixed(1)}%{g.isLow ? " · Past" : ""}
                   </span>
@@ -355,7 +488,12 @@ export default function DirectorBranchesPage() {
                   {g.isLow ? (
                     <button
                       type="button"
-                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--dd-green)] px-3 text-[11px] font-medium text-[#04140c] transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                      className="inline-flex h-7 items-center gap-1 rounded-xl
+                                 bg-[var(--primary)] px-3 text-[11px] font-semibold
+                                 text-[var(--primary-foreground)]
+                                 transition-[transform,background-color]
+                                 hover:bg-[var(--primary-hover)] hover:scale-[1.03]
+                                 active:scale-[0.98]"
                     >
                       Ko‘rish
                       <ArrowRight className="size-3.5" />
@@ -363,7 +501,9 @@ export default function DirectorBranchesPage() {
                   ) : (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--dd-green)] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px]
+                                 font-semibold text-[var(--pdp-stat-success)]
+                                 hover:underline"
                     >
                       Ko‘rish →
                     </button>
@@ -372,30 +512,41 @@ export default function DirectorBranchesPage() {
               </motion.li>
             ))}
             {filtered.length === 0 && (
-              <li className="px-4 py-10 text-center text-xs text-[var(--dd-muted)]">
+              <li className="px-4 py-10 text-center text-xs text-[var(--muted-foreground)]">
                 Hech narsa topilmadi
               </li>
             )}
           </ul>
 
           {/* footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] px-4 py-3 text-[11px] text-[var(--dd-muted)]">
+          <div
+            className="relative z-20 flex flex-wrap items-center justify-between gap-3
+                          border-t border-[var(--pdp-card-border)] px-4 py-3
+                          text-[11px] text-[var(--muted-foreground)]"
+          >
             <span>1–4 / 142</span>
             <div className="flex items-center gap-1">
               <button
                 disabled
-                className="flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 opacity-40"
+                className="flex h-7 items-center gap-1 rounded-lg
+                           border border-[var(--pdp-card-border)] px-2 opacity-40"
               >
                 <ChevronLeft className="size-3.5" />
                 Oldingi
               </button>
               <button
                 onClick={() => setPage(1)}
-                className="size-7 rounded-md bg-[var(--dd-green)] text-[11px] font-medium text-[#04140c]"
+                className="size-7 rounded-lg bg-[var(--primary)] text-[11px]
+                           font-semibold text-[var(--primary-foreground)]"
               >
                 1
               </button>
-              <button className="flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 hover:bg-[var(--dd-track)]">
+              <button
+                className="flex h-7 items-center gap-1 rounded-lg
+                                 border border-[var(--pdp-card-border)] px-2
+                                 transition-colors
+                                 hover:bg-[var(--pdp-stat-divider)]"
+              >
                 Keyingi
                 <ChevronRight className="size-3.5" />
               </button>

@@ -7,7 +7,7 @@ export const sidebar = {
     tasks: "Tasks",
     attendance: "Attendance",
     mockExams: "Mock Exams",
-    notifications: "Notifications",
+    chat: "Chat",
     settings: "Settings",
   },
   navAria: "Main navigation",

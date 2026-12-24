@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
-import logo from "../../../shared/assets/images/asd123.png";
+import logo from "../../../shared/assets/images/asd123.jpg";
 
 export interface StudentHeaderProps {
   onOpenMobileMenu: () => void;

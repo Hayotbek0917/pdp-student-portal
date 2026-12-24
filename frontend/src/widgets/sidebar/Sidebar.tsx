@@ -21,7 +21,6 @@ export interface SidebarShellProps {
   homePath: string;
   brandBadge?: string;
   footer?: React.ReactNode;
-  /** i18n namespace для общих надписей сайдбара */
   ns?: string;
   className?: string;
 }

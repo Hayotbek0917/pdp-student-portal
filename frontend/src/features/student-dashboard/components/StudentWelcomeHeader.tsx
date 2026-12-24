@@ -2,7 +2,7 @@ import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { StudentProfile } from "../types/dashboard.types";
-import asd123 from "../../../shared/assets/images/asd123.png";
+import asd123 from "../../../shared/assets/images/asd123.jpg";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 

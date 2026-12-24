@@ -119,6 +119,9 @@ const DirectorNotifciation = lazy(
 const DirectorFinancePage = lazy(
   () => import("../../pages/DirectorPage/finance/DirectorFinancePage"),
 );
+const DirectorProfilePage = lazy(
+  () => import("../../pages/DirectorPage/profile/DirectorProfilePage"),
+);
 const DirectorBranchesPageDetail = lazy(
   () => import("../../pages/DirectorPage/branches/DirectorBranchesPageDetail"),
 );
@@ -204,6 +207,7 @@ export function AppRouter() {
             <Route path="notification" element={<DirectorNotifciation />} />
             <Route path="staff" element={<DirectorStaffPage />} />
             <Route path="finance" element={<DirectorFinancePage />} />
+            <Route path="profile" element={<DirectorProfilePage />} />
             <Route path="branches" element={<DirectorBranchesPageDetail />} />
             <Route path="settings" element={<DirectorSettingsPage />} />
           </Route>

@@ -8,6 +8,7 @@ import {
   FileText,
   Bell,
   Settings,
+  MessagesSquare,
 } from "lucide-react";
 import type { SidebarNavItem } from "./types";
 
@@ -44,7 +45,7 @@ export const teacherSidebarConfig: SidebarNavItem[] = [
   {
     labelKey: "teacher.chat",
     path: "/teacher/notifications",
-    icon: Bell,
+    icon: MessagesSquare,
     badge: 3,
   },
   { labelKey: "teacher.settings", path: "/teacher/settings", icon: Settings },

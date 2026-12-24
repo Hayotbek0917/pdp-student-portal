@@ -25,7 +25,7 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
-import choco from "../../../shared/assets/images/asd123.png";
+import choco from "../../../shared/assets/images/asd123.jpg";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;

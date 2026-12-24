@@ -113,10 +113,10 @@ const STAFF: Staff[] = [
   },
 ];
 
-/* ---------------- константы (цвета не трогаю) ---------------- */
+/* ---------------- константы ---------------- */
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
 const FOCUS =
-  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dd-green)]/50";
+  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]/50";
 
 const stagger: Variants = {
   hidden: {},
@@ -178,7 +178,15 @@ function Popover({
         onClick={() => setOpen((v) => !v)}
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.96 }}
-        className={`${FOCUS} inline-flex h-9 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-[12px] font-semibold text-[var(--dd-text)] ring-1 ring-inset ring-white/10 hover:border-[var(--dd-green)]/50 dark:ring-white/[0.06]`}
+        className={`${FOCUS} inline-flex h-9 w-full items-center justify-between gap-2
+                    rounded-xl border border-[var(--pdp-card-border)]
+                    bg-[var(--pdp-card-bg)] px-3 text-[12px] font-semibold
+                    text-[var(--foreground)]
+                    ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                    shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.06)]
+                    transition-[border-color,box-shadow] duration-300
+                    hover:border-[var(--pdp-card-hover-br)]
+                    hover:shadow-[var(--pdp-card-hover-sh)]`}
       >
         <motion.span
           key={text}
@@ -207,7 +215,12 @@ function Popover({
               transition: { duration: 0.14 },
             }}
             transition={spring}
-            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+            className={`absolute z-30 mt-1.5 origin-top rounded-2xl
+                        border border-[var(--pdp-card-border)]
+                        bg-[var(--pdp-card-bg)] p-1.5
+                        shadow-[var(--pdp-card-hover-sh)]
+                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                        ${panelClass}`}
           >
             {children(() => setOpen(false))}
           </motion.div>
@@ -234,11 +247,13 @@ function Option({
       onClick={onClick}
       whileHover={{ x: 3 }}
       whileTap={{ scale: 0.95 }}
-      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
-        selected
-          ? "bg-[var(--dd-green-soft)] text-[var(--dd-green)]"
-          : "text-[var(--dd-text)] hover:bg-[var(--dd-track)]"
-      }`}
+      className={`flex w-full items-center justify-between gap-1
+                  rounded-lg px-2 py-1.5 text-left text-[12px] font-medium
+                  transition-colors ${
+                    selected
+                      ? "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-success)]"
+                      : "text-[var(--foreground)] hover:bg-[var(--pdp-stat-divider)]"
+                  }`}
     >
       <span className="truncate">{label}</span>
       {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
@@ -272,17 +287,32 @@ function StatBox({
       variants={rise}
       whileHover={{ y: -4 }}
       onMouseMove={move}
-      className="group relative overflow-hidden rounded-[18px] border border-[var(--dd-border)] bg-[var(--dd-card)] p-4 shadow-[var(--dd-shadow)]"
+      className="group relative overflow-hidden rounded-[28px]
+                 border border-[var(--pdp-card-border)]
+                 bg-[var(--pdp-card-bg)] p-4
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                 transition-[border-color,box-shadow,transform] duration-500
+                 hover:border-[var(--pdp-card-hover-br)]
+                 hover:shadow-[var(--pdp-card-hover-sh)]"
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px
+                   bg-gradient-to-r from-transparent via-white/30 to-transparent
+                   dark:via-white/20"
+      />
+
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         style={{ background: glow }}
       />
-      <div className="relative flex items-center gap-3.5">
+
+      <div className="relative z-20 flex items-center gap-3.5">
         <motion.span
-          className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-[var(--dd-border)]"
-          style={{ color }}
+          className="grid size-11 shrink-0 place-items-center rounded-2xl
+                     bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
           initial={{ rotate: -90, scale: 0 }}
           animate={{ rotate: 0, scale: 1 }}
           transition={{ ...spring, delay: 0.25 }}
@@ -291,12 +321,16 @@ function StatBox({
           <Icon className="size-5" />
         </motion.span>
         <div>
-          <p className="text-[11px] font-medium text-[var(--dd-muted)]">
+          <p
+            className="text-[11px] font-semibold uppercase tracking-[0.12em]
+                        text-[var(--pdp-stat-fg-muted)]"
+          >
             {label}
           </p>
           <p
-            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums"
-            style={{ color }}
+            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums
+                       tracking-[-0.02em] text-[var(--pdp-stat-fg)]
+                       [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
           >
             <Num value={value} />
           </p>
@@ -339,7 +373,7 @@ function Ring({
           r="29"
           fill="none"
           strokeWidth="6"
-          stroke="var(--dd-track)"
+          stroke="var(--pdp-stat-divider)"
         />
         <motion.circle
           cx="34"
@@ -348,14 +382,14 @@ function Ring({
           fill="none"
           strokeWidth="6"
           strokeLinecap="round"
-          stroke="var(--dd-green)"
-          style={{ filter: "drop-shadow(0 0 5px var(--dd-green))" }}
+          stroke="var(--pdp-stat-success)"
+          style={{ filter: "drop-shadow(0 0 5px var(--pdp-stat-success))" }}
           initial={reduce ? false : { pathLength: 0 }}
           animate={{ pathLength: value / 100 }}
           transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
         />
       </svg>
-      <span className="text-[14px] font-bold tabular-nums text-[var(--dd-text)]">
+      <span className="text-[14px] font-bold tabular-nums text-[var(--pdp-stat-fg)]">
         <Num value={value} suffix="%" />
       </span>
     </div>
@@ -366,15 +400,20 @@ function Ring({
 function StatusBadge({ status }: { status: Staff["status"] }) {
   return status === "active" ? (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-      style={{ background: "var(--dd-green-soft)", color: "var(--dd-green)" }}
+      className="inline-flex items-center rounded-full
+                     bg-[var(--pdp-stat-accent-soft)] px-2 py-0.5
+                     text-[11px] font-semibold text-[var(--pdp-stat-success)]"
     >
       Faol
     </span>
   ) : (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-      style={{ background: "var(--dd-amber-soft)", color: "var(--dd-amber)" }}
+      className="inline-flex items-center rounded-full px-2 py-0.5
+                 text-[11px] font-semibold"
+      style={{
+        background: "color-mix(in srgb, var(--warning) 15%, transparent)",
+        color: "var(--warning)",
+      }}
     >
       Ta’tilda
     </span>
@@ -421,31 +460,31 @@ export default function DirectorStaffPage() {
     {
       label: "Jami xodimlar",
       value: STAFF.length,
-      color: "var(--dd-green)",
+      color: "var(--pdp-stat-success)",
       Icon: Users,
     },
     {
       label: "Faol",
       value: activeCount,
-      color: "var(--dd-text)",
+      color: "var(--pdp-stat-fg)",
       Icon: Briefcase,
     },
     {
       label: "Ta’tilda",
       value: vacationCount,
-      color: "var(--dd-amber)",
+      color: "var(--warning)",
       Icon: Briefcase,
     },
   ];
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="dd-page relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-5 tabular-nums sm:px-6 sm:py-6 lg:px-8">
         <motion.div
           variants={stagger}
           initial={reduce ? false : "hidden"}
           animate="show"
-          className="@container mx-auto flex w-full max-w-[1400px] flex-col gap-4 sm:gap-5"
+          className="@container mx-auto flex w-full max-w-[1400px] flex-col gap-3 sm:gap-4 lg:gap-5"
         >
           {/* ── header ── */}
           <motion.header
@@ -457,25 +496,26 @@ export default function DirectorStaffPage() {
                 initial={reduce ? false : { rotate: -180, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={spring}
-                className="dd-icon shrink-0"
+                className="grid size-11 shrink-0 place-items-center rounded-2xl
+                           bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
                 aria-hidden="true"
               >
                 <Briefcase className="size-5" />
               </motion.span>
               <div>
                 <p
-                  className="text-[11px] font-semibold uppercase tracking-[0.1em]"
-                  style={{ color: "var(--dd-green)" }}
+                  className="text-[11px] font-semibold uppercase tracking-[0.1em]
+                              text-[var(--pdp-stat-success)]"
                 >
                   Xodimlar bazasi
                 </p>
                 <h1
-                  className="font-heading text-[24px] font-bold tracking-[-0.02em] sm:text-[30px]"
-                  style={{ color: "var(--dd-fg)" }}
+                  className="font-heading text-[24px] font-bold tracking-[-0.02em]
+                               text-[var(--foreground)] sm:text-[30px]"
                 >
                   Xodimlar
                 </h1>
-                <p className="dd-muted mt-1 text-[13px]">
+                <p className="mt-1 text-[13px] text-[var(--muted-foreground)]">
                   Filiallar rahbarlari, ma’muriy xodimlar, CRM va moliya bo‘limi
                   mutaxassislari
                 </p>
@@ -490,11 +530,9 @@ export default function DirectorStaffPage() {
                 size={56}
               />
               <span
-                className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] font-medium"
-                style={{
-                  background: "var(--dd-green-soft)",
-                  color: "var(--dd-green)",
-                }}
+                className="inline-flex h-9 items-center gap-2 rounded-full
+                               bg-[var(--pdp-stat-accent-soft)] px-3 text-[12px]
+                               font-medium text-[var(--pdp-stat-success)]"
               >
                 <Briefcase className="size-4" aria-hidden="true" />
                 Jami: <Num value={86} /> nafar
@@ -515,19 +553,40 @@ export default function DirectorStaffPage() {
           {/* ── Filters ── */}
           <motion.section
             variants={rise}
-            className="dd-card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between"
+            className="group relative flex flex-col gap-3 overflow-hidden
+                       rounded-[28px] border border-[var(--pdp-card-border)]
+                       bg-[var(--pdp-card-bg)] p-3
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                       transition-[border-color,box-shadow] duration-500
+                       hover:border-[var(--pdp-card-hover-br)]
+                       hover:shadow-[var(--pdp-card-hover-sh)]
+                       lg:flex-row lg:items-center lg:justify-between"
           >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 top-0 h-px
+                         bg-gradient-to-r from-transparent via-white/30 to-transparent
+                         dark:via-white/20"
+            />
+
+            <div className="relative z-20 flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dd-muted)]"
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]"
                   aria-hidden="true"
                 />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Ism yoki lavozim qidirish..."
-                  className={`${FOCUS} h-9 w-full rounded-[12px] border border-[var(--dd-border)] bg-transparent pl-8 pr-3 text-[12px] text-[var(--dd-text)] placeholder:text-[var(--dd-muted)] focus:border-[var(--dd-green)]/60 focus:outline-none sm:w-64`}
+                  className={`${FOCUS} h-9 w-full rounded-xl
+                              border border-[var(--pdp-card-border)]
+                              bg-transparent pl-8 pr-3 text-[12px]
+                              text-[var(--foreground)]
+                              placeholder:text-[var(--muted-foreground)]
+                              focus:border-[var(--pdp-card-hover-br)]
+                              focus:outline-none sm:w-64`}
                 />
               </div>
 
@@ -556,7 +615,7 @@ export default function DirectorStaffPage() {
               </Popover>
             </div>
 
-            <p className="text-[11px] text-[var(--dd-muted)] lg:text-xs">
+            <p className="relative z-20 text-[11px] text-[var(--muted-foreground)] lg:text-xs">
               {total === 0
                 ? "0"
                 : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
@@ -567,10 +626,29 @@ export default function DirectorStaffPage() {
           {/* ── Table ── */}
           <motion.section
             variants={rise}
-            className="dd-card overflow-hidden p-0"
+            className="group relative overflow-hidden rounded-[28px]
+                       border border-[var(--pdp-card-border)]
+                       bg-[var(--pdp-card-bg)] p-0
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
+                       transition-[border-color,box-shadow] duration-500
+                       hover:border-[var(--pdp-card-hover-br)]
+                       hover:shadow-[var(--pdp-card-hover-sh)]"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 top-0 h-px
+                         bg-gradient-to-r from-transparent via-white/30 to-transparent
+                         dark:via-white/20"
+            />
+
             {/* Desktop header */}
-            <div className="hidden grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_0.7fr] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] @4xl:grid">
+            <div
+              className="relative z-20 hidden grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_0.7fr] items-center gap-3
+                            border-b border-[var(--pdp-card-border)] px-4 py-2.5
+                            text-[11px] font-semibold uppercase tracking-[0.12em]
+                            text-[var(--pdp-stat-fg-muted)] @4xl:grid"
+            >
               <span>Xodim</span>
               <span>Lavozim</span>
               <span>Filial</span>
@@ -579,35 +657,48 @@ export default function DirectorStaffPage() {
             </div>
 
             {/* Rows */}
-            <ul>
+            <ul className="relative z-20">
               {visible.map((s, i) => (
                 <motion.li
                   key={s.id}
                   initial={reduce ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22, delay: i * 0.035 }}
-                  className="grid grid-cols-1 gap-2 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 @4xl:grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_0.7fr] @4xl:items-center @4xl:gap-3"
+                  className="grid grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)]
+                             px-4 py-3 text-xs last:border-b-0
+                             transition-colors duration-200
+                             hover:bg-[var(--pdp-stat-accent-soft)]
+                             @4xl:grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_0.7fr]
+                             @4xl:items-center @4xl:gap-3"
                 >
-                  <span className="font-semibold text-[var(--dd-text)]">
+                  <span className="font-semibold text-[var(--foreground)]">
                     {s.name}
                   </span>
-                  <span className="text-[var(--dd-muted)]">{s.role}</span>
-                  <span className="text-[var(--dd-muted)]">{s.branch}</span>
-                  <span className="text-[var(--dd-muted)] tabular-nums">
+                  <span className="text-[var(--muted-foreground)]">
+                    {s.role}
+                  </span>
+                  <span className="text-[var(--muted-foreground)]">
+                    {s.branch}
+                  </span>
+                  <span className="tabular-nums text-[var(--muted-foreground)]">
                     {s.phone}
                   </span>
                   <StatusBadge status={s.status} />
                 </motion.li>
               ))}
               {visible.length === 0 && (
-                <li className="px-4 py-10 text-center text-xs text-[var(--dd-muted)]">
+                <li className="px-4 py-10 text-center text-xs text-[var(--muted-foreground)]">
                   Hech narsa topilmadi
                 </li>
               )}
             </ul>
 
             {/* Footer / pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] px-4 py-3 text-[11px] text-[var(--dd-muted)]">
+            <div
+              className="relative z-20 flex flex-wrap items-center justify-between gap-3
+                            border-t border-[var(--pdp-card-border)] px-4 py-3
+                            text-[11px] text-[var(--muted-foreground)]"
+            >
               <span>
                 {total === 0
                   ? "0"
@@ -619,7 +710,11 @@ export default function DirectorStaffPage() {
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)] disabled:cursor-not-allowed disabled:opacity-40`}
+                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-lg
+                              border border-[var(--pdp-card-border)] px-2
+                              transition-colors
+                              hover:bg-[var(--pdp-stat-divider)]
+                              disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   <ChevronLeft className="size-3.5" aria-hidden="true" />
                   Oldingi
@@ -634,10 +729,10 @@ export default function DirectorStaffPage() {
                     type="button"
                     onClick={() => setPage(p)}
                     aria-current={currentPage === p ? "page" : undefined}
-                    className={`${FOCUS} size-7 rounded-md text-[11px] transition-colors ${
+                    className={`${FOCUS} size-7 rounded-lg text-[11px] transition-colors ${
                       currentPage === p
-                        ? "bg-[var(--dd-green)] font-medium text-[#04140c]"
-                        : "border border-[var(--dd-border)] hover:bg-[var(--dd-track)]"
+                        ? "bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]"
+                        : "border border-[var(--pdp-card-border)] hover:bg-[var(--pdp-stat-divider)]"
                     }`}
                   >
                     {p}
@@ -650,7 +745,10 @@ export default function DirectorStaffPage() {
                     <button
                       type="button"
                       onClick={() => setPage(totalPages)}
-                      className={`${FOCUS} h-7 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)]`}
+                      className={`${FOCUS} h-7 rounded-lg
+                                  border border-[var(--pdp-card-border)] px-2
+                                  transition-colors
+                                  hover:bg-[var(--pdp-stat-divider)]`}
                     >
                       {totalPages}
                     </button>
@@ -661,7 +759,11 @@ export default function DirectorStaffPage() {
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)] disabled:cursor-not-allowed disabled:opacity-40`}
+                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-lg
+                              border border-[var(--pdp-card-border)] px-2
+                              transition-colors
+                              hover:bg-[var(--pdp-stat-divider)]
+                              disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   Keyingi
                   <ChevronRight className="size-3.5" aria-hidden="true" />

@@ -1,7 +1,7 @@
+// src/pages/director/DirectorBranchesPageDetail.tsx
 import { useState } from "react";
 import {
   ArrowRight,
-  BarChart3,
   CalendarCheck2,
   CircleDollarSign,
   Users,
@@ -17,7 +17,7 @@ type BranchRow = {
   students: number;
   incomeMln: number;
   debtMln: number;
-  attendance: number; // %
+  attendance: number;
 };
 
 const BRANCHES: BranchRow[] = [
@@ -85,6 +85,9 @@ const fmt = (v: number, digits = 0) =>
     minimumFractionDigits: digits,
   }).format(v);
 
+const CARD =
+  "relative overflow-hidden rounded-[28px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] duration-500 hover:border-[var(--pdp-card-hover-br)] hover:shadow-[var(--pdp-card-hover-sh)]";
+
 /* ---------------- UI bits ---------------- */
 function StatCard({
   label,
@@ -101,12 +104,12 @@ function StatCard({
   valueClass?: string;
   delay: number;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() ?? false;
   const iconBg = {
-    violet: "bg-[var(--dd-violet)]/20 text-[var(--dd-violet)]",
-    green: "bg-[var(--dd-green-soft)] text-[var(--dd-green)]",
-    red: "bg-[var(--dd-red-soft)] text-[var(--dd-red)]",
-    blue: "bg-[#0e2a33] text-[var(--dd-blue)]",
+    violet: "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]",
+    green: "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-success)]",
+    red: "bg-[color-mix(in_srgb,var(--destructive)_12%,transparent)] text-[var(--destructive)]",
+    blue: "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]",
   }[tone];
 
   return (
@@ -115,17 +118,25 @@ function StatCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 240, damping: 24, delay }}
       whileHover={reduced ? undefined : { y: -2 }}
-      className="flex items-center gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-card)] px-4 py-3"
+      className={`${CARD} flex items-center gap-3 px-4 py-3`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-white/20"
+      />
       <div
-        className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconBg}`}
+        className={`relative z-20 grid size-10 shrink-0 place-items-center rounded-2xl ${iconBg}`}
       >
         {icon}
       </div>
-      <div className="min-w-0">
-        <p className="text-[11px] text-[var(--dd-muted)]">{label}</p>
+      <div className="relative z-20 min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)]">
+          {label}
+        </p>
         <p
-          className={`mt-0.5 truncate text-lg font-bold sm:text-xl ${valueClass ?? "text-[var(--dd-text)]"}`}
+          className={`mt-0.5 truncate text-lg font-bold tabular-nums tracking-[-0.02em] sm:text-xl ${
+            valueClass ?? "text-[var(--pdp-stat-fg)]"
+          }`}
         >
           {value}
         </p>
@@ -136,16 +147,15 @@ function StatCard({
 
 /* ---------------- Page ---------------- */
 export default function DirectorBranchesPageDetail() {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() ?? false;
   const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
 
-  // При выборе филиала открываем детальную страницу
   if (selectedBranch) {
     return <DirectorBranchesPage />;
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dd-bg)] px-4 py-5 text-[var(--dd-text)] sm:px-6 lg:px-8">
+    <div className="pdp-app-bg min-h-screen px-4 py-5 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1400px]">
         {/* Header */}
         <motion.div
@@ -153,8 +163,10 @@ export default function DirectorBranchesPageDetail() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 240, damping: 24 }}
         >
-          <h1 className="text-2xl font-bold sm:text-3xl">Filiallar</h1>
-          <p className="mt-1 text-xs text-[var(--dd-muted)] sm:text-sm">
+          <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+            Filiallar
+          </h1>
+          <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
             Barcha filiallar bo‘yicha talabalar soni, oylik tushum, qarzdorlik
             va davomat taqqoslashi
           </p>
@@ -181,7 +193,7 @@ export default function DirectorBranchesPageDetail() {
             value={`${fmt(TOTALS.debtMln, 1)} mln so‘m`}
             icon={<CircleDollarSign className="size-5" />}
             tone="red"
-            valueClass="text-[var(--dd-red)]"
+            valueClass="text-[var(--destructive)]"
             delay={0.12}
           />
           <StatCard
@@ -203,19 +215,26 @@ export default function DirectorBranchesPageDetail() {
             damping: 24,
             delay: 0.1,
           }}
-          className="mt-4 overflow-hidden rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-card)]"
+          className={`${CARD} mt-4 overflow-hidden`}
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-white/20"
+          />
+
           {/* Head */}
-          <div className="border-b border-[var(--dd-border)] px-4 py-3 sm:px-5">
-            <h2 className="text-sm font-semibold">Filiallar ko‘rsatkichlari</h2>
-            <p className="mt-0.5 text-[11px] text-[var(--dd-muted)]">
+          <div className="relative z-20 border-b border-[var(--pdp-card-border)] px-4 py-3 sm:px-5">
+            <h2 className="font-heading text-sm font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-base">
+              Filiallar ko‘rsatkichlari
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
               Chilonzor filialini tanlab, guruhlar va reja bajarilishini
               batafsil ko‘ring
             </p>
           </div>
 
           {/* Desktop header */}
-          <div className="hidden grid-cols-[1.3fr_0.9fr_1fr_0.9fr_0.8fr_0.8fr] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] lg:grid sm:px-5">
+          <div className="relative z-20 hidden grid-cols-[1.3fr_0.9fr_1fr_0.9fr_0.8fr_0.8fr] items-center gap-3 border-b border-[var(--pdp-card-border)] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)] lg:grid sm:px-5">
             <span>Filial</span>
             <span className="text-right">Talabalar</span>
             <span className="text-right">Tushum (mln)</span>
@@ -225,7 +244,7 @@ export default function DirectorBranchesPageDetail() {
           </div>
 
           {/* Rows */}
-          <ul>
+          <ul className="relative z-20">
             {BRANCHES.map((b, i) => {
               const isChilonzor = b.branch === "Chilonzor";
               return (
@@ -235,27 +254,27 @@ export default function DirectorBranchesPageDetail() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22, delay: i * 0.035 }}
                   onClick={() => setSelectedBranch(b.branch)}
-                  className="grid cursor-pointer grid-cols-1 gap-2 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 hover:bg-[var(--dd-track)]/40 lg:grid-cols-[1.3fr_0.9fr_1fr_0.9fr_0.8fr_0.8fr] lg:items-center lg:gap-3 sm:px-5"
+                  className="grid cursor-pointer grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)] px-4 py-3 text-xs last:border-b-0 transition-colors duration-200 hover:bg-[var(--pdp-stat-accent-soft)] lg:grid-cols-[1.3fr_0.9fr_1fr_0.9fr_0.8fr_0.8fr] lg:items-center lg:gap-3 sm:px-5"
                 >
                   <span
                     className={`font-semibold ${
                       isChilonzor
-                        ? "text-[var(--dd-green)]"
-                        : "text-[var(--dd-text)]"
+                        ? "text-[var(--pdp-stat-success)]"
+                        : "text-[var(--foreground)]"
                     }`}
                   >
                     {b.branch}
                   </span>
-                  <span className="font-semibold tabular-nums lg:text-right">
+                  <span className="font-semibold tabular-nums text-[var(--foreground)] lg:text-right">
                     {fmt(b.students)}
                   </span>
-                  <span className="text-[var(--dd-muted)] tabular-nums lg:text-right">
+                  <span className="tabular-nums text-[var(--muted-foreground)] lg:text-right">
                     {fmt(b.incomeMln)}
                   </span>
-                  <span className="text-[var(--dd-red)] tabular-nums lg:text-right">
+                  <span className="tabular-nums text-[var(--destructive)] lg:text-right">
                     {fmt(b.debtMln, 1)}
                   </span>
-                  <span className="font-semibold tabular-nums text-[var(--dd-green)]">
+                  <span className="font-semibold tabular-nums text-[var(--pdp-stat-success)]">
                     {fmt(b.attendance, 1)}%
                   </span>
                   <div className="lg:text-right">
@@ -266,13 +285,13 @@ export default function DirectorBranchesPageDetail() {
                           e.stopPropagation();
                           setSelectedBranch(b.branch);
                         }}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--dd-green)] px-3 text-[11px] font-medium text-[#04140c] transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--primary)] px-3 text-[11px] font-semibold text-[var(--primary-foreground)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
                       >
                         Ko‘rish
                         <ArrowRight className="size-3.5" />
                       </button>
                     ) : (
-                      <span className="text-[var(--dd-muted)]">–</span>
+                      <span className="text-[var(--muted-foreground)]">–</span>
                     )}
                   </div>
                 </motion.li>
@@ -280,18 +299,18 @@ export default function DirectorBranchesPageDetail() {
             })}
 
             {/* Totals row */}
-            <li className="grid grid-cols-1 gap-2 bg-[var(--dd-track)]/30 px-4 py-3 text-xs font-semibold lg:grid-cols-[1.3fr_0.9fr_1fr_0.9fr_0.8fr_0.8fr] lg:items-center lg:gap-3 sm:px-5">
-              <span>Jami</span>
-              <span className="tabular-nums lg:text-right">
+            <li className="grid grid-cols-1 gap-2 bg-[var(--pdp-stat-divider)]/30 px-4 py-3 text-xs font-semibold lg:grid-cols-[1.3fr_0.9fr_1fr_0.9fr_0.8fr_0.8fr] lg:items-center lg:gap-3 sm:px-5">
+              <span className="text-[var(--foreground)]">Jami</span>
+              <span className="tabular-nums text-[var(--foreground)] lg:text-right">
                 {fmt(TOTALS.students)}
               </span>
-              <span className="tabular-nums lg:text-right">
+              <span className="tabular-nums text-[var(--foreground)] lg:text-right">
                 {fmt(TOTALS.incomeMln)}
               </span>
-              <span className="tabular-nums text-[var(--dd-red)] lg:text-right">
+              <span className="tabular-nums text-[var(--destructive)] lg:text-right">
                 {fmt(TOTALS.debtMln, 1)}
               </span>
-              <span className="tabular-nums text-[var(--dd-green)]">
+              <span className="tabular-nums text-[var(--pdp-stat-success)]">
                 {fmt(TOTALS.attendance, 1)}%
               </span>
               <span />

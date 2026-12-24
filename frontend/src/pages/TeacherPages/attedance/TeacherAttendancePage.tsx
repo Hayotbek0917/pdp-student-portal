@@ -261,6 +261,7 @@ function StatBox({
   color,
   deltaColor,
   Icon,
+  name,
 }: {
   title: string;
   value: number;
@@ -268,6 +269,7 @@ function StatBox({
   color: string;
   deltaColor: string;
   Icon: LucideIcon;
+  name?: string;
 }) {
   const x = useMotionValue(-200);
   const y = useMotionValue(-200);
@@ -311,6 +313,11 @@ function StatBox({
           </p>
         </div>
       </div>
+      {name && (
+        <p className="relative mt-2 truncate text-[12px] font-semibold text-[var(--foreground)]">
+          {name}
+        </p>
+      )}
       <p
         className="relative mt-2 text-[11px] font-semibold tabular-nums"
         style={{ color: deltaColor }}
@@ -552,11 +559,28 @@ const StudentItem = memo(function StudentItem({
 
 const TeacherAttendancePage = () => {
   const [rows, setRows] = useState<StudentRow[]>(students);
+
   const [notifyStudent, setNotifyStudent] = useState<StudentRow | null>(null);
+
   const [group, setGroup] = useState(GROUPS[0]);
+
   const [day, setDay] = useState("31");
+
   const [month, setMonth] = useState("Dekabr");
+
   const [year, setYear] = useState("2026");
+
+  const topStudent = rows.reduce((a, b) =>
+    b.attendance > a.attendance ? b : a,
+  );
+
+  const lowStudent = rows.reduce((a, b) =>
+    b.attendance < a.attendance ? b : a,
+  );
+
+  const avgGrade = Math.round(
+    rows.reduce((s, r) => s + r.grade, 0) / rows.length,
+  );
 
   const handleStatusChange = useCallback(
     (id: number, status: AttendanceStatus) => {
@@ -665,14 +689,13 @@ const TeacherAttendancePage = () => {
               </Popover>
             </div>
           </motion.header>
-
           <motion.section
             variants={stagger}
             className="grid grid-cols-1 gap-3 sm:grid-cols-3"
           >
             <StatBox
               title="O'rtacha baho"
-              value={84}
+              value={avgGrade}
               delta="+ 12.4%"
               color={ACCENT}
               deltaColor={ACCENT}
@@ -680,19 +703,21 @@ const TeacherAttendancePage = () => {
             />
             <StatBox
               title="Eng yuqori natija"
-              value={96}
-              delta="+ 4.2%"
+              value={topStudent.attendance}
+              delta=" "
               color="var(--foreground)"
               deltaColor={ACCENT}
               Icon={TrendingUp}
+              name={topStudent.name}
             />
             <StatBox
               title="Eng past natija"
-              value={70}
-              delta="- 1.2%"
+              value={lowStudent.attendance}
+              delta=" "
               color="#ef4444"
               deltaColor="#f87171"
               Icon={TrendingDown}
+              name={lowStudent.name}
             />
           </motion.section>
 

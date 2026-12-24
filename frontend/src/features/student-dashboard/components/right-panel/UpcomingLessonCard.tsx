@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { UpcomingLesson } from "../../types/dashboard.types";
-import asd123 from "../../../../shared/assets/images/asd123.png";
+import asd123 from "../../../../shared/assets/images/asd123.jpg";
 
 export const UpcomingLessonCard = memo(function UpcomingLessonCard({
   lesson,

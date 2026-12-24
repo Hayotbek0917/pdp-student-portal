@@ -4,7 +4,7 @@ import { Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { GroupLeader } from "../../types/dashboard.types";
-import asdImage from "../../../../shared/assets/images/asd123.png";
+import asdImage from "../../../../shared/assets/images/asd123.jpg";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 

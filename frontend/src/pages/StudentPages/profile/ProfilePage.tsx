@@ -6,7 +6,7 @@ import {
   MotionConfig,
   type Variants,
 } from "framer-motion";
-import certificate from "../../../shared/assets/images/certificate.png";
+import certificate from "../../../shared/assets/images/certificate.jpg";
 
 import NumberFlow from "@number-flow/react";
 import {

@@ -4,10 +4,6 @@ import { useTranslation } from "react-i18next";
 import { safeArray } from "../../../shared/utils/safe-array";
 import { LibraryItem } from "../types/dashboard.types";
 import { Play, Headphones, BookOpen } from "lucide-react";
-
-import youtube from "../../../shared/assets/images/services-youtube.png";
-import books from "../../../shared/assets/images/services-book.png";
-import headphones from "../../../shared/assets/images/services-micro.png";
 import { Link } from "react-router-dom";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -194,26 +190,25 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
                   ease: "easeInOut",
                 }}
               >
-                <img
-                  src={headphones}
-                  alt=""
-                  aria-hidden="true"
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                  referrerPolicy="no-referrer"
-                  className="relative z-10 w-full h-full object-cover rounded-lg drop-shadow select-none pointer-events-none
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 512 512"
+                  className="relative z-10 w-full h-full rounded-lg drop-shadow select-none pointer-events-none
      transition-all duration-500 ease-out
      group-hover:scale-105 group-hover:drop-shadow-lg"
-                />
+                >
+                  <path
+                    fill="#4caf50"
+                    fillRule="evenodd"
+                    d="M156.329 180.483v-80.79a99.673 99.673 0 0 1 199.345 0v80.79zm29.293 175.17a99.673 99.673 0 0 0 170.052-70.37v-80.8H156.329v80.8a98.9 98.9 0 0 0 29.293 70.37m82.361 87.728V488h50.473a12 12 0 0 1 0 24H193.547a12 12 0 1 1 0-24h50.473v-44.62a159.05 159.05 0 0 1-146.561-158.1 12.005 12.005 0 0 1 24.01 0c0 74.191 60.332 134.551 134.532 134.551s134.532-60.36 134.532-134.551a12.006 12.006 0 0 1 24.011 0 159.05 159.05 0 0 1-146.561 158.1z"
+                  />
+                </svg>
               </motion.div>
             </div>
           </LibraryCard>
         </Link>
 
-        {/* Video + Book — БЕЗ внешнего <Link> */}
+        {/* Video + Book */}
         <div className="flex flex-col gap-3 sm:gap-4 col-span-2 sm:col-span-1">
           {video && (
             <Link to="/videos" className="block">
@@ -245,11 +240,22 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
                            backdrop-blur-md overflow-hidden group/img"
                 >
                   <div className="absolute inset-0 bg-gradient-to-tr from-red-500/10 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-500" />
-                  <img
-                    src={youtube}
-                    alt=""
-                    className="relative z-10 size-full object-contain scale-165 drop-shadow-sm transition-transform duration-500 ease-out group-hover:scale-[1.35] group-hover:rotate-3"
-                  />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 512 512"
+                    className="relative z-10 w-full h-full rounded-lg drop-shadow select-none pointer-events-none
+     transition-all duration-500 ease-out
+     group-hover:scale-105 group-hover:drop-shadow-lg"
+                  >
+                    <path
+                      fill="#6dcd01"
+                      d="M512 256c0 141.387-114.613 256-256 256S0 397.387 0 256 114.613 0 256 0s256 114.613 256 256m0 0"
+                    />
+                    <path
+                      fill="#ffffff"
+                      d="m360.871 242.688-144-96a16.01 16.01 0 0 0-16.422-.793A16.01 16.01 0 0 0 192 160v192c0 5.898 3.25 11.32 8.45 14.105a16.01 16.01 0 0 0 16.421-.793l144-96a16 16 0 0 0 0-26.625m0 0"
+                    />
+                  </svg>
                 </div>
               </LibraryCard>
             </Link>
@@ -260,7 +266,7 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
               <LibraryCard
                 reduce={reduce}
                 className="p-3 sm:p-4 flex items-center justify-between gap-3
-                         h-[109px] lg:h-[117px]"
+               h-[109px] lg:h-[117px]"
               >
                 <div className="relative z-20 min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-[var(--pdp-lib-accent-fg)] mb-1">
@@ -279,11 +285,11 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
 
                 <motion.div
                   className="relative z-20 shrink-0 rounded-xl overflow-hidden
-                           bg-white/40 dark:bg-black/20 p-1.5
-                           shadow-[0_6px_16px_-6px_rgba(0,0,0,0.15)] dark:shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)]
-                           border border-white/50 dark:border-white/10
-                           backdrop-blur-md group/img
-                           size-16 sm:size-20"
+                 bg-white/40 dark:bg-black/20 p-1.5
+                 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.15)] dark:shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)]
+                 border border-white/50 dark:border-white/10
+                 backdrop-blur-md group/img
+                 size-16 sm:size-20"
                   animate={reduce ? undefined : { y: [0, -3, 0] }}
                   transition={{
                     duration: 3.8,
@@ -292,20 +298,26 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
                   }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/10 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-500" />
-                  <img
-                    src={books}
-                    alt=""
-                    aria-hidden="true"
-                    width={64}
-                    height={64}
-                    loading="lazy"
-                    decoding="async"
-                    fetchPriority="low"
-                    referrerPolicy="no-referrer"
-                    className="relative z-10 size-full object-contain scale-165 rounded-lg drop-shadow-sm select-none pointer-events-none
-                             transition-transform duration-500 ease-out
-                             group-hover:scale-[1.35] group-hover:rotate-3"
-                  />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 423.253 423.253"
+                    className="relative z-10 w-full h-full rounded-lg drop-shadow select-none pointer-events-none
+     transition-all duration-500 ease-out
+     group-hover:scale-105 group-hover:drop-shadow-lg"
+                  >
+                    <path
+                      d="M229.547 309.547h1.493a23.7 23.7 0 0 1 6.187-3.2H240a11.3 11.3 0 0 1 5.333-1.067h2.773a38.4 38.4 0 0 1 6.4-1.493H256l7.68-1.067h116.693V58.24h-94.72c-35.346 0-64 28.654-64 64l.853 191.36a39 39 0 0 1 7.041-4.053M42.88 57.813v.427z"
+                      fill="#4caf50"
+                    />
+                    <path
+                      d="M399.787 101.76v210.133q.004.216 0 .431c-.119 5.301-4.513 9.501-9.813 9.382h-104.32c-53.76 0-64 15.573-64 39.04v4.693c22.827-17.707 61.44-17.707 81.28-17.707h119.68l.64-245.973zM152.32 307.2h7.893000000000001l7.893 1.067h1.493l6.4 1.493h2.773c1.819.101 3.615.46 5.333 1.067h2.773l6.187 3.2h1.493a60 60 0 0 0 7.04 4.053V122.24c0-35.346-28.654-64-64-64H42.88V307.2z"
+                      fill="#ffffff"
+                    />
+                    <path
+                      d="M137.6 322.347H33.28a10.24 10.24 0 0 1-9.813-9.813V101.76H0v245.547h118.827c21.333 0 60.16 0 82.987 18.133l-.213-4.053c-.001-23.467-10.668-39.04-64.001-39.04"
+                      fill="#4caf50"
+                    />
+                  </svg>
                 </motion.div>
               </LibraryCard>
             </Link>

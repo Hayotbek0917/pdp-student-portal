@@ -1,48 +1,82 @@
+/* src/features/director-dashboard/styles/director-theme-tokens.css */
+
+/*
+  Токены темы для дашборда директора.
+  Переключаются классом .dark на <html> (его ставит useThemeStore).
+  Светлая тема — :root (по умолчанию), тёмная — html.dark.
+  Никаких @media (prefers-color-scheme) — только класс, как в useThemeStore.
+*/
+
 :root {
-  --dd-bg: #f3f6f5;
+  /* ── базовая палитра (light) ── */
+  --dd-bg: #f6f7f9;
+  --dd-page-bg: #f6f7f9;
   --dd-card: #ffffff;
-  --dd-border: #dfe7e4;
-  --dd-text: #10201a;
-  --dd-muted: #5d6f68;
-  --dd-track: #e6edea;
-  --dd-green: #00a22e;
-  --dd-red: #dc2626;
-  --dd-violet: #7c3aed;
-  --dd-bg: #0b0f0e;
-  --dd-card: #101614;
-  --dd-border: #1c2622;
-  --dd-track: #16201c;
-  --dd-muted: #7d8c85;
-  --dd-text: #e8f0ec;
-  --dd-green: #16a36a;
-  --dd-green-soft: #0f3a28;
-  --dd-red: #e5484d;
-  --dd-red-soft: #3a1416;
-  --dd-amber: #e0a82e;
-  --dd-amber-soft: #3a2c0e;
-  --dd-bg: #0b0f0e;
-  --dd-card: #101614;
-  --dd-border: #1c2622;
-  --dd-track: #16201c;
-  --dd-muted: #7d8c85;
-  --dd-text: #e8f0ec;
-  --dd-green: #16a36a;
-  --dd-green-soft: #0f3a28;
-  --dd-red: #e5484d;
-  --dd-red-soft: #3a1416;
-  --dd-amber: #e0a82e;
-  --dd-amber-soft: #3a2c0e;
-  --dd-blue: #38bdf8;
+  --dd-card-bg: #ffffff;
+  --dd-card-hover-br: #d1d5db;
+  --dd-border: #e5e7eb;
+  --dd-text: #111827;
+  --dd-fg: #111827;
+  --dd-muted: #6b7280;
+  --dd-amber: #d97706;
+  --dd-amber-soft: rgba(217, 119, 6, 0.12);
+  --dd-green-soft: rgba(0, 181, 51, 0.12);
+  --dd-red-soft: rgba(239, 68, 68, 0.12);
+
+  /* ── акценты ── */
+  --dd-accent: #00b533;
+  --dd-accent-soft: rgba(0, 181, 51, 0.12);
+  --dd-green: #00b533;
+  --dd-red: #ef4444;
+  --dd-violet: #8b5cf6;
+
+  /* ── прогресс ── */
+  --dd-track: #e5e7eb;
+  --dd-fill: #00b533;
+
+  /* ── тени / скелетон ── */
+  --dd-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px -12px rgba(16, 24, 40, 0.18);
+  --dd-skeleton-base: #e5e7eb;
+  --dd-skeleton-highlight: #f3f4f6;
 }
 
-.dark {
-  --dd-bg: #0a100f;
-  --dd-card: #141d1b;
-  --dd-border: #26332f;
-  --dd-text: #f1f5f9;
-  --dd-muted: #94a3b8;
-  --dd-track: #26332f;
-  --dd-green: #10c94a;
-  --dd-red: #f87171;
-  --dd-violet: #a78bfa;
+html.dark {
+  /* ── базовая палитра (dark) ── */
+  --dd-bg: #0b0f0e;
+  --dd-page-bg: #0b0f0e;
+  --dd-card: #111614;
+  --dd-card-bg: #111614;
+  --dd-card-hover-br: #1f2a26;
+  --dd-border: #1f2a26;
+  --dd-text: #e6f0ea;
+  --dd-fg: #e6f0ea;
+  --dd-amber: #fbbf24;
+  --dd-amber-soft: rgba(251, 191, 36, 0.16);
+  --dd-green-soft: rgba(0, 181, 51, 0.16);
+  --dd-red-soft: rgba(239, 68, 68, 0.16);
+  --dd-muted: #8aa197;
+
+  /* ── акценты ── */
+  --dd-accent: #00b533;
+  --dd-accent-soft: rgba(0, 181, 51, 0.16);
+  --dd-green: #00b533;
+  --dd-red: #ef4444;
+  --dd-violet: #8b5cf6;
+
+  /* ── прогресс ── */
+  --dd-track: #1f2a26;
+  --dd-fill: #00b533;
+
+  /* ── тени / скелетон ── */
+  --dd-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --dd-skeleton-base: #1f2a26;
+  --dd-skeleton-highlight: #2a3833;
+}
+
+/* react-loading-skeleton следует теме */
+.dd-page .react-loading-skeleton {
+  --base-color: var(--dd-skeleton-base);
+  --highlight-color: var(--dd-skeleton-highlight);
 }

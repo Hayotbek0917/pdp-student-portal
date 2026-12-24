@@ -1,15 +1,34 @@
 // src/pages/teacher/TeacherAttendancePage.tsx
-import { memo, useState } from "react";
+import {
+  memo,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  type ReactNode,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  type Variants,
+} from "motion/react";
+import NumberFlow from "@number-flow/react";
 import {
   AlertCircle,
   CalendarCheck,
   CheckCircle2,
-  ChevronDown,
   MessageSquareWarning,
   TrendingDown,
   TrendingUp,
   Users,
+  Check,
+  ChevronDown,
   XCircle,
+  type LucideIcon,
 } from "lucide-react";
 import ParentNotificationModal from "./ui/ParentNotificationModal";
 
@@ -24,133 +43,384 @@ interface StudentRow {
   status: AttendanceStatus;
 }
 
-const students: StudentRow[] = [
-  {
-    id: 1,
-    name: "Madina Tursunova",
-    initial: "M",
-    attendance: 96,
-    grade: 95,
-    status: "keldi",
-  },
-  {
-    id: 2,
-    name: "Javohir Aliyev",
-    initial: "J",
-    attendance: 94,
-    grade: 94,
-    status: "keldi",
-  },
-  {
-    id: 3,
-    name: "Azizbek Karimov",
-    initial: "A",
-    attendance: 92,
-    grade: 92,
-    status: "keldi",
-  },
-  {
-    id: 4,
-    name: "Shahnoza Sobirova",
-    initial: "S",
-    attendance: 88,
-    grade: 88,
-    status: "sababli",
-  },
-  {
-    id: 5,
-    name: "Bekzod Umarov",
-    initial: "B",
-    attendance: 83,
-    grade: 82,
-    status: "keldi",
-  },
-  {
-    id: 6,
-    name: "Diyor Rustamov",
-    initial: "D",
-    attendance: 78,
-    grade: 78,
-    status: "sababsiz",
-  },
-  {
-    id: 7,
-    name: "Kamola Nurnatova",
-    initial: "K",
-    attendance: 75,
-    grade: 75,
-    status: "sababli",
-  },
-  {
-    id: 8,
-    name: "Sardor To'yayev",
-    initial: "S",
-    attendance: 70,
-    grade: 70,
-    status: "keldi",
-  },
-];
-
-const StatusPill = memo(function StatusPill({
+const students: StudentRow[] = (
+  [
+    ["Madina Tursunova", 96, 95, "keldi"],
+    ["Javohir Aliyev", 94, 94, "keldi"],
+    ["Azizbek Karimov", 92, 92, "keldi"],
+    ["Shahnoza Sobirova", 88, 88, "sababli"],
+    ["Bekzod Umarov", 83, 82, "keldi"],
+    ["Diyor Rustamov", 78, 78, "sababsiz"],
+    ["Kamola Nurnatova", 75, 75, "sababli"],
+    ["Sardor To'yayev", 70, 70, "keldi"],
+  ] as const
+).map(([name, attendance, grade, status], i) => ({
+  id: i + 1,
+  name,
+  initial: name[0],
+  attendance,
+  grade,
   status,
-  active,
-  onClick,
+}));
+
+const GROUPS = [
+  "Frontend N32",
+  "Frontend N31",
+  "Python Backend #12",
+  "Python Backend #11",
+  "SMM Pro",
+];
+const MONTHS = [
+  "Yanvar",
+  "Fevral",
+  "Mart",
+  "Aprel",
+  "May",
+  "Iyun",
+  "Iyul",
+  "Avgust",
+  "Sentabr",
+  "Oktabr",
+  "Noyabr",
+  "Dekabr",
+];
+const YEARS = ["2026", "2025"];
+const DAYS = Array.from({ length: 31 }, (_, i) =>
+  String(i + 1).padStart(2, "0"),
+);
+
+const ACCENT = "var(--pdp-lib-accent-fg)";
+
+const STATUS = {
+  keldi: {
+    label: "Kelgan",
+    Icon: CheckCircle2,
+    bg: "var(--pdp-lib-accent-soft)",
+    fg: ACCENT,
+    br: ACCENT,
+    solid: ACCENT,
+  },
+  sababli: {
+    label: "Sababli",
+    Icon: AlertCircle,
+    bg: "rgba(245,158,11,0.16)",
+    fg: "#fbbf24",
+    br: "rgba(245,158,11,0.5)",
+    solid: "#f59e0b",
+  },
+  sababsiz: {
+    label: "Sababsiz",
+    Icon: XCircle,
+    bg: "rgba(239,68,68,0.16)",
+    fg: "#f87171",
+    br: "rgba(239,68,68,0.5)",
+    solid: "#ef4444",
+  },
+};
+const STATUS_KEYS = Object.keys(STATUS) as AttendanceStatus[];
+
+const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+};
+const rise: Variants = {
+  hidden: { opacity: 0, y: 18, scale: 0.98 },
+  show: { opacity: 1, y: 0, scale: 1, transition: spring },
+};
+
+const CARD =
+  "border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-stat-shadow)]";
+const MUTED = "text-[var(--pdp-stat-fg-muted)]";
+const FOCUS =
+  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)]";
+
+/* Число, которое «накручивается» от нуля */
+function Num({ value, suffix }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return <NumberFlow value={shown} suffix={suffix} />;
+}
+
+function Popover({
+  text,
+  label,
+  popup,
+  className,
+  panelClass,
+  children,
 }: {
-  status: AttendanceStatus;
-  active: boolean;
-  onClick: () => void;
+  text: string;
+  label: string;
+  popup: "listbox" | "dialog";
+  className: string;
+  panelClass: string;
+  children: (close: () => void) => ReactNode;
 }) {
-  const config = {
-    keldi: {
-      label: "Kelgan",
-      activeBg: "var(--pdp-lib-accent-soft)",
-      activeFg: "var(--pdp-lib-accent-fg)",
-      activeBr: "var(--pdp-lib-accent-fg)",
-      icon: <CheckCircle2 className="size-3.5" aria-hidden="true" />,
-    },
-    sababli: {
-      label: "Sababli",
-      activeBg: "rgba(245,158,11,0.16)",
-      activeFg: "#fbbf24",
-      activeBr: "rgba(245,158,11,0.5)",
-      icon: <AlertCircle className="size-3.5" aria-hidden="true" />,
-    },
-    sababsiz: {
-      label: "Sababsiz",
-      activeBg: "rgba(239,68,68,0.16)",
-      activeFg: "#f87171",
-      activeBr: "rgba(239,68,68,0.5)",
-      icon: <XCircle className="size-3.5" aria-hidden="true" />,
-    },
-  }[status];
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
-    <button
+    <div ref={ref} className={`relative ${className}`}>
+      <motion.button
+        type="button"
+        aria-haspopup={popup}
+        aria-expanded={open}
+        aria-label={`${label}: ${text}`}
+        onClick={() => setOpen((v) => !v)}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.96 }}
+        className={`${FOCUS} inline-flex w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
+      >
+        <motion.span
+          key={text}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="truncate"
+        >
+          {text}
+        </motion.span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
+          <ChevronDown className="size-3.5" aria-hidden="true" />
+        </motion.span>
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role={popup === "dialog" ? "dialog" : undefined}
+            aria-label={label}
+            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{
+              opacity: 0,
+              y: -8,
+              scale: 0.96,
+              transition: { duration: 0.14 },
+            }}
+            transition={spring}
+            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+          >
+            {children(() => setOpen(false))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Option({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <motion.button
       type="button"
       onClick={onClick}
-      aria-pressed={active}
-      className={`pdp-focus inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold transition-[border-color,color,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] ${
-        active
-          ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
-          : "border-transparent bg-transparent text-[var(--pdp-stat-fg-muted)] hover:bg-[var(--pdp-nav-hover-bg)]"
+      whileHover={{ x: 3 }}
+      whileTap={{ scale: 0.95 }}
+      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+        selected
+          ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+          : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
       }`}
-      style={
-        active
-          ? {
-              backgroundColor: config.activeBg,
-              color: config.activeFg,
-              borderColor: config.activeBr,
-            }
-          : undefined
-      }
     >
-      {active && config.icon}
-      {config.label}
-    </button>
+      <span className="truncate">{label}</span>
+      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+    </motion.button>
   );
-});
+}
 
-const StudentRowItem = memo(function StudentRowItem({
+/* Карточка статистики с подсветкой, следующей за курсором */
+function StatBox({
+  title,
+  value,
+  delta,
+  color,
+  deltaColor,
+  Icon,
+}: {
+  title: string;
+  value: number;
+  delta: string;
+  color: string;
+  deltaColor: string;
+  Icon: LucideIcon;
+}) {
+  const x = useMotionValue(-200);
+  const y = useMotionValue(-200);
+  const glow = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
+  const move = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set(e.clientX - r.left);
+    y.set(e.clientY - r.top);
+  };
+
+  return (
+    <motion.div
+      variants={rise}
+      whileHover={{ y: -4 }}
+      onMouseMove={move}
+      className="group relative overflow-hidden rounded-[18px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4 shadow-[var(--pdp-stat-shadow)]"
+    >
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: glow }}
+      />
+      <div className="relative flex items-center gap-3.5">
+        <motion.span
+          className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-[var(--pdp-card-border)]"
+          style={{ color }}
+          initial={{ rotate: -90, scale: 0 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ ...spring, delay: 0.25 }}
+          aria-hidden="true"
+        >
+          <Icon className="size-5" />
+        </motion.span>
+        <div>
+          <p className={`text-[11px] font-medium ${MUTED}`}>{title}</p>
+          <p
+            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums"
+            style={{ color }}
+          >
+            <Num value={value} suffix="%" />
+          </p>
+        </div>
+      </div>
+      <p
+        className="relative mt-2 text-[11px] font-semibold tabular-nums"
+        style={{ color: deltaColor }}
+      >
+        {delta}
+      </p>
+    </motion.div>
+  );
+}
+
+/* Кольцевая диаграмма и легенда посещаемости */
+function Summary({ rows }: { rows: StudentRow[] }) {
+  const total = rows.length;
+  const parts = STATUS_KEYS.map((key) => ({
+    key,
+    count: rows.filter((r) => r.status === key).length,
+  }));
+  const present = parts[0].count;
+
+  return (
+    <motion.section
+      variants={rise}
+      className={`${CARD} flex flex-col items-center gap-5 rounded-[22px] p-5 sm:flex-row sm:gap-8`}
+    >
+      <div
+        className="relative size-36 shrink-0"
+        role="img"
+        aria-label={`Bugungi davomat: ${present} / ${total}`}
+      >
+        <svg viewBox="0 0 100 100" className="size-full -rotate-90">
+          <circle
+            cx="50"
+            cy="50"
+            r="42"
+            fill="none"
+            strokeWidth="10"
+            stroke="var(--pdp-hw-track)"
+          />
+          {parts.map(({ key, count }, i) => (
+            <motion.circle
+              key={key}
+              cx="50"
+              cy="50"
+              r="42"
+              fill="none"
+              strokeWidth="10"
+              stroke={STATUS[key].solid}
+              initial={{ pathLength: 0, pathOffset: 0, opacity: 0 }}
+              animate={{
+                pathLength: count / total,
+                pathOffset:
+                  parts.slice(0, i).reduce((s, p) => s + p.count, 0) / total,
+                opacity: count ? 1 : 0,
+              }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            />
+          ))}
+        </svg>
+        <div className="absolute inset-0 grid place-content-center text-center">
+          <p className="text-[26px] font-bold leading-none tabular-nums text-[var(--foreground)]">
+            <Num value={Math.round((present / total) * 100)} suffix="%" />
+          </p>
+          <p className={`mt-1 text-[11px] tabular-nums ${MUTED}`}>
+            {present} / {total}
+          </p>
+        </div>
+      </div>
+
+      <div className="w-full space-y-3">
+        <h2 className="font-heading text-[16px] font-bold text-[var(--foreground)]">
+          Bugungi davomat
+        </h2>
+        {parts.map(({ key, count }) => {
+          const { label, Icon, solid } = STATUS[key];
+          return (
+            <div
+              key={key}
+              className="grid grid-cols-[96px_1fr_24px] items-center gap-3 text-[12px] font-semibold"
+            >
+              <span
+                className="inline-flex items-center gap-2"
+                style={{ color: solid }}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </span>
+              <span className="h-2 overflow-hidden rounded-full bg-[var(--pdp-hw-track)]">
+                <motion.span
+                  className="block h-full rounded-full"
+                  style={{ backgroundColor: solid }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(count / total) * 100}%` }}
+                  transition={spring}
+                />
+              </span>
+              <span className="text-right tabular-nums text-[var(--foreground)]">
+                <Num value={count} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </motion.section>
+  );
+}
+
+const COLS =
+  "@4xl:grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_48px_280px_104px]";
+
+const StudentItem = memo(function StudentItem({
   row,
   index,
   onStatusChange,
@@ -159,324 +429,333 @@ const StudentRowItem = memo(function StudentRowItem({
   row: StudentRow;
   index: number;
   onStatusChange: (id: number, status: AttendanceStatus) => void;
-  onNotify: () => void;
+  onNotify: (row: StudentRow) => void;
 }) {
   return (
-    <tr className="border-b border-[var(--pdp-card-border)] transition-colors duration-300 last:border-b-0 hover:bg-[var(--pdp-nav-hover-bg)]">
-      <td className="py-3 pl-4 pr-2 text-[11px] tabular-nums text-[var(--pdp-stat-fg-muted)] sm:pl-5">
-        {index + 1}
-      </td>
+    <motion.li
+      variants={rise}
+      className={`relative grid grid-cols-[24px_minmax(0,1fr)_48px] items-center gap-3 border-t border-[var(--pdp-card-border)] px-4 py-3 transition-colors duration-300 hover:bg-[var(--pdp-nav-hover-bg)] sm:px-5 ${COLS}`}
+    >
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-y-2 left-0 w-[3px] rounded-r-full"
+        animate={{ opacity: [0, 1] }}
+        key={row.status}
+        style={{ backgroundColor: STATUS[row.status].solid }}
+      />
+      <span className={`text-[11px] tabular-nums ${MUTED}`}>{index + 1}</span>
 
-      <td className="py-3 pr-3">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[11px] font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
-            {row.initial}
-          </span>
-          <span className="truncate text-[12px] sm:text-[13px] font-semibold text-[var(--foreground)]">
-            {row.name}
-          </span>
-        </div>
-      </td>
-
-      <td className="py-3 pr-4">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="relative h-2 w-20 overflow-hidden rounded-full sm:w-28 bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={row.attendance}
-            aria-label={`${row.name} o'zlashtirish`}
-          >
-            <div
-              className="h-full rounded-full bg-[var(--pdp-lib-accent-fg)] shadow-[0_0_8px_var(--pdp-lib-accent-fg)]"
-              style={{ width: `${row.attendance}%` }}
-            />
-          </div>
-          <span className="w-9 text-[11px] font-semibold tabular-nums text-[var(--foreground)]">
-            {row.attendance}%
-          </span>
-        </div>
-      </td>
-
-      <td className="py-3 pr-4">
-        <span className="inline-grid min-w-9 place-items-center rounded-[8px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-2 py-1 text-[11px] font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] dark:ring-white/[0.06]">
-          {row.grade}
-        </span>
-      </td>
-
-      <td className="py-3 pr-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(["keldi", "sababli", "sababsiz"] as AttendanceStatus[]).map(
-            (st) => (
-              <StatusPill
-                key={st}
-                status={st}
-                active={row.status === st}
-                onClick={() => onStatusChange(row.id, st)}
-              />
-            ),
-          )}
-        </div>
-      </td>
-
-      <td className="py-3 pr-4 sm:pr-5">
-        <button
-          type="button"
-          onClick={onNotify}
-          aria-label={`${row.name} bo'yicha shikoyat yuborish`}
-          className="pdp-focus inline-flex items-center gap-1.5 rounded-[10px] border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-500 transition-colors duration-200 hover:border-red-500/50 hover:bg-red-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500/50"
+      <div className="flex min-w-0 items-center gap-2.5">
+        <motion.span
+          whileHover={{ rotate: 12, scale: 1.15 }}
+          className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[12px] font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
         >
-          <MessageSquareWarning className="size-3.5" aria-hidden="true" />
-          Shikoyat
-        </button>
-      </td>
-    </tr>
-  );
-});
-
-const StatBox = memo(function StatBox({
-  title,
-  value,
-  delta,
-  tone,
-  icon,
-}: {
-  title: string;
-  value: string;
-  delta: string;
-  tone: "green" | "neutral" | "red";
-  icon: React.ReactNode;
-}) {
-  const styles = {
-    green: {
-      val: "var(--pdp-lib-accent-fg)",
-      delta: "var(--pdp-lib-accent-fg)",
-    },
-    neutral: { val: "var(--foreground)", delta: "var(--pdp-lib-accent-fg)" },
-    red: { val: "#ef4444", delta: "#f87171" },
-  }[tone];
-
-  return (
-    <div className="rounded-[18px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4 shadow-[var(--pdp-stat-shadow)]">
-      <div className="flex items-center gap-3.5">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-[12px] border border-[var(--pdp-card-border)]"
-          style={{ color: styles.val }}
-          aria-hidden="true"
-        >
-          {icon}
+          {row.initial}
+        </motion.span>
+        <span className="truncate text-[13px] font-semibold text-[var(--foreground)]">
+          {row.name}
         </span>
-        <div>
-          <p className="text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
-            {title}
-          </p>
-          <p
-            className="mt-0.5 text-[20px] sm:text-[22px] font-bold tabular-nums leading-none"
-            style={{ color: styles.val }}
-          >
-            {value}
-          </p>
-        </div>
       </div>
-      <p
-        className="mt-2 text-[11px] font-semibold tabular-nums"
-        style={{ color: styles.delta }}
+
+      <div className="order-1 col-span-full flex items-center gap-2.5 @4xl:order-none @4xl:col-span-1">
+        <div
+          className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={row.attendance}
+          aria-label={`${row.name} o'zlashtirish`}
+        >
+          <motion.div
+            className="relative h-full overflow-hidden rounded-full bg-[var(--pdp-lib-accent-fg)] shadow-[0_0_8px_var(--pdp-lib-accent-fg)]"
+            initial={{ width: 0 }}
+            animate={{ width: `${row.attendance}%` }}
+            transition={{
+              duration: 1.1,
+              delay: 0.3 + index * 0.07,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <motion.span
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+              initial={{ x: "-100%" }}
+              animate={{ x: "100%" }}
+              transition={{ duration: 0.9, delay: 1.3 + index * 0.07 }}
+            />
+          </motion.div>
+        </div>
+        <span className="w-9 text-[11px] font-semibold tabular-nums text-[var(--foreground)]">
+          {row.attendance}%
+        </span>
+      </div>
+
+      <span className="grid place-items-center rounded-[8px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] py-1 text-[11px] font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]">
+        {row.grade}
+      </span>
+
+      <div className="order-2 col-span-full grid grid-cols-3 rounded-full border border-[var(--pdp-card-border)] p-0.5 @4xl:order-none @4xl:col-span-1">
+        {STATUS_KEYS.map((key) => {
+          const { label, Icon, bg, fg, br } = STATUS[key];
+          const active = row.status === key;
+          return (
+            <motion.button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onStatusChange(row.id, key)}
+              whileTap={{ scale: 0.9 }}
+              className={`${FOCUS} relative rounded-full px-2 py-1.5 text-[11px] font-semibold transition-colors ${active ? "" : `${MUTED} hover:bg-[var(--pdp-nav-hover-bg)]`}`}
+              style={active ? { color: fg } : undefined}
+            >
+              {active && (
+                <motion.span
+                  layoutId={`status-${row.id}`}
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                  className="absolute inset-0 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
+                  style={{ backgroundColor: bg, borderColor: br }}
+                />
+              )}
+              <span className="relative flex items-center justify-center gap-1.5">
+                <motion.span
+                  animate={
+                    active
+                      ? { scale: [0.4, 1.35, 1], rotate: [-45, 0] }
+                      : { scale: 1 }
+                  }
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                </motion.span>
+                {label}
+              </span>
+            </motion.button>
+          );
+        })}
+      </div>
+
+      <motion.button
+        type="button"
+        onClick={() => onNotify(row)}
+        aria-label={`${row.name} bo'yicha shikoyat yuborish`}
+        whileHover="wiggle"
+        whileTap={{ scale: 0.93 }}
+        className="pdp-focus order-3 col-span-full inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-500 transition-colors hover:border-red-500/50 hover:bg-red-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500/50 @4xl:order-none @4xl:col-span-1"
       >
-        {delta}
-      </p>
-    </div>
+        <motion.span variants={{ wiggle: { rotate: [0, -16, 14, -8, 0] } }}>
+          <MessageSquareWarning className="size-3.5" aria-hidden="true" />
+        </motion.span>
+        Shikoyat
+      </motion.button>
+    </motion.li>
   );
 });
 
 const TeacherAttendancePage = () => {
   const [rows, setRows] = useState<StudentRow[]>(students);
   const [notifyStudent, setNotifyStudent] = useState<StudentRow | null>(null);
+  const [group, setGroup] = useState(GROUPS[0]);
+  const [day, setDay] = useState("31");
+  const [month, setMonth] = useState("Dekabr");
+  const [year, setYear] = useState("2026");
 
-  const handleStatusChange = (id: number, status: AttendanceStatus) => {
-    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-  };
+  const handleStatusChange = useCallback(
+    (id: number, status: AttendanceStatus) => {
+      setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    },
+    [],
+  );
 
-  const counts = {
-    keldi: rows.filter((r) => r.status === "keldi").length,
-    sababli: rows.filter((r) => r.status === "sababli").length,
-    sababsiz: rows.filter((r) => r.status === "sababsiz").length,
-  };
+  const dateColumns = [
+    { title: "Kun", items: DAYS, value: day, set: setDay },
+    { title: "Oy", items: MONTHS, value: month, set: setMonth },
+    { title: "Yil", items: YEARS, value: year, set: setYear },
+  ];
 
   return (
-    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5">
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
-              <CalendarCheck className="size-5" aria-hidden="true" />
-            </span>
-            <h1 className="font-heading text-[24px] sm:text-[30px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
-              Davomat va Baholar
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {["Frontend N32", "Dekabr 2026"].map((label) => (
-              <button
-                key={label}
-                type="button"
-                className="pdp-focus inline-flex items-center gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] dark:ring-white/[0.06]"
-              >
-                {label}
-                <ChevronDown className="size-3.5" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </header>
-
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatBox
-            title="O'rtacha baho"
-            value="84%"
-            delta="+ 12.4%"
-            tone="green"
-            icon={<TrendingUp className="size-5" />}
-          />
-          <StatBox
-            title="Eng yuqori natija"
-            value="96%"
-            delta="+ 4.2%"
-            tone="neutral"
-            icon={<TrendingUp className="size-5" />}
-          />
-          <StatBox
-            title="Eng past natija"
-            value="70%"
-            delta="- 1.2%"
-            tone="red"
-            icon={<TrendingDown className="size-5" />}
-          />
-        </section>
-
-        <section className="overflow-hidden rounded-[22px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-stat-shadow)]">
-          <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-[10px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
-                <Users className="size-4" aria-hidden="true" />
-              </span>
-              <h2 className="font-heading text-[15px] sm:text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
-                Talabalar
-              </h2>
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-[var(--pdp-stat-fg-muted)]">
-              Har bir talaba uchun davomat holatini tanlang
-            </p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left">
-              <thead>
-                <tr className="border-y border-[var(--pdp-card-border)] text-[10px] uppercase tracking-wider text-[var(--pdp-stat-fg-muted)]">
-                  <th className="py-2.5 pl-4 pr-2 font-semibold sm:pl-5">#</th>
-                  <th className="py-2.5 pr-3 font-semibold">Talaba</th>
-                  <th className="py-2.5 pr-4 font-semibold">O'zlashtirish</th>
-                  <th className="py-2.5 pr-4 font-semibold">Baho (%)</th>
-                  <th className="py-2.5 pr-4 font-semibold">Holat</th>
-                  <th className="py-2.5 pr-5 font-semibold">Amallar</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, idx) => (
-                  <StudentRowItem
-                    key={row.id}
-                    row={row}
-                    index={idx}
-                    onStatusChange={handleStatusChange}
-                    onNotify={() => setNotifyStudent(row)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="rounded-[22px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-4 shadow-[var(--pdp-stat-shadow)] sm:p-5">
-          <p className="text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
-            Bugungi davomat
-          </p>
-          <p className="mt-1 text-[22px] font-bold tabular-nums text-[var(--foreground)]">
-            {counts.keldi}{" "}
-            <span className="text-[14px] font-medium text-[var(--pdp-stat-fg-muted)]">
-              / {rows.length}
-            </span>
-          </p>
-
-          <div
-            className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={rows.length}
-            aria-valuenow={counts.keldi}
-            aria-label="Bugungi davomat"
+    <MotionConfig reducedMotion="user">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+        <motion.div
+          variants={stagger}
+          initial="hidden"
+          animate="show"
+          className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5"
+        >
+          <motion.header
+            variants={rise}
+            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div
-              className="h-full bg-[var(--pdp-lib-accent-fg)]"
-              style={{ width: `${(counts.keldi / rows.length) * 100}%` }}
-            />
-            <div
-              className="h-full bg-[#f59e0b]"
-              style={{ width: `${(counts.sababli / rows.length) * 100}%` }}
-            />
-            <div
-              className="h-full bg-[#ef4444]"
-              style={{ width: `${(counts.sababsiz / rows.length) * 100}%` }}
-            />
-          </div>
+            <div className="flex items-center gap-3">
+              <motion.span
+                initial={{ rotate: -180, scale: 0 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={spring}
+                className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+              >
+                <CalendarCheck className="size-5" aria-hidden="true" />
+              </motion.span>
+              <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                Davomat va Baholar
+              </h1>
+            </div>
 
-          <div className="mt-4 space-y-2 text-[12px]">
-            {[
-              {
-                label: "Kelgan",
-                count: counts.keldi,
-                color: "var(--pdp-lib-accent-fg)",
-                Icon: CheckCircle2,
-              },
-              {
-                label: "Sababli",
-                count: counts.sababli,
-                color: "#f59e0b",
-                Icon: AlertCircle,
-              },
-              {
-                label: "Sababsiz",
-                count: counts.sababsiz,
-                color: "#ef4444",
-                Icon: XCircle,
-              },
-            ].map(({ label, count, color, Icon }) => (
-              <div key={label} className="flex items-center justify-between">
-                <span
-                  className="inline-flex items-center gap-2 font-semibold"
-                  style={{ color }}
-                >
-                  <Icon className="size-4" aria-hidden="true" />
-                  {label}
+            <div className="flex flex-wrap items-center gap-2">
+              <Popover
+                text={group}
+                label="Guruhni tanlash"
+                popup="listbox"
+                className="w-[150px] sm:w-[170px]"
+                panelClass="left-0 w-full min-w-[170px] sm:left-auto sm:right-0"
+              >
+                {(close) => (
+                  <ul
+                    role="listbox"
+                    aria-label="Guruhni tanlash"
+                    className="max-h-64 overflow-auto"
+                  >
+                    {GROUPS.map((g) => (
+                      <li key={g} role="option" aria-selected={g === group}>
+                        <Option
+                          label={g}
+                          selected={g === group}
+                          onClick={() => {
+                            setGroup(g);
+                            close();
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Popover>
+
+              <Popover
+                text={`${month} ${day}`}
+                label="Sanani tanlash"
+                popup="dialog"
+                className="w-[150px] sm:w-[160px]"
+                panelClass="right-0 w-[min(330px,calc(100vw-24px))]"
+              >
+                {(close) => (
+                  <div className="grid grid-cols-3 gap-2">
+                    {dateColumns.map((col) => (
+                      <div key={col.title}>
+                        <p
+                          className={`mb-1 px-2 text-[11px] font-semibold ${MUTED}`}
+                        >
+                          {col.title}
+                        </p>
+                        <ul className="max-h-56 space-y-0.5 overflow-y-auto overflow-x-hidden">
+                          {col.items.map((item) => (
+                            <li key={item}>
+                              <Option
+                                label={item}
+                                selected={item === col.value}
+                                onClick={() => {
+                                  col.set(item);
+                                  if (col.title === "Yil") close();
+                                }}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Popover>
+            </div>
+          </motion.header>
+
+          <motion.section
+            variants={stagger}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          >
+            <StatBox
+              title="O'rtacha baho"
+              value={84}
+              delta="+ 12.4%"
+              color={ACCENT}
+              deltaColor={ACCENT}
+              Icon={TrendingUp}
+            />
+            <StatBox
+              title="Eng yuqori natija"
+              value={96}
+              delta="+ 4.2%"
+              color="var(--foreground)"
+              deltaColor={ACCENT}
+              Icon={TrendingUp}
+            />
+            <StatBox
+              title="Eng past natija"
+              value={70}
+              delta="- 1.2%"
+              color="#ef4444"
+              deltaColor="#f87171"
+              Icon={TrendingDown}
+            />
+          </motion.section>
+
+          <motion.section
+            variants={rise}
+            className={`${CARD} @container overflow-hidden rounded-[22px]`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-[10px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                  <Users className="size-4" aria-hidden="true" />
                 </span>
-                <span className="font-semibold tabular-nums text-[var(--foreground)]">
-                  {count}
-                </span>
+                <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                  Talabalar
+                </h2>
               </div>
-            ))}
-          </div>
-        </section>
-      </div>
+              <p className={`text-[11px] ${MUTED}`}>
+                Har bir talaba uchun davomat holatini tanlang
+              </p>
+            </div>
 
-      <ParentNotificationModal
-        open={!!notifyStudent}
-        student={notifyStudent}
-        onClose={() => setNotifyStudent(null)}
-        onSend={(data) => {
-          console.log("notify parent", data);
-          setNotifyStudent(null);
-        }}
-      />
-    </main>
+            <div
+              aria-hidden="true"
+              className={`hidden gap-3 border-t border-[var(--pdp-card-border)] px-5 py-2.5 text-[11px] font-semibold @4xl:grid ${COLS} ${MUTED}`}
+            >
+              {[
+                "#",
+                "Talaba",
+                "O'zlashtirish",
+                "Baho (%)",
+                "Holat",
+                "Amallar",
+              ].map((h) => (
+                <span key={h}>{h}</span>
+              ))}
+            </div>
+
+            <motion.ul variants={stagger}>
+              {rows.map((row, i) => (
+                <StudentItem
+                  key={row.id}
+                  row={row}
+                  index={i}
+                  onStatusChange={handleStatusChange}
+                  onNotify={setNotifyStudent}
+                />
+              ))}
+            </motion.ul>
+          </motion.section>
+          <Summary rows={rows} />
+        </motion.div>
+
+        <ParentNotificationModal
+          open={!!notifyStudent}
+          student={notifyStudent}
+          onClose={() => setNotifyStudent(null)}
+          onSend={(data) => {
+            console.log("notify parent", data);
+            setNotifyStudent(null);
+          }}
+        />
+      </main>
+    </MotionConfig>
   );
 };
 

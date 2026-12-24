@@ -1,3 +1,4 @@
+// src/features/director-dashboard/components/DirectorIncome.tsx
 import { Banknote } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import { motion, useReducedMotion } from "motion/react";
@@ -37,19 +38,19 @@ export default function DirectorIncome() {
 
   if (income.isLoading || stats.isLoading) {
     return (
-      <section className="dd-card flex items-center gap-4">
-        <Skeleton circle width={48} height={48} />
+      <section className="dd-card @container flex items-center gap-3 sm:gap-4">
+        <Skeleton circle width={44} height={44} />
         <div className="min-w-0 flex-1">
           <Skeleton width={60} height={12} />
           <div className="my-1">
-            <Skeleton width={180} height={28} />
+            <Skeleton width="70%" height={26} />
           </div>
-          <Skeleton width={140} height={12} />
+          <Skeleton width="55%" height={12} />
           <div className="mt-2">
             <Skeleton height={8} borderRadius={999} />
           </div>
           <div className="mt-1">
-            <Skeleton width={130} height={11} />
+            <Skeleton width="50%" height={11} />
           </div>
         </div>
       </section>
@@ -72,11 +73,11 @@ export default function DirectorIncome() {
       transition={spring}
       whileHover={reduced ? undefined : { y: -4 }}
       whileTap={reduced ? undefined : { scale: 0.98 }}
-      className="dd-card flex items-center gap-4 will-change-transform"
+      className="dd-card @container flex items-center gap-3 will-change-transform sm:gap-4"
       style={{ transition: "box-shadow .25s ease" }}
     >
       <motion.div
-        className="dd-icon shrink-0"
+        className="dd-icon shrink-0 origin-center @4xl:scale-110"
         initial={reduced ? false : { opacity: 0, scale: 0.5, rotate: -15 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         transition={{ ...spring, delay: 0.05 }}
@@ -87,7 +88,7 @@ export default function DirectorIncome() {
 
       <div className="min-w-0 flex-1">
         <motion.p
-          className="dd-muted text-xs"
+          className="dd-muted text-[11px] @4xl:text-xs"
           initial={reduced ? false : { opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ ...soft, delay: 0.08 }}
@@ -96,7 +97,7 @@ export default function DirectorIncome() {
         </motion.p>
 
         <motion.p
-          className="my-1 text-2xl font-bold sm:text-3xl"
+          className="my-1 truncate text-xl font-bold tabular-nums sm:text-2xl @4xl:text-3xl"
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...spring, delay: 0.12 }}
@@ -113,7 +114,7 @@ export default function DirectorIncome() {
         </motion.div>
 
         <motion.div
-          className="dd-track mt-2 overflow-hidden rounded-full"
+          className="dd-track mt-1.5 h-1.5 overflow-hidden rounded-full @4xl:mt-2 @4xl:h-2"
           initial={reduced ? false : { opacity: 0, scaleX: 0.7, originX: 0 }}
           animate={{ opacity: 1, scaleX: 1 }}
           transition={{ ...soft, delay: 0.22 }}
@@ -131,7 +132,7 @@ export default function DirectorIncome() {
         </motion.div>
 
         <motion.p
-          className="dd-muted mt-1 text-xs"
+          className="dd-muted mt-1 text-[11px] @4xl:text-xs"
           initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...soft, delay: 0.32 }}

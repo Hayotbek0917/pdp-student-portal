@@ -42,7 +42,7 @@ export const teacherSidebarConfig: SidebarNavItem[] = [
     icon: FileText,
   },
   {
-    labelKey: "teacher.notifications",
+    labelKey: "teacher.chat",
     path: "/teacher/notifications",
     icon: Bell,
     badge: 3,

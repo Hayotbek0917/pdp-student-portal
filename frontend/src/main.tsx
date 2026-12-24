@@ -2,7 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./app/App";
 import "./app/styles/index.css";
-import "./features/director-dashboard/styles/director-costum.css";
 import "./games/typing-race/Typing-style.css";
 import "./games/bug-detective/Typing-style.css";
 import { useThemeStore } from "./shared/store/theme/useThemeStore";

@@ -7,7 +7,7 @@ export const sidebar = {
     tasks: "Vazifalar",
     attendance: "Davomat",
     mockExams: "Sinov imtihonlari",
-    notifications: "Bildirishnomalar",
+    chat: "Chat",
     settings: "Sozlamalar",
   },
   navAria: "Asosiy navigatsiya",

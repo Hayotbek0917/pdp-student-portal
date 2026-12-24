@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { StudentProfile } from "../types/dashboard.types";
 import asd123 from "../../../shared/assets/images/asd123.png";
@@ -131,38 +130,6 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
             >
               {student.name}
             </h2>
-            <motion.span
-              className="inline-grid shrink-0"
-              initial={reduce ? false : { scale: 0, rotate: -90 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{
-                type: "spring",
-                stiffness: 380,
-                damping: 14,
-                delay: 0.5,
-              }}
-            >
-              <motion.span
-                className="inline-grid"
-                animate={
-                  reduce
-                    ? undefined
-                    : { rotate: [0, 14, -10, 0], scale: [1, 1.15, 1] }
-                }
-                transition={{
-                  duration: 2.6,
-                  repeat: Infinity,
-                  repeatDelay: 3.5,
-                  ease: "easeInOut",
-                }}
-              >
-                <CheckCircle2
-                  className="size-4 sm:size-5 text-[var(--pdp-card-accent)]"
-                  aria-label={t("welcome.verified")}
-                  role="img"
-                />
-              </motion.span>
-            </motion.span>
           </div>
           <p className="mt-0.5 text-[12px] sm:text-[13px] text-[var(--pdp-fg-muted)] truncate tracking-tight">
             {student.role}

@@ -1,3 +1,4 @@
+// src/features/director-dashboard/components/DirectorStatsGrid.tsx
 import { Building2, GraduationCap, Layers, Users } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import { motion, useReducedMotion } from "motion/react";
@@ -41,19 +42,21 @@ export default function DirectorStatsGrid() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <section key={i} className="dd-card flex items-center gap-3">
-            <Skeleton circle width={40} height={40} />
-            <div className="flex-1">
-              <Skeleton width={90} height={12} />
-              <div className="my-1">
-                <Skeleton width={70} height={22} />
+      <div className="@container">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 @2xl:grid-cols-3 @4xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <section key={i} className="dd-card flex items-center gap-3">
+              <Skeleton circle width={40} height={40} />
+              <div className="min-w-0 flex-1">
+                <Skeleton width={90} height={12} />
+                <div className="my-1">
+                  <Skeleton width={70} height={22} />
+                </div>
+                <Skeleton width={110} height={11} />
               </div>
-              <Skeleton width={110} height={11} />
-            </div>
-          </section>
-        ))}
+            </section>
+          ))}
+        </div>
       </div>
     );
   }
@@ -69,63 +72,67 @@ export default function DirectorStatsGrid() {
     },
     { label: "Faol guruhlar", value: data.totalGroups, Icon: Layers },
     { label: "O‘qituvchilar", value: data.totalTeachers, Icon: GraduationCap },
-    { label: "Filiallar", value: data.totalBranches, Icon: Building2 },
+    { label: "Xodimlar", value: data.totalBranches, Icon: Building2 },
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {items.map(({ label, value, change, Icon }, i) => (
-        <motion.section
-          key={label}
-          initial={reduced ? false : { opacity: 0, y: 18, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ ...cardSpring, delay: i * 0.07 }}
-          whileHover={reduced ? undefined : { y: -4, scale: 1.015 }}
-          whileTap={reduced ? undefined : { scale: 0.985 }}
-          className="dd-card group flex items-center gap-3 will-change-transform"
-          style={{ transition: "box-shadow .25s ease" }}
-        >
-          <motion.div
-            className="dd-icon shrink-0"
-            initial={reduced ? false : { opacity: 0, scale: 0.5, rotate: -12 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            transition={{ ...iconSpring, delay: i * 0.07 + 0.08 }}
-            whileHover={reduced ? undefined : { scale: 1.1, rotate: 6 }}
+    <div className="@container">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 @2xl:grid-cols-3 @4xl:grid-cols-4">
+        {items.map(({ label, value, change, Icon }, i) => (
+          <motion.section
+            key={label}
+            initial={reduced ? false : { opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ ...cardSpring, delay: i * 0.07 }}
+            whileHover={reduced ? undefined : { y: -4, scale: 1.015 }}
+            whileTap={reduced ? undefined : { scale: 0.985 }}
+            className="dd-card group flex items-center gap-3 will-change-transform"
+            style={{ transition: "box-shadow .25s ease" }}
           >
-            <Icon size={20} />
-          </motion.div>
-
-          <div className="min-w-0">
-            <motion.p
-              className="dd-muted text-xs"
-              initial={reduced ? false : { opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ ...cardSpring, delay: i * 0.07 + 0.04 }}
+            <motion.div
+              className="dd-icon shrink-0"
+              initial={
+                reduced ? false : { opacity: 0, scale: 0.5, rotate: -12 }
+              }
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              transition={{ ...iconSpring, delay: i * 0.07 + 0.08 }}
+              whileHover={reduced ? undefined : { scale: 1.1, rotate: 6 }}
             >
-              {label}
-            </motion.p>
+              <Icon size={20} />
+            </motion.div>
 
-            <motion.p
-              className="text-2xl font-bold"
-              initial={reduced ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...cardSpring, delay: i * 0.07 + 0.1 }}
-            >
-              <AnimatedNum value={value} />
-            </motion.p>
-
-            {change !== undefined && (
-              <motion.div
-                initial={reduced ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...cardSpring, delay: i * 0.07 + 0.14 }}
+            <div className="min-w-0">
+              <motion.p
+                className="dd-muted text-xs"
+                initial={reduced ? false : { opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ ...cardSpring, delay: i * 0.07 + 0.04 }}
               >
-                <Change value={change} />
-              </motion.div>
-            )}
-          </div>
-        </motion.section>
-      ))}
+                {label}
+              </motion.p>
+
+              <motion.p
+                className="text-xl font-bold tabular-nums sm:text-2xl @4xl:text-[28px]"
+                initial={reduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...cardSpring, delay: i * 0.07 + 0.1 }}
+              >
+                <AnimatedNum value={value} />
+              </motion.p>
+
+              {change !== undefined && (
+                <motion.div
+                  initial={reduced ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...cardSpring, delay: i * 0.07 + 0.14 }}
+                >
+                  <Change value={change} />
+                </motion.div>
+              )}
+            </div>
+          </motion.section>
+        ))}
+      </div>
     </div>
   );
 }

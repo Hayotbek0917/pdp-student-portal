@@ -29,6 +29,8 @@ import { UpcomingLessonCard } from "../../../features/student-dashboard/componen
 import { useDashboardData } from "../../../features/student-dashboard/models/dashboard.queries";
 import { GroupLeadersCard } from "../../../features/student-dashboard/components/right-panel/GroupLeadersCard";
 import shapka from "../../../shared/assets/images/shapka-sayta.jpeg";
+import lightShapka from "../../../shared/assets/images/shapka-sayta-light-v.jpeg";
+import { useThemeStore } from "../../../shared/store/theme/useThemeStore";
 
 import type {
   LibraryItem,
@@ -350,13 +352,14 @@ const lineVariants: Variants = {
 function Greeting({
   greeting,
   subtitle,
+  isDark,
 }: {
   greeting: string;
   subtitle: string;
+  isDark: boolean;
 }) {
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
-  // Приветствие чуть уезжает вверх и гаснет при скролле (transform/opacity)
   const y = useTransform(scrollY, [0, 220], [0, -36]);
   const opacity = useTransform(scrollY, [0, 200], [1, 0]);
 
@@ -372,7 +375,6 @@ function Greeting({
         className="mb-3 flex flex-col gap-1.5 sm:mb-4"
       >
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* вертикальная неоновая полоса */}
           <motion.span
             initial={reduce ? false : { scaleY: 0 }}
             animate={{ scaleY: 1 }}
@@ -381,7 +383,11 @@ function Greeting({
           />
           <motion.h1
             variants={lineVariants}
-            className="min-w-0 break-words text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)] sm:text-3xl lg:text-4xl lg:leading-tight"
+            className={`min-w-0 break-words text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl lg:leading-tight ${
+              isDark
+                ? "text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)]"
+                : "text-[var(--foreground)] drop-shadow-[0_2px_10px_rgba(255,255,255,0.65)]"
+            }`}
           >
             {greeting}{" "}
             <span className="inline-block origin-[70%_70%] animate-[wave_2s_ease-in-out_infinite] drop-shadow-[0_0_14px_rgba(251,191,36,0.35)] motion-reduce:animate-none">
@@ -391,7 +397,9 @@ function Greeting({
         </div>
         <motion.p
           variants={lineVariants}
-          className="pl-[15px] text-xs text-white/60 sm:pl-[16px] sm:text-sm lg:pl-[17px]"
+          className={`pl-[15px] text-xs sm:pl-[16px] sm:text-sm lg:pl-[17px] ${
+            isDark ? "text-white/60" : "text-[var(--foreground)]/70"
+          }`}
         >
           {subtitle}
         </motion.p>
@@ -399,7 +407,6 @@ function Greeting({
     </motion.div>
   );
 }
-
 /* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
@@ -408,6 +415,8 @@ export default function DashboardPage() {
   const { t } = useTranslation("dashboard");
   const { data, isLoading, isError, refetch } = useDashboardData();
   const rootRef = useRef<HTMLDivElement>(null);
+  const theme = useThemeStore((s) => s.theme);
+  const isDark = theme === "dark";
 
   if (isLoading) return <DashboardSkeleton />;
 
@@ -454,7 +463,6 @@ export default function DashboardPage() {
   const retry = t("page.retry");
   const hasGames = Boolean(miniGames && miniGames.length > 0);
 
-  // Мягкая тень при hover (box-shadow, без конфликта с transform от motion)
   const SOFT =
     "transition-shadow duration-300 hover:shadow-[0_18px_40px_-18px_rgba(16,185,129,0.35)]";
 
@@ -467,28 +475,37 @@ export default function DashboardPage() {
         <div className="pointer-events-none absolute left-[29px] inset-x-0 top-0 w-[1500px] h-52 overflow-hidden rounded-2xl dark:rounded-none sm:h-60 lg:h-68">
           <div className="relative size-full dark:[mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[mask-composite:intersect] dark:[-webkit-mask-composite:source-in]">
             <img
-              src={shapka}
+              src={isDark ? shapka : lightShapka}
               alt=""
               aria-hidden
               className="size-full object-cover object-center scale-105 animate-[heroDrift_20s_ease-in-out_infinite] will-change-transform motion-reduce:animate-none opacity-100"
             />
-            {/* Лёгкое затемнение слева, чтобы белый текст читался и на светлой, и на тёмной теме */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#04100b]/85 via-[#04100b]/45 to-transparent dark:from-[#04100b]/70 dark:via-transparent dark:to-black/50" />
-            <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.28),transparent_65%)]" />
-            <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
-            {/* Уход в #0b0f14 только для dark theme */}
-            <div className="hidden dark:block absolute inset-0 bg-gradient-to-b from-transparent via-[#0b0f14]/35 to-[#0b0f14]" />
+
+            {isDark ? (
+              <>
+                <div className="absolute inset-0 bg-gradient-to-r from-[#04100b]/85 via-[#04100b]/45 to-transparent" />
+                <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.28),transparent_65%)]" />
+                <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08),transparent_60%)]" />
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0b0f14]/35 to-[#0b0f14]" />
+              </>
+            ) : (
+              <>
+                {/* только мягкая вуаль слева под текстом, фото справа остаётся видимым */}
+                <div className="absolute inset-0 bg-gradient-to-r from-[var(--pdp-card-bg)]/70 via-[var(--pdp-card-bg)]/25 to-transparent" />
+                <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.10),transparent_65%)]" />
+                {/* лёгкий уход в фон только по самому низу */}
+                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[var(--pdp-card-bg)]" />
+              </>
+            )}
+
             <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/8 to-transparent blur-2xl animate-[sheen_11s_ease-in-out_infinite] motion-reduce:animate-none" />
           </div>
         </div>
-
-        {/* Приветствие */}
         <Greeting
           greeting={t("welcome.greeting")}
           subtitle={t("welcome.subtitle")}
+          isDark={isDark}
         />
-
-        {/* Сетка */}
         <div className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-4 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-5 lg:px-8 lg:pt-5">
           {student && (
             <Item
@@ -516,11 +533,10 @@ export default function DashboardPage() {
               <StatsAndRatingCard stats={stats} />
             </Item>
           )}
-
           {upcomingLesson && (
             <Item
               delay={0.19}
-              className={`order-3 md:col-span-2 lg:order-none lg:col-span-4 lg:col-start-1 lg:row-start-2 lg:h-full ${SOFT}`}
+              className={`order-3 md:col-span-2 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-2 lg:h-full ${SOFT}`}
             >
               <HeroFrame>
                 <UpcomingLessonCard lesson={upcomingLesson} />
@@ -531,7 +547,7 @@ export default function DashboardPage() {
           {library && (
             <Item
               delay={0.33}
-              className="order-6 overflow-x-clip md:col-span-2 lg:order-none lg:col-span-5 lg:col-start-5 lg:row-start-2"
+              className="order-6 overflow-x-clip md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-4 lg:row-start-2"
             >
               <SectionBoundary label={retry}>
                 <Suspense fallback={<InlineSkeleton height="18rem" />}>
@@ -540,8 +556,6 @@ export default function DashboardPage() {
               </SectionBoundary>
             </Item>
           )}
-
-          {/* Правая колонка: GroupLeaders + MiniGames (3 колонки, 10–12) */}
           <div className="contents lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-5 lg:self-start">
             <Item delay={0.4} className="order-5 md:col-span-2 lg:order-none">
               <GroupLeadersCard leaders={groupLeaders} />

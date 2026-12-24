@@ -1,3 +1,4 @@
+// src/features/director-dashboard/components/StudentsByBranchChart.tsx
 import { motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { useBranchStudents } from "../hooks/useDirectorData";
@@ -80,52 +81,56 @@ export default function StudentsByBranchChart() {
       style={{ transition: "box-shadow .25s ease" }}
     >
       <Card title="Filiallar bo‘yicha talabalar">
-        <ul className="space-y-4 text-sm">
-          {data.map((b, i) => {
-            const pct = total ? (b.students / total) * 100 : 0;
-            const widthPct = (b.students / max) * 100;
+        <div className="@container">
+          <ul className="space-y-3 text-[13px] @4xl:space-y-4 @4xl:text-sm">
+            {data.map((b, i) => {
+              const pct = total ? (b.students / total) * 100 : 0;
+              const widthPct = (b.students / max) * 100;
 
-            return (
-              <motion.li
-                key={b.branchId}
-                className="grid grid-cols-[7rem_1fr_6rem] items-center gap-3 will-change-transform"
-                initial={reduced ? false : { opacity: 0, x: -14 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ ...rowSpring, delay: 0.08 + i * 0.06 }}
-                whileHover={reduced ? undefined : { x: 3 }}
-              >
-                <span className="truncate">{b.branchName}</span>
-
-                <motion.div
-                  className="dd-track overflow-hidden rounded-full"
-                  initial={
-                    reduced ? false : { opacity: 0, scaleX: 0.85, originX: 0 }
-                  }
-                  animate={{ opacity: 1, scaleX: 1 }}
-                  transition={{ ...rowSpring, delay: 0.12 + i * 0.06 }}
+              return (
+                <motion.li
+                  key={b.branchId}
+                  className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2 will-change-transform @4xl:grid-cols-[7rem_1fr_6rem] @4xl:gap-3"
+                  initial={reduced ? false : { opacity: 0, x: -14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ ...rowSpring, delay: 0.08 + i * 0.06 }}
+                  whileHover={reduced ? undefined : { x: 3 }}
                 >
-                  <motion.div
-                    className="dd-fill"
-                    initial={reduced ? { width: `${widthPct}%` } : { width: 0 }}
-                    animate={{ width: `${widthPct}%` }}
-                    transition={
-                      reduced
-                        ? { duration: 0 }
-                        : { ...barSpring, delay: 0.18 + i * 0.06 }
-                    }
-                  />
-                </motion.div>
+                  <span className="min-w-0 truncate">{b.branchName}</span>
 
-                <span className="text-right font-semibold">
-                  <AnimatedNum value={b.students} />{" "}
-                  <span className="dd-muted text-xs font-normal">
-                    (<AnimatedPct value={pct} />)
+                  <motion.div
+                    className="dd-track overflow-hidden rounded-full"
+                    initial={
+                      reduced ? false : { opacity: 0, scaleX: 0.85, originX: 0 }
+                    }
+                    animate={{ opacity: 1, scaleX: 1 }}
+                    transition={{ ...rowSpring, delay: 0.12 + i * 0.06 }}
+                  >
+                    <motion.div
+                      className="dd-fill"
+                      initial={
+                        reduced ? { width: `${widthPct}%` } : { width: 0 }
+                      }
+                      animate={{ width: `${widthPct}%` }}
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { ...barSpring, delay: 0.18 + i * 0.06 }
+                      }
+                    />
+                  </motion.div>
+
+                  <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                    <AnimatedNum value={b.students} />{" "}
+                    <span className="dd-muted text-[11px] font-normal @4xl:text-xs">
+                      (<AnimatedPct value={pct} />)
+                    </span>
                   </span>
-                </span>
-              </motion.li>
-            );
-          })}
-        </ul>
+                </motion.li>
+              );
+            })}
+          </ul>
+        </div>
       </Card>
     </motion.div>
   );

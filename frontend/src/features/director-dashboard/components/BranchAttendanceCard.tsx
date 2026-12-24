@@ -1,3 +1,4 @@
+// src/features/director-dashboard/components/BranchAttendanceCard.tsx
 import { Pie, PieChart, ResponsiveContainer } from "recharts";
 import Skeleton from "react-loading-skeleton";
 import { motion, useReducedMotion } from "motion/react";
@@ -60,14 +61,14 @@ export default function BranchAttendanceCard() {
   if (isLoading) {
     return (
       <Card title="Davomat (o‘quv jarayoni)" loading>
-        <div className="relative mx-auto size-44">
-          <Skeleton circle width={176} height={176} />
+        <div className="relative mx-auto size-40 @4xl:size-48">
+          <Skeleton circle width="100%" height="100%" />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <Skeleton width={70} height={28} />
             <Skeleton width={90} height={11} />
           </div>
         </div>
-        <ul className="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <ul className="mt-3 grid grid-cols-2 gap-2 text-sm @4xl:mt-4 @4xl:gap-3">
           {Array.from({ length: 2 }).map((_, i) => (
             <li key={i} className="flex items-center gap-2">
               <Skeleton circle width={10} height={10} />
@@ -87,7 +88,6 @@ export default function BranchAttendanceCard() {
   const present = data.reduce((s, b) => s + b.present, 0);
   const absent = data.reduce((s, b) => s + b.absent, 0);
   const rateNum = present + absent ? (present / (present + absent)) * 100 : 0;
-  const rate = rateNum.toFixed(1);
   const slices = [
     { name: "Kelganlar", value: present, fill: "var(--dd-green)" },
     { name: "Kelmaganlar", value: absent, fill: "var(--dd-red)" },
@@ -103,74 +103,77 @@ export default function BranchAttendanceCard() {
       style={{ transition: "box-shadow .25s ease" }}
     >
       <Card title="Davomat (o‘quv jarayoni)">
-        <motion.div
-          className="relative mx-auto size-44"
-          initial={reduced ? false : { opacity: 0, scale: 0.85, rotate: -20 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ ...cardSpring, delay: 0.08 }}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={slices}
-                dataKey="value"
-                innerRadius={64}
-                outerRadius={82}
-                startAngle={90}
-                endAngle={-270}
-                stroke="none"
-                animationDuration={reduced ? 0 : 900}
-                animationEasing="ease-out"
-              />
-            </PieChart>
-          </ResponsiveContainer>
+        {/* @container на внутренней обёртке — чтобы кольцо масштабировалось от ширины карточки */}
+        <div className="@container">
+          <motion.div
+            className="relative mx-auto size-40 sm:size-44 @4xl:size-52"
+            initial={reduced ? false : { opacity: 0, scale: 0.85, rotate: -20 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ ...cardSpring, delay: 0.08 }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={slices}
+                  dataKey="value"
+                  innerRadius="73%"
+                  outerRadius="93%"
+                  startAngle={90}
+                  endAngle={-270}
+                  stroke="none"
+                  animationDuration={reduced ? 0 : 900}
+                  animationEasing="ease-out"
+                />
+              </PieChart>
+            </ResponsiveContainer>
 
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <motion.span
-              className="text-3xl font-bold"
-              initial={
-                reduced ? false : { opacity: 0, y: 8, filter: "blur(6px)" }
-              }
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              transition={{ ...cardSpring, delay: 0.28 }}
-            >
-              <AnimatedRate value={rateNum} />
-            </motion.span>
-            <motion.span
-              className="dd-muted text-xs"
-              initial={reduced ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...rowSpring, delay: 0.36 }}
-            >
-              Umumiy davomat
-            </motion.span>
-          </div>
-        </motion.div>
-
-        <ul className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          {slices.map((s, i) => (
-            <motion.li
-              key={s.name}
-              className="flex items-center gap-2 will-change-transform"
-              initial={reduced ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...rowSpring, delay: 0.2 + i * 0.07 }}
-              whileHover={reduced ? undefined : { x: 3 }}
-            >
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <motion.span
-                className="size-2.5 rounded-full"
-                style={{ background: s.fill }}
-                initial={reduced ? false : { scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ ...rowSpring, delay: 0.24 + i * 0.07 }}
-              />
-              {s.name}
-              <span className="ml-auto font-semibold">
-                <AnimatedNum value={s.value} />
-              </span>
-            </motion.li>
-          ))}
-        </ul>
+                className="text-2xl font-bold tabular-nums sm:text-3xl @4xl:text-[34px]"
+                initial={
+                  reduced ? false : { opacity: 0, y: 8, filter: "blur(6px)" }
+                }
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                transition={{ ...cardSpring, delay: 0.28 }}
+              >
+                <AnimatedRate value={rateNum} />
+              </motion.span>
+              <motion.span
+                className="dd-muted text-[11px] @4xl:text-xs"
+                initial={reduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...rowSpring, delay: 0.36 }}
+              >
+                Umumiy davomat
+              </motion.span>
+            </div>
+          </motion.div>
+
+          <ul className="mt-3 grid grid-cols-2 gap-2 text-[13px] @4xl:mt-4 @4xl:gap-3 @4xl:text-sm">
+            {slices.map((s, i) => (
+              <motion.li
+                key={s.name}
+                className="flex items-center gap-2 will-change-transform"
+                initial={reduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...rowSpring, delay: 0.2 + i * 0.07 }}
+                whileHover={reduced ? undefined : { x: 3 }}
+              >
+                <motion.span
+                  className="size-2 rounded-full @4xl:size-2.5"
+                  style={{ background: s.fill }}
+                  initial={reduced ? false : { scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ ...rowSpring, delay: 0.24 + i * 0.07 }}
+                />
+                {s.name}
+                <span className="ml-auto font-semibold">
+                  <AnimatedNum value={s.value} />
+                </span>
+              </motion.li>
+            ))}
+          </ul>
+        </div>
       </Card>
     </motion.div>
   );

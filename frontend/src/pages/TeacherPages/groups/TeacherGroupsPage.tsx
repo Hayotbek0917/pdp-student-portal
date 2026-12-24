@@ -1,26 +1,37 @@
-import { memo, useEffect, useRef, useState } from "react";
+// src/pages/teacher/TeacherGroupsPage.tsx
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import {
   AnimatePresence,
-  animate,
+  MotionConfig,
   motion,
   useMotionTemplate,
   useMotionValue,
   useReducedMotion,
-  useSpring,
-  useTransform,
   type Variants,
-} from "framer-motion";
+} from "motion/react";
+import NumberFlow from "@number-flow/react";
 import {
   BookOpen,
   Building2,
+  Check,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
+/* ───────────── константы (цвета НЕ тронуты) ───────────── */
+
 const EASE = [0.22, 1, 0.36, 1] as const;
-const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
+const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
 
 const WEEK = [
   ["Du", "Dushanba"],
@@ -50,6 +61,7 @@ const FILTERS = [
   { id: "all", label: "Barchasi" },
   { id: "today", label: "Bugun" },
 ] as const;
+type FilterId = (typeof FILTERS)[number]["id"];
 
 interface Group {
   id: string;
@@ -97,19 +109,205 @@ const groups: Group[] = [
 
 const hasDay = (g: Group, name: string) => g.days.split(", ").includes(name);
 
-/* Raqam 0 dan sanab chiqadi */
-function Count({ to, reduce }: { to: number; reduce: boolean }) {
-  const value = useMotionValue(reduce ? to : 0);
-  const text = useTransform(value, (v) => Math.round(v));
+const CARD =
+  "border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-stat-shadow)]";
+const MUTED = "text-[var(--pdp-stat-fg-muted)]";
+const FOCUS =
+  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)]";
+
+/* ───────────── variants (как в Attendance) ───────────── */
+
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+};
+const rise: Variants = {
+  hidden: { opacity: 0, y: 18, scale: 0.98 },
+  show: { opacity: 1, y: 0, scale: 1, transition: spring },
+};
+
+/* ───────────── NumberFlow-обёртка ───────────── */
+
+function Num({ value, suffix }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
   useEffect(() => {
-    if (reduce) return value.set(to);
-    const controls = animate(value, to, { duration: 1.1, ease: EASE });
-    return () => controls.stop();
-  }, [to, reduce, value]);
-  return <motion.span>{text}</motion.span>;
+    const id = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return <NumberFlow value={shown} suffix={suffix} />;
 }
 
-/* Aylanma progress */
+/* ───────────── Popover (тот же паттерн, что в Attendance) ───────────── */
+
+function Popover({
+  text,
+  label,
+  className,
+  panelClass,
+  children,
+}: {
+  text: string;
+  label: string;
+  className: string;
+  panelClass: string;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <motion.button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${text}`}
+        onClick={() => setOpen((v) => !v)}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.96 }}
+        className={`${FOCUS} inline-flex w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
+      >
+        <motion.span
+          key={text}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="truncate"
+        >
+          {text}
+        </motion.span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
+          <ChevronDown className="size-3.5" aria-hidden="true" />
+        </motion.span>
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="listbox"
+            aria-label={label}
+            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{
+              opacity: 0,
+              y: -8,
+              scale: 0.96,
+              transition: { duration: 0.14 },
+            }}
+            transition={spring}
+            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+          >
+            {children(() => setOpen(false))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Option({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <motion.button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      onClick={onClick}
+      whileHover={{ x: 3 }}
+      whileTap={{ scale: 0.95 }}
+      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+        selected
+          ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+          : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
+      }`}
+    >
+      <span className="truncate">{label}</span>
+      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+    </motion.button>
+  );
+}
+
+/* ───────────── StatBox с glow-за-курсором ───────────── */
+
+function StatBox({
+  label,
+  value,
+  color,
+  Icon,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  Icon: typeof Users;
+}) {
+  const x = useMotionValue(-200);
+  const y = useMotionValue(-200);
+  const glow = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
+  const move = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set(e.clientX - r.left);
+    y.set(e.clientY - r.top);
+  };
+
+  return (
+    <motion.div
+      variants={rise}
+      whileHover={{ y: -4 }}
+      onMouseMove={move}
+      className="group relative overflow-hidden rounded-[18px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4 shadow-[var(--pdp-stat-shadow)]"
+    >
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: glow }}
+      />
+      <div className="relative flex items-center gap-3.5">
+        <motion.span
+          className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-[var(--pdp-card-border)]"
+          style={{ color }}
+          initial={{ rotate: -90, scale: 0 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ ...spring, delay: 0.25 }}
+          aria-hidden="true"
+        >
+          <Icon className="size-5" />
+        </motion.span>
+        <div>
+          <p className={`text-[11px] font-medium ${MUTED}`}>{label}</p>
+          <p
+            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums"
+            style={{ color }}
+          >
+            <Num value={value} />
+          </p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ───────────── Ring ───────────── */
+
 function Ring({
   value,
   label,
@@ -156,11 +354,13 @@ function Ring({
         />
       </svg>
       <span className="text-[14px] font-bold tabular-nums text-[var(--foreground)]">
-        <Count to={value} reduce={reduce} />%
+        <Num value={value} suffix="%" />
       </span>
     </div>
   );
 }
+
+/* ───────────── GroupCard: без variants/initial/exit — рулит родитель ───────────── */
 
 const GroupCard = memo(function GroupCard({
   group,
@@ -172,46 +372,22 @@ const GroupCard = memo(function GroupCard({
   today: string;
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-
   const mx = useMotionValue(-300);
   const my = useMotionValue(-300);
-  const tiltX = useMotionValue(0);
-  const tiltY = useMotionValue(0);
-  const rotateX = useSpring(tiltX, { stiffness: 220, damping: 20 });
-  const rotateY = useSpring(tiltY, { stiffness: 220, damping: 20 });
   const spotlight = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
   const isToday = hasDay(group, today);
-
-  useEffect(
-    () => () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    },
-    [],
-  );
 
   const handleMove = (e: React.PointerEvent<HTMLElement>) => {
     if (reduce || e.pointerType !== "mouse") return;
     const el = cardRef.current;
-    if (!el || rafRef.current) return;
-    const { clientX, clientY } = e;
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = null;
-      const r = el.getBoundingClientRect();
-      const x = clientX - r.left;
-      const y = clientY - r.top;
-      mx.set(x);
-      my.set(y);
-      rotateY.set((x / r.width - 0.5) * 6);
-      rotateX.set((0.5 - y / r.height) * 6);
-    });
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    mx.set(e.clientX - r.left);
+    my.set(e.clientY - r.top);
   };
-
   const handleLeave = () => {
     mx.set(-300);
     my.set(-300);
-    rotateX.set(0);
-    rotateY.set(0);
   };
 
   return (
@@ -220,21 +396,17 @@ const GroupCard = memo(function GroupCard({
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
       whileHover={reduce ? undefined : { y: -6 }}
-      transition={SPRING}
-      style={{ rotateX, rotateY, transformPerspective: 900 }}
-      className="group relative h-full overflow-hidden rounded-[22px] p-px
-                 [transform-style:preserve-3d]"
+      transition={spring}
+      className="group relative h-full overflow-hidden rounded-[22px] p-px"
     >
       {!reduce && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 grid place-items-center
-                      transition-opacity duration-500
-                      ${
-                        isToday
-                          ? "opacity-80 group-hover:opacity-100"
-                          : "opacity-0 group-hover:opacity-100"
-                      }`}
+          className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-500 ${
+            isToday
+              ? "opacity-80 group-hover:opacity-100"
+              : "opacity-0 group-hover:opacity-100"
+          }`}
         >
           <span className="block size-[240%] shrink-0 animate-[spin_4s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0_68%,var(--pdp-card-accent)_88%,var(--pdp-card-accent)_100%)] will-change-transform" />
         </span>
@@ -291,7 +463,7 @@ const GroupCard = memo(function GroupCard({
             <h3 className="font-heading text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
               {group.title}
             </h3>
-            <ul className="mt-2 space-y-1.5 text-[12px] text-[var(--pdp-stat-fg-muted)]">
+            <ul className={`mt-2 space-y-1.5 text-[12px] ${MUTED}`}>
               <li className="flex items-center gap-2">
                 <Clock className="size-3.5" aria-hidden="true" />
                 <span className="tabular-nums">{group.time}</span>
@@ -325,11 +497,11 @@ const GroupCard = memo(function GroupCard({
                 aria-hidden="true"
                 initial={reduce ? false : { opacity: 0, scale: 0.5 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ ...SPRING, delay: 0.3 + i * 0.05 }}
+                transition={{ ...spring, delay: 0.3 + i * 0.05 }}
                 className={`rounded-[9px] border py-1.5 text-center text-[11px] font-semibold ${
                   on
                     ? "border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
-                    : "border-[var(--pdp-card-border)] text-[var(--pdp-stat-fg-muted)] opacity-50"
+                    : `border-[var(--pdp-card-border)] ${MUTED} opacity-50`
                 } ${full === today ? "ring-2 ring-[var(--pdp-card-ring)]" : ""}`}
               >
                 {short}
@@ -356,12 +528,12 @@ const GroupCard = memo(function GroupCard({
             <Link
               key={label}
               to={to}
-              className="block rounded-[12px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)]"
+              className={`block rounded-[12px] ${FOCUS}`}
             >
               <motion.span
                 whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
                 whileTap={reduce ? undefined : { scale: 0.95 }}
-                transition={SPRING}
+                transition={spring}
                 className={`inline-flex w-full items-center justify-center gap-1.5 rounded-[12px] border px-3 py-2.5 text-[12px] font-semibold hover:border-[var(--pdp-card-hover-br)] ${look}`}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -375,191 +547,234 @@ const GroupCard = memo(function GroupCard({
   );
 });
 
+/* ───────────── страница ───────────── */
+
 const TeacherGroupsPage = () => {
   const reduce = useReducedMotion() ?? false;
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [filter, setFilter] = useState<FilterId>("all");
   const now = useRef(new Date()).current;
   const today = DAY_NAMES[now.getDay()];
   const visible =
     filter === "all" ? groups : groups.filter((g) => hasDay(g, today));
 
   const stats = [
-    { label: "Faol guruhlar", value: groups.length },
+    {
+      label: "Faol guruhlar",
+      value: groups.length,
+      color: "var(--pdp-lib-accent-fg)",
+      Icon: Users,
+    },
     {
       label: "Jami o'quvchilar",
       value: groups.reduce((s, g) => s + g.students, 0),
+      color: "var(--foreground)",
+      Icon: Users,
     },
     {
       label: "Bugungi darslar",
       value: groups.filter((g) => hasDay(g, today)).length,
+      color: "var(--pdp-lib-accent-fg)",
+      Icon: Clock,
     },
   ];
 
-  const rise = (delay: number) => ({
-    initial: reduce ? (false as const) : { opacity: 0, y: 20 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.6, ease: EASE, delay },
-  });
+  const activeFilterLabel =
+    FILTERS.find((f) => f.id === filter)?.label ?? "Barchasi";
 
   return (
-    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
-      {/* фоновые свечения */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-      >
-        {[
-          {
-            pos: "-left-32 -top-40",
-            color: "var(--pdp-card-glow-a)",
-            x: 80,
-            y: 50,
-          },
-          {
-            pos: "-bottom-48 -right-32",
-            color: "var(--pdp-card-glow-b)",
-            x: -70,
-            y: -45,
-          },
-        ].map((b) => (
-          <motion.div
-            key={b.pos}
-            className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
-            style={{
-              background: `radial-gradient(closest-side, ${b.color}, transparent)`,
-            }}
-            animate={
-              reduce
-                ? undefined
-                : { x: [0, b.x, 0], y: [0, b.y, 0], scale: [1, 1.15, 1] }
-            }
-            transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-          />
-        ))}
-      </div>
-
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 sm:gap-6">
-        <motion.header {...rise(0)}>
-          <h1 className="font-heading text-[26px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[32px]">
-            Mening guruhlarim
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--pdp-stat-fg-muted)]">
-            {today}, {now.getDate()}-{MONTHS[now.getMonth()]},{" "}
-            {now.getFullYear()}
-          </p>
-        </motion.header>
-
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-          {stats.map((s, i) => (
+    <MotionConfig reducedMotion="user">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+        {/* фоновые свечения — те же цвета */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10"
+        >
+          {[
+            {
+              pos: "-left-32 -top-40",
+              color: "var(--pdp-card-glow-a)",
+              x: 80,
+              y: 50,
+            },
+            {
+              pos: "-bottom-48 -right-32",
+              color: "var(--pdp-card-glow-b)",
+              x: -70,
+              y: -45,
+            },
+          ].map((b) => (
             <motion.div
-              key={s.label}
-              {...rise(0.08 * (i + 1))}
-              whileHover={reduce ? undefined : { y: -4 }}
-              className="rounded-[18px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-3 shadow-[var(--pdp-stat-shadow)] hover:border-[var(--pdp-card-hover-br)] sm:p-4"
-            >
-              <p className="text-[24px] font-bold tabular-nums text-[var(--pdp-lib-accent-fg)] sm:text-[32px]">
-                <Count to={s.value} reduce={reduce} />
-              </p>
-              <p className="text-[11px] text-[var(--pdp-stat-fg-muted)] sm:text-[12px]">
-                {s.label}
-              </p>
-            </motion.div>
+              key={b.pos}
+              className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+              style={{
+                background: `radial-gradient(closest-side, ${b.color}, transparent)`,
+              }}
+              animate={
+                reduce
+                  ? undefined
+                  : { x: [0, b.x, 0], y: [0, b.y, 0], scale: [1, 1.15, 1] }
+              }
+              transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+            />
           ))}
         </div>
 
-        {/* Панель с группами */}
-        <motion.section
-          {...rise(0.3)}
-          className="group relative overflow-hidden rounded-[24px] p-px"
+        <motion.div
+          variants={stagger}
+          initial="hidden"
+          animate="show"
+          className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5"
         >
-          {!reduce && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-700 group-hover:opacity-100"
-            >
-              <span className="block size-[180%] shrink-0 bg-[conic-gradient(from_0deg,transparent_0_70%,var(--pdp-card-accent)_90%,var(--pdp-card-accent)_100%)] animate-[spin_6s_linear_infinite] [animation-play-state:paused] group-hover:[animation-play-state:running] will-change-transform" />
-            </span>
-          )}
+          {/* ── заголовок + фильтр ── */}
+          <motion.header
+            variants={rise}
+            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                Mening guruhlarim
+              </h1>
+              <p
+                className={`mt-1 flex items-center gap-1.5 text-[13px] ${MUTED}`}
+              >
+                <Clock className="size-3.5" aria-hidden="true" />
+                {today}, {now.getDate()}-{MONTHS[now.getMonth()]},{" "}
+                {now.getFullYear()}
+              </p>
+            </div>
 
-          <div className="relative overflow-hidden rounded-[23px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-4 shadow-[var(--pdp-stat-shadow)] sm:p-5">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-125"
-              style={{
-                background:
-                  "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
-              }}
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Popover
+                text={activeFilterLabel}
+                label="Guruhlarni filtrlash"
+                className="w-[150px] sm:w-[170px]"
+                panelClass="right-0 w-full min-w-[170px]"
+              >
+                {(close) => (
+                  <ul role="listbox" aria-label="Guruhlarni filtrlash">
+                    {FILTERS.map((f) => (
+                      <li
+                        key={f.id}
+                        role="option"
+                        aria-selected={f.id === filter}
+                      >
+                        <Option
+                          label={f.label}
+                          selected={f.id === filter}
+                          onClick={() => {
+                            setFilter(f.id);
+                            close();
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Popover>
+            </div>
+          </motion.header>
 
-            <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-heading text-[16px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[18px]">
-                  Biriktirilgan o'quv guruhlari
-                </h2>
-                <p className="mt-0.5 text-[11px] text-[var(--pdp-stat-fg-muted)] sm:text-[12px]">
+          {/* ── Stats ── */}
+          <motion.section
+            variants={stagger}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          >
+            {stats.map((s) => (
+              <StatBox key={s.label} {...s} />
+            ))}
+          </motion.section>
+
+          {/* ── Панель с группами ── */}
+          <motion.section
+            variants={rise}
+            className={`${CARD} group relative overflow-hidden rounded-[22px]`}
+          >
+            {!reduce && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+              >
+                <span className="block size-[180%] shrink-0 animate-[spin_6s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0_70%,var(--pdp-card-accent)_90%,var(--pdp-card-accent)_100%)] [animation-play-state:paused] group-hover:[animation-play-state:running] will-change-transform" />
+              </span>
+            )}
+
+            <div className="relative overflow-hidden rounded-[22px] bg-[var(--pdp-card-bg)]">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-125"
+                style={{
+                  background:
+                    "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
+                }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
+              />
+
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
+                <div className="flex items-center gap-2">
+                  <span className="grid size-8 place-items-center rounded-[10px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                    <BookOpen className="size-4" aria-hidden="true" />
+                  </span>
+                  <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                    Biriktirilgan o'quv guruhlari
+                  </h2>
+                </div>
+                <p className={`text-[11px] ${MUTED}`}>
                   Siz dars berayotgan barcha faol guruhlar ro'yxati
                 </p>
               </div>
-              <div className="flex rounded-[14px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-1">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setFilter(f.id)}
-                    aria-pressed={filter === f.id}
-                    className={`pdp-focus relative rounded-[10px] px-3.5 py-1.5 text-[12px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] ${
-                      filter === f.id
-                        ? "text-[var(--pdp-lib-accent-fg)]"
-                        : "text-[var(--pdp-stat-fg-muted)] hover:text-[var(--foreground)]"
-                    }`}
+
+              {/* ── СЕТКА: AnimatePresence на контейнере с key={filter} ── */}
+              <div className="relative z-10 px-4 pb-4 sm:px-5 sm:pb-5">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={filter}
+                    initial={reduce ? false : { opacity: 0, y: 12 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      transition: { duration: 0.25, ease: EASE },
+                    }}
+                    exit={{
+                      opacity: 0,
+                      y: -8,
+                      transition: { duration: 0.15, ease: "easeIn" },
+                    }}
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
                   >
-                    {filter === f.id && (
-                      <motion.span
-                        layoutId="filter-pill"
-                        transition={reduce ? { duration: 0 } : SPRING}
-                        className="absolute inset-0 rounded-[10px] bg-[var(--pdp-lib-accent-soft)]"
-                      />
-                    )}
-                    <span className="relative">{f.label}</span>
-                  </button>
-                ))}
+                    {visible.map((group, i) => (
+                      <motion.div
+                        key={group.id}
+                        initial={
+                          reduce ? false : { opacity: 0, y: 24, scale: 0.96 }
+                        }
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ ...spring, delay: i * 0.06 }}
+                      >
+                        <GroupCard
+                          group={group}
+                          reduce={reduce}
+                          today={today}
+                        />
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                </AnimatePresence>
+
+                {visible.length === 0 && (
+                  <p className={`py-8 text-center text-[13px] ${MUTED}`}>
+                    Bugun darsingiz yo'q. Barcha guruhlarni ko'rish uchun
+                    «Barchasi»ni bosing.
+                  </p>
+                )}
               </div>
             </div>
-
-            <div className="relative z-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <AnimatePresence mode="popLayout">
-                {visible.map((group, i) => (
-                  <motion.div
-                    key={group.id}
-                    layout={!reduce}
-                    initial={
-                      reduce ? false : { opacity: 0, y: 40, scale: 0.92 }
-                    }
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ ...SPRING, delay: i * 0.08 }}
-                  >
-                    <GroupCard group={group} reduce={reduce} today={today} />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-
-            {visible.length === 0 && (
-              <p className="relative z-10 py-8 text-center text-[13px] text-[var(--pdp-stat-fg-muted)]">
-                Bugun darsingiz yo'q. Barcha guruhlarni ko'rish uchun
-                «Barchasi»ni bosing.
-              </p>
-            )}
-          </div>
-        </motion.section>
-      </div>
-    </main>
+          </motion.section>
+        </motion.div>
+      </main>
+    </MotionConfig>
   );
 };
 

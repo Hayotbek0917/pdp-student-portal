@@ -69,14 +69,29 @@ const MOCK_BRANCH_ATTENDANCE: BranchAttendance[] = [
 const MOCK_COURSE_DISTRIBUTION: CourseDistributionItem[] = [
   {
     courseId: "c1",
-    courseName: "Ingliz tili",
+    courseName: "Backend Python",
     students: 420,
     color: "#00B533",
   },
-  { courseId: "c2", courseName: "Matematika", students: 310, color: "#3B82F6" },
-  { courseId: "c3", courseName: "IT", students: 265, color: "#F59E0B" },
-  { courseId: "c4", courseName: "Rus tili", students: 153, color: "#A855F7" },
-  { courseId: "c5", courseName: "Boshqa", students: 100, color: "#64748B" },
+  {
+    courseId: "c2",
+    courseName: "Frontend React Js",
+    students: 310,
+    color: "#3B82F6",
+  },
+  {
+    courseId: "c3",
+    courseName: "Mobile Flutter",
+    students: 265,
+    color: "#F59E0B",
+  },
+  {
+    courseId: "c5",
+    courseName: "CyberSecurity Linux",
+    students: 100,
+    color: "#64748B",
+  },
+  { courseId: "c4", courseName: "Devops", students: 153, color: "#A855F7" },
 ];
 
 const MOCK_MONTHLY_REVENUE: MonthlyRevenuePoint[] = [

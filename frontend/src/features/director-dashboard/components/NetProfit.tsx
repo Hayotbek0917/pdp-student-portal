@@ -1,3 +1,4 @@
+// src/features/director-dashboard/components/NetProfit.tsx
 import { TrendingUp } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import { motion, useReducedMotion } from "motion/react";
@@ -39,14 +40,14 @@ export default function NetProfit() {
 
   if (loading) {
     return (
-      <section className="dd-card flex items-center gap-4">
-        <Skeleton circle width={48} height={48} />
+      <section className="dd-card @container flex items-center gap-3 sm:gap-4">
+        <Skeleton circle width={44} height={44} />
         <div className="min-w-0 flex-1">
           <Skeleton width={80} height={12} />
           <div className="my-1">
-            <Skeleton width={160} height={28} />
+            <Skeleton width="70%" height={26} />
           </div>
-          <Skeleton width={140} height={12} />
+          <Skeleton width="55%" height={12} />
         </div>
       </section>
     );
@@ -62,11 +63,11 @@ export default function NetProfit() {
       transition={spring}
       whileHover={reduced ? undefined : { y: -4, scale: 1.01 }}
       whileTap={reduced ? undefined : { scale: 0.985 }}
-      className="dd-card group flex items-center gap-4 will-change-transform"
+      className="dd-card @container group flex items-center gap-3 will-change-transform sm:gap-4"
       style={{ transition: "box-shadow .25s ease" }}
     >
       <motion.div
-        className="dd-icon shrink-0"
+        className="dd-icon shrink-0 origin-center @4xl:scale-110"
         initial={reduced ? false : { opacity: 0, scale: 0.5, rotate: -15 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         transition={{ ...spring, delay: 0.06 }}
@@ -87,7 +88,7 @@ export default function NetProfit() {
 
       <div className="min-w-0 flex-1">
         <motion.p
-          className="dd-muted text-xs"
+          className="dd-muted text-[11px] @4xl:text-xs"
           initial={reduced ? false : { opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ ...soft, delay: 0.1 }}
@@ -96,7 +97,7 @@ export default function NetProfit() {
         </motion.p>
 
         <motion.p
-          className="my-1 text-2xl font-bold sm:text-3xl"
+          className="my-1 truncate text-xl font-bold tabular-nums sm:text-2xl @4xl:text-3xl"
           initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ ...spring, delay: 0.14 }}

@@ -1,10 +1,4 @@
-/* ============================================================
-   DASHBOARD THEME TOKENS & BASE STYLES
-   ============================================================ */
-
-/* ---------- LIGHT THEME (DEFAULT) ---------- */
 :root {
-  /* Base Colors */
   --background: #f8fafc;
   --foreground: #0e1316;
   --card: #ffffff;

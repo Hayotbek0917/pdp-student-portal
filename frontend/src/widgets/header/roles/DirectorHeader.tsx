@@ -148,16 +148,6 @@ export function DirectorHeader({
           </button>
         </Link>
 
-        <button
-          type="button"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[12px]
-                     border border-[var(--border)] bg-[var(--card)]
-                     text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-          aria-label="Yordam"
-        >
-          <CircleHelp className="h-4 w-4" />
-        </button>
-
         <span
           aria-hidden
           className="hidden sm:block h-6 w-px bg-[var(--border)] mx-1"

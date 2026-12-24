@@ -1,17 +1,34 @@
-import { useMemo, useState } from "react";
+// src/pages/director/DirectorFinancePage.tsx
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  type Variants,
+} from "motion/react";
+import NumberFlow from "@number-flow/react";
 import {
   ArrowLeft,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   Clock,
-  MessageSquareWarning,
   Search,
   Send,
   Users,
   Wallet,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 
 /* ---------------- Types & mock data ---------------- */
 type Debtor = {
@@ -96,106 +113,211 @@ const fmtSum = (v: number) =>
   new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(v) +
   " so‘m";
 
-const fmtNum = (v: number) => new Intl.NumberFormat("uz-UZ").format(v);
+/* ---------------- константы (цвета не трогаю) ---------------- */
+const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+const FOCUS =
+  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dd-green)]/50";
 
-/* ---------------- Small UI ---------------- */
-function SelectPill({
-  value,
-  options,
-  onChange,
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+};
+const rise: Variants = {
+  hidden: { opacity: 0, y: 18, scale: 0.98 },
+  show: { opacity: 1, y: 0, scale: 1, transition: spring },
+};
+
+/* ---------------- NumberFlow ---------------- */
+function Num({ value, suffix }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return <NumberFlow value={shown} suffix={suffix} />;
+}
+
+/* ---------------- Popover + Option ---------------- */
+function Popover({
+  text,
+  label,
+  className,
+  panelClass,
+  children,
 }: {
-  value: string;
-  options: string[];
-  onChange: (v: string) => void;
+  text: string;
+  label: string;
+  className: string;
+  panelClass: string;
+  children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <div className="relative">
-      <button
+    <div ref={ref} className={`relative ${className}`}>
+      <motion.button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-xs text-[var(--dd-text)] transition-colors hover:border-[var(--dd-green)]/50"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${text}`}
+        onClick={() => setOpen((v) => !v)}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.96 }}
+        className={`${FOCUS} inline-flex h-9 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-[12px] font-semibold text-[var(--dd-text)] ring-1 ring-inset ring-white/10 hover:border-[var(--dd-green)]/50 dark:ring-white/[0.06]`}
       >
-        <span className="whitespace-nowrap">{value}</span>
-        <ChevronDown className="size-3.5 text-[var(--dd-muted)]" />
-      </button>
-      {open && (
-        <ul className="absolute z-30 mt-1 w-48 overflow-hidden rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] py-1 shadow-xl">
-          {options.map((opt) => (
-            <li key={opt}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(opt);
-                  setOpen(false);
-                }}
-                className={`block w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-[var(--dd-track)] ${
-                  opt === value
-                    ? "text-[var(--dd-green)]"
-                    : "text-[var(--dd-text)]"
-                }`}
-              >
-                {opt}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+        <motion.span
+          key={text}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="truncate"
+        >
+          {text}
+        </motion.span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
+          <ChevronDown className="size-3.5" aria-hidden="true" />
+        </motion.span>
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="listbox"
+            aria-label={label}
+            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{
+              opacity: 0,
+              y: -8,
+              scale: 0.96,
+              transition: { duration: 0.14 },
+            }}
+            transition={spring}
+            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+          >
+            {children(() => setOpen(false))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function StatCard({
+function Option({
   label,
-  value,
-  icon,
-  tone,
-  delay,
+  selected,
+  onClick,
 }: {
   label: string;
-  value: string;
-  icon: React.ReactNode;
-  tone: "red" | "amber" | "blue";
-  delay: number;
+  selected: boolean;
+  onClick: () => void;
 }) {
-  const reduced = useReducedMotion();
-  const toneBg = {
-    red: "bg-[var(--dd-red-soft)] text-[var(--dd-red)]",
-    amber: "bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]",
-    blue: "bg-[#0e2a33] text-[#38bdf8]",
-  }[tone];
+  return (
+    <motion.button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      onClick={onClick}
+      whileHover={{ x: 3 }}
+      whileTap={{ scale: 0.95 }}
+      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+        selected
+          ? "bg-[var(--dd-green-soft)] text-[var(--dd-green)]"
+          : "text-[var(--dd-text)] hover:bg-[var(--dd-track)]"
+      }`}
+    >
+      <span className="truncate">{label}</span>
+      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+    </motion.button>
+  );
+}
+
+/* ---------------- StatBox с glow-за-курсором ---------------- */
+function StatBox({
+  label,
+  value,
+  color,
+  Icon,
+  suffix,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  Icon: typeof Users;
+  suffix?: string;
+}) {
+  const x = useMotionValue(-200);
+  const y = useMotionValue(-200);
+  const glow = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
+  const move = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set(e.clientX - r.left);
+    y.set(e.clientY - r.top);
+  };
 
   return (
-    <motion.section
-      initial={reduced ? false : { opacity: 0, y: 14, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 240, damping: 24, delay }}
-      whileHover={reduced ? undefined : { y: -2 }}
-      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-card)] px-4 py-3"
+    <motion.div
+      variants={rise}
+      whileHover={{ y: -4 }}
+      onMouseMove={move}
+      className="group relative overflow-hidden rounded-[18px] border border-[var(--dd-border)] bg-[var(--dd-card)] p-4 shadow-[var(--dd-shadow)]"
     >
-      <div className="min-w-0">
-        <p className="text-[11px] text-[var(--dd-muted)]">{label}</p>
-        <p className="mt-1 truncate text-lg font-bold text-[var(--dd-text)] sm:text-xl">
-          {value}
-        </p>
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: glow }}
+      />
+      <div className="relative flex items-center gap-3.5">
+        <motion.span
+          className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-[var(--dd-border)]"
+          style={{ color }}
+          initial={{ rotate: -90, scale: 0 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ ...spring, delay: 0.25 }}
+          aria-hidden="true"
+        >
+          <Icon className="size-5" />
+        </motion.span>
+        <div>
+          <p className="text-[11px] font-medium text-[var(--dd-muted)]">
+            {label}
+          </p>
+          <p
+            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums"
+            style={{ color }}
+          >
+            <Num value={value} suffix={suffix} />
+          </p>
+        </div>
       </div>
-      <div
-        className={`grid size-10 shrink-0 place-items-center rounded-lg ${toneBg}`}
-      >
-        {icon}
-      </div>
-    </motion.section>
+    </motion.div>
   );
 }
 
 /* ---------------- Page ---------------- */
 export default function DirectorFinancePage() {
-  const reduced = useReducedMotion();
+  const reduce = useReducedMotion() ?? false;
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState(BRANCHES[0]);
   const [period, setPeriod] = useState(GROUP_FILTERS[0]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [page, setPage] = useState(1);
+
+  const PAGE_SIZE = 6;
 
   const filtered = useMemo(() => {
     return DEBTORS.filter((d) => {
@@ -215,18 +337,28 @@ export default function DirectorFinancePage() {
     });
   }, [query, branch, period]);
 
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, branch, period]);
+
   const totalDebt = 184_500_000;
   const debtorCount = 42;
   const avgOverdue = 11.4;
 
   const allChecked =
-    filtered.length > 0 && filtered.every((d) => selected.has(d.id));
+    visible.length > 0 && visible.every((d) => selected.has(d.id));
 
   const toggleAll = () => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (allChecked) filtered.forEach((d) => next.delete(d.id));
-      else filtered.forEach((d) => next.add(d.id));
+      if (allChecked) visible.forEach((d) => next.delete(d.id));
+      else visible.forEach((d) => next.add(d.id));
       return next;
     });
   };
@@ -240,237 +372,376 @@ export default function DirectorFinancePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--dd-bg)] px-4 py-5 text-[var(--dd-text)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px]">
-        {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className="flex h-9 items-center gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-xs font-medium transition-colors hover:border-[var(--dd-green)]/50"
-            >
-              <ArrowLeft className="size-4" />
-              Orqaga
-            </button>
-            <nav className="flex items-center gap-2 text-xs text-[var(--dd-muted)]">
-              <span>Boshqaruv</span>
-              <ChevronRight className="size-3.5" />
-              <span className="text-[var(--dd-text)]">Qarzdorlik</span>
-            </nav>
-          </div>
-          <button
-            type="button"
-            className="flex h-9 items-center gap-2 rounded-lg bg-[var(--dd-green-soft)] px-3 text-xs font-medium text-[var(--dd-green)] transition-colors hover:bg-[var(--dd-green)] hover:text-[#04140c]"
+    <MotionConfig reducedMotion="user">
+      <main className="dd-page relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+        <motion.div
+          variants={stagger}
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          className="@container mx-auto flex w-full max-w-[1400px] flex-col gap-4 sm:gap-5"
+        >
+          {/* ── top bar ── */}
+          <motion.header
+            variants={rise}
+            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <Send className="size-3.5" />
-            Tanlanganlarga eslatma ({selected.size})
-          </button>
-        </div>
-
-        {/* Title */}
-        <div className="mt-5">
-          <h1 className="text-2xl font-bold sm:text-3xl">
-            Muddati o‘tgan to‘lovlar
-          </h1>
-          <p className="mt-1 text-xs text-[var(--dd-muted)] sm:text-sm">
-            Barcha filiallar bo‘yicha to‘lov muddati o‘tgan talabalar ro‘yxati
-            va SMS/Telegram eslatmalar
-          </p>
-        </div>
-
-        {/* Stats */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <StatCard
-            label="Jami qarzdorlik"
-            value={fmtSum(totalDebt)}
-            icon={<Wallet className="size-5" />}
-            tone="red"
-            delay={0.02}
-          />
-          <StatCard
-            label="Qarzdor talabalar"
-            value={`${debtorCount} nafar`}
-            icon={<Users className="size-5" />}
-            tone="amber"
-            delay={0.08}
-          />
-          <StatCard
-            label="O‘rtacha kechikish"
-            value={`${avgOverdue} kun`}
-            icon={<Clock className="size-5" />}
-            tone="blue"
-            delay={0.14}
-          />
-        </div>
-
-        {/* Filters */}
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-card)] p-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dd-muted)]" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Talaba yoki guruh qidirish..."
-                className="h-9 w-full rounded-lg border border-[var(--dd-border)] bg-transparent pl-8 pr-3 text-xs text-[var(--dd-text)] placeholder:text-[var(--dd-muted)] focus:border-[var(--dd-green)]/60 focus:outline-none sm:w-64"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              <motion.button
+                type="button"
+                whileHover={reduce ? undefined : { y: -1, scale: 1.02 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+                transition={spring}
+                className={`${FOCUS} flex h-9 items-center gap-2 rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-[12px] font-medium text-[var(--dd-text)] transition-colors hover:border-[var(--dd-green)]/50`}
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                Orqaga
+              </motion.button>
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-2 text-[12px] text-[var(--dd-muted)]"
+              >
+                <span>Boshqaruv</span>
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+                <span className="text-[var(--dd-text)]">Qarzdorlik</span>
+              </nav>
             </div>
-            <SelectPill
-              value={branch}
-              options={BRANCHES}
-              onChange={setBranch}
-            />
-            <SelectPill
-              value={period}
-              options={GROUP_FILTERS}
-              onChange={setPeriod}
-            />
-          </div>
-          <p className="text-[11px] text-[var(--dd-muted)] lg:text-xs">
-            1–6 / 42 · Kechikkan kun bo‘yicha
-          </p>
-        </div>
 
-        {/* Table */}
-        <div className="mt-4 overflow-hidden rounded-xl border border-[var(--dd-border)] bg-[var(--dd-card)]">
-          {/* Header — hidden on mobile */}
-          <div className="hidden grid-cols-[2rem_1.4fr_1fr_1fr_1.2fr_1fr_9rem] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] lg:grid">
-            <input
-              type="checkbox"
-              checked={allChecked}
-              onChange={toggleAll}
-              className="size-4 accent-[var(--dd-green)]"
-            />
-            <span>Talaba</span>
-            <span>Filial</span>
-            <span>Guruh</span>
-            <span>Qarzdorlik summasi</span>
-            <span className="flex items-center gap-1">
-              Kechikkan kun
-              <ChevronDown className="size-3" />
-            </span>
-            <span className="text-right">Amal</span>
-          </div>
+            <motion.button
+              type="button"
+              whileHover={reduce ? undefined : { y: -1, scale: 1.02 }}
+              whileTap={reduce ? undefined : { scale: 0.98 }}
+              transition={spring}
+              className={`${FOCUS} flex h-9 items-center gap-2 rounded-[12px] px-3 text-[12px] font-medium transition-colors`}
+              style={{
+                background: "var(--dd-green-soft)",
+                color: "var(--dd-green)",
+              }}
+            >
+              <Send className="size-3.5" aria-hidden="true" />
+              Tanlanganlarga eslatma ({selected.size})
+            </motion.button>
+          </motion.header>
 
-          {/* Rows */}
-          <ul>
-            {filtered.map((d, i) => {
-              const checked = selected.has(d.id);
-              const isHigh = d.overdueDays >= 15;
-              return (
-                <motion.li
-                  key={d.id}
-                  initial={reduced ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: i * 0.03 }}
-                  className="grid grid-cols-1 gap-3 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 lg:grid-cols-[2rem_1.4fr_1fr_1fr_1.2fr_1fr_9rem] lg:items-center"
-                >
-                  {/* checkbox + name */}
-                  <div className="flex items-start gap-3 lg:items-center">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleOne(d.id)}
-                      className="mt-1 size-4 accent-[var(--dd-green)] lg:mt-0"
-                    />
-                    <div className="min-w-0 lg:hidden">
-                      <p className="font-semibold">{d.name}</p>
+          {/* ── title ── */}
+          <motion.div variants={rise} className="flex items-start gap-3">
+            <motion.span
+              initial={reduce ? false : { rotate: -180, scale: 0 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={spring}
+              className="dd-icon shrink-0"
+              aria-hidden="true"
+            >
+              <Wallet className="size-5" />
+            </motion.span>
+            <div>
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.1em]"
+                style={{ color: "var(--dd-green)" }}
+              >
+                Moliya bo‘limi
+              </p>
+              <h1
+                className="font-heading text-[24px] font-bold tracking-[-0.02em] sm:text-[30px]"
+                style={{ color: "var(--dd-fg)" }}
+              >
+                Muddati o‘tgan to‘lovlar
+              </h1>
+              <p className="dd-muted mt-1 text-[13px]">
+                Barcha filiallar bo‘yicha to‘lov muddati o‘tgan talabalar
+                ro‘yxati va SMS/Telegram eslatmalar
+              </p>
+            </div>
+          </motion.div>
+
+          {/* ── Stats ── */}
+          <motion.section
+            variants={stagger}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          >
+            <StatBox
+              label="Jami qarzdorlik"
+              value={totalDebt}
+              color="var(--dd-red)"
+              Icon={Wallet}
+            />
+            <StatBox
+              label="Qarzdor talabalar"
+              value={debtorCount}
+              color="var(--dd-amber)"
+              Icon={Users}
+            />
+            <StatBox
+              label="O‘rtacha kechikish"
+              value={avgOverdue}
+              color="var(--dd-text)"
+              Icon={Clock}
+              suffix=" kun"
+            />
+          </motion.section>
+
+          {/* ── Filters ── */}
+          <motion.section
+            variants={rise}
+            className="dd-card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dd-muted)]"
+                  aria-hidden="true"
+                />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Talaba yoki guruh qidirish..."
+                  className={`${FOCUS} h-9 w-full rounded-[12px] border border-[var(--dd-border)] bg-transparent pl-8 pr-3 text-[12px] text-[var(--dd-text)] placeholder:text-[var(--dd-muted)] focus:border-[var(--dd-green)]/60 focus:outline-none sm:w-64`}
+                />
+              </div>
+
+              <Popover
+                text={branch}
+                label="Filialni tanlash"
+                className="w-[190px]"
+                panelClass="left-0 w-full min-w-[220px]"
+              >
+                {(close) => (
+                  <ul role="listbox" aria-label="Filialni tanlash">
+                    {BRANCHES.map((b) => (
+                      <li key={b} role="option" aria-selected={b === branch}>
+                        <Option
+                          label={b}
+                          selected={b === branch}
+                          onClick={() => {
+                            setBranch(b);
+                            close();
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Popover>
+
+              <Popover
+                text={period}
+                label="Muddatni tanlash"
+                className="w-[180px]"
+                panelClass="left-0 w-full min-w-[200px]"
+              >
+                {(close) => (
+                  <ul role="listbox" aria-label="Muddatni tanlash">
+                    {GROUP_FILTERS.map((p) => (
+                      <li key={p} role="option" aria-selected={p === period}>
+                        <Option
+                          label={p}
+                          selected={p === period}
+                          onClick={() => {
+                            setPeriod(p);
+                            close();
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Popover>
+            </div>
+
+            <p className="text-[11px] text-[var(--dd-muted)] lg:text-xs">
+              {total === 0
+                ? "0"
+                : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
+              / {total} · Kechikkan kun bo‘yicha
+            </p>
+          </motion.section>
+
+          {/* ── Table ── */}
+          <motion.section
+            variants={rise}
+            className="dd-card overflow-hidden p-0"
+          >
+            {/* Desktop header */}
+            <div className="hidden grid-cols-[2rem_1.4fr_1fr_1fr_1.2fr_1fr_9rem] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] @4xl:grid">
+              <input
+                type="checkbox"
+                checked={allChecked}
+                onChange={toggleAll}
+                aria-label="Barchasini tanlash"
+                className="size-4 accent-[var(--dd-green)]"
+              />
+              <span>Talaba</span>
+              <span>Filial</span>
+              <span>Guruh</span>
+              <span>Qarzdorlik summasi</span>
+              <span className="flex items-center gap-1">
+                Kechikkan kun
+                <ChevronDown className="size-3" aria-hidden="true" />
+              </span>
+              <span className="text-right">Amal</span>
+            </div>
+
+            {/* Rows */}
+            <ul>
+              {visible.map((d, i) => {
+                const checked = selected.has(d.id);
+                const isHigh = d.overdueDays >= 15;
+                return (
+                  <motion.li
+                    key={d.id}
+                    initial={reduce ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, delay: i * 0.035 }}
+                    className="grid grid-cols-1 gap-2 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 @4xl:grid-cols-[2rem_1.4fr_1fr_1fr_1.2fr_1fr_9rem] @4xl:items-center @4xl:gap-3"
+                  >
+                    {/* checkbox + name (mobile) */}
+                    <div className="flex items-start gap-3 @4xl:items-center">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleOne(d.id)}
+                        aria-label={`${d.name} tanlash`}
+                        className="mt-1 size-4 accent-[var(--dd-green)] @4xl:mt-0"
+                      />
+                      <div className="min-w-0 @4xl:hidden">
+                        <p className="font-semibold text-[var(--dd-text)]">
+                          {d.name}
+                        </p>
+                        <p className="text-[11px] text-[var(--dd-muted)]">
+                          {d.phone}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* name (desktop) */}
+                    <div className="hidden min-w-0 @4xl:block">
+                      <p className="truncate font-semibold text-[var(--dd-text)]">
+                        {d.name}
+                      </p>
                       <p className="text-[11px] text-[var(--dd-muted)]">
                         {d.phone}
                       </p>
                     </div>
-                  </div>
 
-                  {/* name desktop */}
-                  <div className="hidden min-w-0 lg:block">
-                    <p className="truncate font-semibold">{d.name}</p>
-                    <p className="text-[11px] text-[var(--dd-muted)]">
-                      {d.phone}
-                    </p>
-                  </div>
+                    <span className="text-[var(--dd-muted)]">{d.branch}</span>
 
-                  {/* branch */}
-                  <span className="text-[var(--dd-muted)] lg:block">
-                    {d.branch}
-                  </span>
-
-                  {/* group */}
-                  <span className="underline decoration-[var(--dd-border)] underline-offset-4">
-                    {d.group}
-                  </span>
-
-                  {/* amount */}
-                  <span className="font-semibold text-[var(--dd-text)] lg:text-right">
-                    {fmtSum(d.amount)}
-                  </span>
-
-                  {/* overdue badge */}
-                  <span className="lg:justify-self-start">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                        isHigh
-                          ? "bg-[var(--dd-red-soft)] text-[var(--dd-red)]"
-                          : "bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]"
-                      }`}
-                    >
-                      {d.overdueDays} kun
+                    <span className="text-[var(--dd-text)]">
+                      <span className="underline decoration-[var(--dd-border)] underline-offset-4">
+                        {d.group}
+                      </span>
                     </span>
-                  </span>
 
-                  {/* action */}
-                  <button
-                    type="button"
-                    className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--dd-green)] px-3 text-[11px] font-medium text-[#04140c] transition-transform hover:scale-[1.03] active:scale-[0.98] lg:justify-self-end"
-                  >
-                    <Send className="size-3.5" />
-                    Eslatma yuborish
-                  </button>
-                </motion.li>
-              );
-            })}
-            {filtered.length === 0 && (
-              <li className="px-4 py-10 text-center text-xs text-[var(--dd-muted)]">
-                Hech narsa topilmadi
-              </li>
-            )}
-          </ul>
+                    <span className="font-semibold text-[var(--dd-text)] @4xl:text-right">
+                      {fmtSum(d.amount)}
+                    </span>
 
-          {/* Footer / pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] px-4 py-3 text-[11px] text-[var(--dd-muted)]">
-            <span>1–6 / 42</span>
-            <div className="flex items-center gap-1">
-              <button
-                className="flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 disabled:opacity-40"
-                disabled
-              >
-                <ChevronLeft className="size-3.5" />
-                Oldingi
-              </button>
-              {[1, 2, 3].map((p) => (
+                    <span className="@4xl:justify-self-start">
+                      <span
+                        className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                        style={
+                          isHigh
+                            ? {
+                                background: "var(--dd-red-soft)",
+                                color: "var(--dd-red)",
+                              }
+                            : {
+                                background: "var(--dd-amber-soft)",
+                                color: "var(--dd-amber)",
+                              }
+                        }
+                      >
+                        {d.overdueDays} kun
+                      </span>
+                    </span>
+
+                    <motion.button
+                      type="button"
+                      whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+                      whileTap={reduce ? undefined : { scale: 0.97 }}
+                      transition={spring}
+                      className={`${FOCUS} flex h-8 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[11px] font-medium @4xl:justify-self-end`}
+                      style={{
+                        background: "var(--dd-green)",
+                        color: "#04140c",
+                      }}
+                    >
+                      <Send className="size-3.5" aria-hidden="true" />
+                      Eslatma yuborish
+                    </motion.button>
+                  </motion.li>
+                );
+              })}
+              {visible.length === 0 && (
+                <li className="px-4 py-10 text-center text-xs text-[var(--dd-muted)]">
+                  Hech narsa topilmadi
+                </li>
+              )}
+            </ul>
+
+            {/* Footer / pagination */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] px-4 py-3 text-[11px] text-[var(--dd-muted)]">
+              <span>
+                {total === 0
+                  ? "0"
+                  : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
+                / {total}
+              </span>
+              <div className="flex items-center gap-1">
                 <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`size-7 rounded-md text-[11px] ${
-                    page === p
-                      ? "bg-[var(--dd-green)] text-[#04140c]"
-                      : "border border-[var(--dd-border)] hover:bg-[var(--dd-track)]"
-                  }`}
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)] disabled:cursor-not-allowed disabled:opacity-40`}
                 >
-                  {p}
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  Oldingi
                 </button>
-              ))}
-              <span className="px-1">...</span>
-              <button className="size-7 rounded-md border border-[var(--dd-border)] hover:bg-[var(--dd-track)]">
-                7
-              </button>
-              <button className="flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 hover:bg-[var(--dd-track)]">
-                Keyingi
-                <ChevronRight className="size-3.5" />
-              </button>
+
+                {Array.from(
+                  { length: Math.min(totalPages, 3) },
+                  (_, i) => i + 1,
+                ).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPage(p)}
+                    aria-current={currentPage === p ? "page" : undefined}
+                    className={`${FOCUS} size-7 rounded-md text-[11px] transition-colors ${
+                      currentPage === p
+                        ? "bg-[var(--dd-green)] font-medium text-[#04140c]"
+                        : "border border-[var(--dd-border)] hover:bg-[var(--dd-track)]"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+
+                {totalPages > 3 && (
+                  <>
+                    <span className="px-1">...</span>
+                    <button
+                      type="button"
+                      onClick={() => setPage(totalPages)}
+                      className={`${FOCUS} h-7 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)]`}
+                    >
+                      {totalPages}
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)] disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  Keyingi
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          </motion.section>
+        </motion.div>
+      </main>
+    </MotionConfig>
   );
 }

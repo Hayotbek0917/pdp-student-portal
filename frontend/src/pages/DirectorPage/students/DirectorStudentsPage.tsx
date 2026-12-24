@@ -1,12 +1,30 @@
-import { useMemo, useState } from "react";
+// src/pages/director/DirectorStudentsPage.tsx
 import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  type Variants,
+} from "motion/react";
+import NumberFlow from "@number-flow/react";
+import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Search,
   Users,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 
 /* ---------------- Types & mock data ---------------- */
 type Student = {
@@ -15,7 +33,7 @@ type Student = {
   phone: string;
   branch: string;
   group: string;
-  attendance: number; // %
+  attendance: number;
   payment: { status: "debtor" | "paid"; days?: number };
 };
 
@@ -105,50 +123,196 @@ const STUDENTS: Student[] = [
   },
 ];
 
-/* ---------------- UI bits ---------------- */
-function SelectPill({
-  value,
-  options,
-  onChange,
+/* ---------------- константы (цвета не трогаю) ---------------- */
+const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+const FOCUS =
+  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dd-green)]/50";
+
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+};
+const rise: Variants = {
+  hidden: { opacity: 0, y: 18, scale: 0.98 },
+  show: { opacity: 1, y: 0, scale: 1, transition: spring },
+};
+
+/* ---------------- NumberFlow ---------------- */
+function Num({ value, suffix }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return <NumberFlow value={shown} suffix={suffix} />;
+}
+
+/* ---------------- Popover + Option (единый паттерн) ---------------- */
+function Popover({
+  text,
+  label,
+  className,
+  panelClass,
+  children,
 }: {
-  value: string;
-  options: string[];
-  onChange: (v: string) => void;
+  text: string;
+  label: string;
+  className: string;
+  panelClass: string;
+  children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <div className="relative">
-      <button
+    <div ref={ref} className={`relative ${className}`}>
+      <motion.button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-xs transition-colors hover:border-[var(--dd-green)]/50"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${text}`}
+        onClick={() => setOpen((v) => !v)}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.96 }}
+        className={`${FOCUS} inline-flex h-9 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] px-3 text-[12px] font-semibold text-[var(--dd-text)] ring-1 ring-inset ring-white/10 hover:border-[var(--dd-green)]/50 dark:ring-white/[0.06]`}
       >
-        <span className="whitespace-nowrap">{value}</span>
-        <ChevronDown className="size-3.5 text-[var(--dd-muted)]" />
-      </button>
-      {open && (
-        <ul className="absolute z-30 mt-1 w-56 overflow-hidden rounded-lg border border-[var(--dd-border)] bg-[var(--dd-card)] py-1 shadow-xl">
-          {options.map((opt) => (
-            <li key={opt}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(opt);
-                  setOpen(false);
-                }}
-                className={`block w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-[var(--dd-track)] ${
-                  opt === value
-                    ? "text-[var(--dd-green)]"
-                    : "text-[var(--dd-text)]"
-                }`}
-              >
-                {opt}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+        <motion.span
+          key={text}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="truncate"
+        >
+          {text}
+        </motion.span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
+          <ChevronDown className="size-3.5" aria-hidden="true" />
+        </motion.span>
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="listbox"
+            aria-label={label}
+            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{
+              opacity: 0,
+              y: -8,
+              scale: 0.96,
+              transition: { duration: 0.14 },
+            }}
+            transition={spring}
+            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--dd-border)] bg-[var(--dd-card)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+          >
+            {children(() => setOpen(false))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function Option({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <motion.button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      onClick={onClick}
+      whileHover={{ x: 3 }}
+      whileTap={{ scale: 0.95 }}
+      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+        selected
+          ? "bg-[var(--dd-green-soft)] text-[var(--dd-green)]"
+          : "text-[var(--dd-text)] hover:bg-[var(--dd-track)]"
+      }`}
+    >
+      <span className="truncate">{label}</span>
+      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+    </motion.button>
+  );
+}
+
+/* ---------------- StatBox с glow-за-курсором ---------------- */
+function StatBox({
+  label,
+  value,
+  color,
+  Icon,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  Icon: typeof Users;
+}) {
+  const x = useMotionValue(-200);
+  const y = useMotionValue(-200);
+  const glow = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
+  const move = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set(e.clientX - r.left);
+    y.set(e.clientY - r.top);
+  };
+
+  return (
+    <motion.div
+      variants={rise}
+      whileHover={{ y: -4 }}
+      onMouseMove={move}
+      className="group relative overflow-hidden rounded-[18px] border border-[var(--dd-border)] bg-[var(--dd-card)] p-4 shadow-[var(--dd-shadow)]"
+    >
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: glow }}
+      />
+      <div className="relative flex items-center gap-3.5">
+        <motion.span
+          className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-[var(--dd-border)]"
+          style={{ color }}
+          initial={{ rotate: -90, scale: 0 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ ...spring, delay: 0.25 }}
+          aria-hidden="true"
+        >
+          <Icon className="size-5" />
+        </motion.span>
+        <div>
+          <p className="text-[11px] font-medium text-[var(--dd-muted)]">
+            {label}
+          </p>
+          <p
+            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums"
+            style={{ color }}
+          >
+            <Num value={value} />
+          </p>
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
@@ -160,11 +324,13 @@ function attendanceColor(v: number) {
 
 /* ---------------- Page ---------------- */
 export default function DirectorStudentsPage() {
-  const reduced = useReducedMotion();
+  const reduce = useReducedMotion() ?? false;
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState(BRANCHES[0]);
   const [payment, setPayment] = useState(PAYMENTS[0]);
   const [page, setPage] = useState(1);
+
+  const PAGE_SIZE = 8;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -183,174 +349,328 @@ export default function DirectorStudentsPage() {
     });
   }, [query, branch, payment]);
 
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, branch, payment]);
+
+  const stats = [
+    {
+      label: "Jami talabalar",
+      value: STUDENTS.length,
+      color: "var(--dd-green)",
+      Icon: Users,
+    },
+    {
+      label: "O‘rtacha davomat",
+      value: Math.round(
+        STUDENTS.reduce((s, x) => s + x.attendance, 0) / STUDENTS.length,
+      ),
+      color: "var(--dd-text)",
+      Icon: Users,
+    },
+    {
+      label: "Qarzdorlar",
+      value: STUDENTS.filter((s) => s.payment.status === "debtor").length,
+      color: "var(--dd-red)",
+      Icon: Users,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[var(--dd-bg)] px-4 py-5 text-[var(--dd-text)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px]">
-        {/* Header */}
+    <MotionConfig reducedMotion="user">
+      <main className="dd-page relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: "spring", stiffness: 240, damping: 24 }}
-          className="flex flex-wrap items-start justify-between gap-3"
+          variants={stagger}
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          className="@container mx-auto flex w-full max-w-[1400px] flex-col gap-4 sm:gap-5"
         >
-          <div>
-            <h1 className="text-2xl font-bold sm:text-3xl">Talabalar</h1>
-            <p className="mt-1 text-xs text-[var(--dd-muted)] sm:text-sm">
-              Barcha filiallar bo‘yicha faol talabalar ro‘yxati, davomati va
-              to‘lov holati
-            </p>
-          </div>
-          <span className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--dd-green-soft)] px-3 text-xs font-medium text-[var(--dd-green)]">
-            <Users className="size-4" />
-            Jami: 12,840 nafar talaba
-          </span>
-        </motion.div>
-
-        {/* Filters */}
-        <motion.div
-          initial={reduced ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 240,
-            damping: 24,
-            delay: 0.05,
-          }}
-          className="mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-card)] p-3 lg:flex-row lg:items-center lg:justify-between"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dd-muted)]" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Ism, telefon yoki guruh qidirish..."
-                className="h-9 w-full rounded-lg border border-[var(--dd-border)] bg-transparent pl-8 pr-3 text-xs placeholder:text-[var(--dd-muted)] focus:border-[var(--dd-green)]/60 focus:outline-none sm:w-64"
-              />
-            </div>
-            <SelectPill
-              value={branch}
-              options={BRANCHES}
-              onChange={setBranch}
-            />
-            <SelectPill
-              value={payment}
-              options={PAYMENTS}
-              onChange={setPayment}
-            />
-          </div>
-          <p className="text-[11px] text-[var(--dd-muted)] lg:text-xs">
-            1–8 / 12,840
-          </p>
-        </motion.div>
-
-        {/* Table */}
-        <motion.section
-          initial={reduced ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 220,
-            damping: 24,
-            delay: 0.1,
-          }}
-          className="mt-4 overflow-hidden rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-card)]"
-        >
-          {/* Desktop header */}
-          <div className="hidden grid-cols-[1.4fr_1.2fr_1.2fr_1.2fr_0.8fr_1fr] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] lg:grid">
-            <span>Talaba</span>
-            <span>Telefon</span>
-            <span>Filial</span>
-            <span>Guruh</span>
-            <span>Davomat</span>
-            <span>To‘lov holati</span>
-          </div>
-
-          {/* Rows */}
-          <ul>
-            {filtered.map((s, i) => (
-              <motion.li
-                key={s.id}
-                initial={reduced ? false : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, delay: i * 0.035 }}
-                className="grid grid-cols-1 gap-2 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 lg:grid-cols-[1.4fr_1.2fr_1.2fr_1.2fr_0.8fr_1fr] lg:items-center lg:gap-3"
+          {/* ── header ── */}
+          <motion.header
+            variants={rise}
+            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <motion.span
+                initial={reduce ? false : { rotate: -180, scale: 0 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={spring}
+                className="dd-icon shrink-0"
+                aria-hidden="true"
               >
-                <span className="font-semibold">{s.name}</span>
-                <span className="text-[var(--dd-muted)]">{s.phone}</span>
-                <span className="text-[var(--dd-muted)]">{s.branch}</span>
-                <span>
-                  <span className="underline decoration-[var(--dd-border)] underline-offset-4">
-                    {s.group}
-                  </span>
-                </span>
-                <span
-                  className={`font-semibold tabular-nums ${attendanceColor(s.attendance)}`}
+                <Users className="size-5" />
+              </motion.span>
+              <div>
+                <p
+                  className="text-[11px] font-semibold uppercase tracking-[0.1em]"
+                  style={{ color: "var(--dd-green)" }}
                 >
-                  {s.attendance.toFixed(1)}%
-                </span>
-                <div>
-                  {s.payment.status === "paid" ? (
-                    <span className="inline-flex items-center rounded-full bg-[var(--dd-green-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--dd-green)]">
-                      To‘langan
-                    </span>
-                  ) : (
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                        (s.payment.days ?? 0) >= 15
-                          ? "bg-[var(--dd-red-soft)] text-[var(--dd-red)]"
-                          : "bg-[var(--dd-amber-soft)] text-[var(--dd-amber)]"
-                      }`}
-                    >
-                      Qarzdor ({s.payment.days} kun)
-                    </span>
-                  )}
-                </div>
-              </motion.li>
+                  Talabalar bazasi
+                </p>
+                <h1
+                  className="font-heading text-[24px] font-bold tracking-[-0.02em] sm:text-[30px]"
+                  style={{ color: "var(--dd-fg)" }}
+                >
+                  Talabalar
+                </h1>
+                <p className="dd-muted mt-1 text-[13px]">
+                  Barcha filiallar bo‘yicha faol talabalar ro‘yxati, davomati va
+                  to‘lov holati
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span
+                className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] font-medium"
+                style={{
+                  background: "var(--dd-green-soft)",
+                  color: "var(--dd-green)",
+                }}
+              >
+                <Users className="size-4" aria-hidden="true" />
+                Jami: <Num value={12_840} /> nafar
+              </span>
+            </div>
+          </motion.header>
+
+          {/* ── Stats ── */}
+          <motion.section
+            variants={stagger}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          >
+            {stats.map((s) => (
+              <StatBox key={s.label} {...s} />
             ))}
-            {filtered.length === 0 && (
-              <li className="px-4 py-10 text-center text-xs text-[var(--dd-muted)]">
-                Hech narsa topilmadi
-              </li>
-            )}
-          </ul>
+          </motion.section>
 
-          {/* Footer / pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] px-4 py-3 text-[11px] text-[var(--dd-muted)]">
-            <span>1–8 / 12,840</span>
-            <div className="flex items-center gap-1">
-              <button
-                disabled
-                className="flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 opacity-40"
+          {/* ── Filters ── */}
+          <motion.section
+            variants={rise}
+            className="dd-card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dd-muted)]"
+                  aria-hidden="true"
+                />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Ism, telefon yoki guruh qidirish..."
+                  className={`${FOCUS} h-9 w-full rounded-[12px] border border-[var(--dd-border)] bg-transparent pl-8 pr-3 text-[12px] text-[var(--dd-text)] placeholder:text-[var(--dd-muted)] focus:border-[var(--dd-green)]/60 focus:outline-none sm:w-64`}
+                />
+              </div>
+
+              <Popover
+                text={branch}
+                label="Filialni tanlash"
+                className="w-[190px]"
+                panelClass="left-0 w-full min-w-[220px]"
               >
-                <ChevronLeft className="size-3.5" />
-                Oldingi
-              </button>
-              {[1, 2, 3].map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`size-7 rounded-md text-[11px] ${
-                    page === p
-                      ? "bg-[var(--dd-green)] font-medium text-[#04140c]"
-                      : "border border-[var(--dd-border)] hover:bg-[var(--dd-track)]"
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-              <span className="px-1">...</span>
-              <button className="h-7 rounded-md border border-[var(--dd-border)] px-2 hover:bg-[var(--dd-track)]">
-                1,605
-              </button>
-              <button className="flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 hover:bg-[var(--dd-track)]">
-                Keyingi
-                <ChevronRight className="size-3.5" />
-              </button>
+                {(close) => (
+                  <ul role="listbox" aria-label="Filialni tanlash">
+                    {BRANCHES.map((b) => (
+                      <li key={b} role="option" aria-selected={b === branch}>
+                        <Option
+                          label={b}
+                          selected={b === branch}
+                          onClick={() => {
+                            setBranch(b);
+                            close();
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Popover>
+
+              <Popover
+                text={payment}
+                label="To‘lov holatini tanlash"
+                className="w-[210px]"
+                panelClass="left-0 w-full min-w-[220px]"
+              >
+                {(close) => (
+                  <ul role="listbox" aria-label="To‘lov holatini tanlash">
+                    {PAYMENTS.map((p) => (
+                      <li key={p} role="option" aria-selected={p === payment}>
+                        <Option
+                          label={p}
+                          selected={p === payment}
+                          onClick={() => {
+                            setPayment(p);
+                            close();
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Popover>
             </div>
-          </div>
-        </motion.section>
-      </div>
-    </div>
+
+            <p className="text-[11px] text-[var(--dd-muted)] lg:text-xs">
+              {total === 0
+                ? "0"
+                : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
+              / {total}
+            </p>
+          </motion.section>
+
+          {/* ── Table ── */}
+          <motion.section
+            variants={rise}
+            className="dd-card overflow-hidden p-0"
+          >
+            {/* Desktop header */}
+            <div className="hidden grid-cols-[1.4fr_1.2fr_1.2fr_1.2fr_0.8fr_1fr] items-center gap-3 border-b border-[var(--dd-border)] px-4 py-2.5 text-[11px] text-[var(--dd-muted)] @4xl:grid">
+              <span>Talaba</span>
+              <span>Telefon</span>
+              <span>Filial</span>
+              <span>Guruh</span>
+              <span>Davomat</span>
+              <span>To‘lov holati</span>
+            </div>
+
+            {/* Rows */}
+            <ul>
+              {visible.map((s, i) => (
+                <motion.li
+                  key={s.id}
+                  initial={reduce ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.22, delay: i * 0.035 }}
+                  className="grid grid-cols-1 gap-2 border-b border-[var(--dd-border)] px-4 py-3 text-xs last:border-b-0 @4xl:grid-cols-[1.4fr_1.2fr_1.2fr_1.2fr_0.8fr_1fr] @4xl:items-center @4xl:gap-3"
+                >
+                  <span className="font-semibold text-[var(--dd-text)]">
+                    {s.name}
+                  </span>
+                  <span className="text-[var(--dd-muted)]">{s.phone}</span>
+                  <span className="text-[var(--dd-muted)]">{s.branch}</span>
+                  <span className="text-[var(--dd-text)]">
+                    <span className="underline decoration-[var(--dd-border)] underline-offset-4">
+                      {s.group}
+                    </span>
+                  </span>
+                  <span
+                    className={`font-semibold tabular-nums ${attendanceColor(s.attendance)}`}
+                  >
+                    {s.attendance.toFixed(1)}%
+                  </span>
+                  <div>
+                    {s.payment.status === "paid" ? (
+                      <span
+                        className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                        style={{
+                          background: "var(--dd-green-soft)",
+                          color: "var(--dd-green)",
+                        }}
+                      >
+                        To‘langan
+                      </span>
+                    ) : (
+                      <span
+                        className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                        style={
+                          (s.payment.days ?? 0) >= 15
+                            ? {
+                                background: "var(--dd-red-soft)",
+                                color: "var(--dd-red)",
+                              }
+                            : {
+                                background: "var(--dd-amber-soft)",
+                                color: "var(--dd-amber)",
+                              }
+                        }
+                      >
+                        Qarzdor ({s.payment.days} kun)
+                      </span>
+                    )}
+                  </div>
+                </motion.li>
+              ))}
+
+              {visible.length === 0 && (
+                <li className="px-4 py-10 text-center text-xs text-[var(--dd-muted)]">
+                  Hech narsa topilmadi
+                </li>
+              )}
+            </ul>
+
+            {/* Footer / pagination */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] px-4 py-3 text-[11px] text-[var(--dd-muted)]">
+              <span>
+                {total === 0
+                  ? "0"
+                  : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
+                / {total}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)] disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  Oldingi
+                </button>
+
+                {Array.from(
+                  { length: Math.min(totalPages, 3) },
+                  (_, i) => i + 1,
+                ).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPage(p)}
+                    aria-current={currentPage === p ? "page" : undefined}
+                    className={`${FOCUS} size-7 rounded-md text-[11px] transition-colors ${
+                      currentPage === p
+                        ? "bg-[var(--dd-green)] font-medium text-[#04140c]"
+                        : "border border-[var(--dd-border)] hover:bg-[var(--dd-track)]"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+
+                {totalPages > 3 && (
+                  <>
+                    <span className="px-1">...</span>
+                    <button
+                      type="button"
+                      onClick={() => setPage(totalPages)}
+                      className={`${FOCUS} h-7 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)]`}
+                    >
+                      {totalPages}
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-md border border-[var(--dd-border)] px-2 transition-colors hover:bg-[var(--dd-track)] disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  Keyingi
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </motion.section>
+        </motion.div>
+      </main>
+    </MotionConfig>
   );
 }

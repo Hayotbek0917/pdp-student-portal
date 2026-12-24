@@ -20,7 +20,6 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
   const progress = Math.min(Math.max(homework.progress, 0), 100);
   const percentRef = useRef<HTMLSpanElement>(null);
 
-  // счётчик процентов идёт синхронно с полосой
   useEffect(() => {
     const controls = animate(0, progress, {
       duration: reduce ? 0 : 1.1,

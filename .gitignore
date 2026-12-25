@@ -24,6 +24,14 @@ dist-ssr
 *.sln
 *.sw?
 
+# Environment variables
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
 # Backend (Python / Django / Env)
 backend/.venv/
 backend/venv/

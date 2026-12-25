@@ -1,9 +1,15 @@
 """Serializers for Chat, Notifications, Support Tickets, and Global Search."""
 
+from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 from rest_framework import serializers
 
 from apps.communication.models import Notification, SupportTicket
+from apps.core.validators import (
+    ALLOWED_CHAT_EXTENSIONS,
+    MAX_CHAT_ATTACHMENT_BYTES,
+    validate_file_size,
+)
 
 
 class ChatRoomListSerializer(serializers.Serializer):
@@ -19,18 +25,47 @@ class ChatRoomListSerializer(serializers.Serializer):
     is_online = serializers.BooleanField()
 
 
+class ChatAttachmentSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    size = serializers.IntegerField()
+    type = serializers.CharField(allow_blank=True)
+    url = serializers.CharField()
+    is_image = serializers.BooleanField()
+
+
 class ChatMessageSerializer(serializers.Serializer):
     id = serializers.UUIDField()
+    room_id = serializers.UUIDField(required=False)
     sender = serializers.ChoiceField(choices=["me", "them"])
     sender_id = serializers.UUIDField()
     sender_name = serializers.CharField()
-    text = serializers.CharField()
+    text = serializers.CharField(allow_blank=True)
+    attachment = ChatAttachmentSerializer(allow_null=True, required=False)
+    is_pinned = serializers.BooleanField(default=False)
+    edited_at = serializers.DateTimeField(allow_null=True, required=False)
     time = serializers.CharField()
     created_at = serializers.DateTimeField()
 
 
 class SendMessageSerializer(serializers.Serializer):
-    text = serializers.CharField(max_length=4000)
+    text = serializers.CharField(max_length=4000, required=False, allow_blank=True, default="")
+    attachment = serializers.FileField(
+        required=False,
+        allow_null=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=ALLOWED_CHAT_EXTENSIONS),
+            validate_file_size(MAX_CHAT_ATTACHMENT_BYTES),
+        ],
+    )
+
+    def validate(self, attrs):
+        if not (attrs.get("text") or "").strip() and attrs.get("attachment") is None:
+            raise serializers.ValidationError("Xabar matni yoki fayl kiritilishi shart.")
+        return attrs
+
+
+class DirectRoomCreateSerializer(serializers.Serializer):
+    user_id = serializers.UUIDField()
 
 
 class NotificationSerializer(serializers.ModelSerializer):

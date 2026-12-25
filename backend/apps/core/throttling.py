@@ -19,3 +19,11 @@ class OTPRequestRateThrottle(IPScopedThrottle):
 
 class OTPVerifyRateThrottle(IPScopedThrottle):
     scope = "otp_verify"
+
+
+class PasswordResetRateThrottle(IPScopedThrottle):
+    scope = "password_reset"
+
+
+class TokenRefreshRateThrottle(IPScopedThrottle):
+    scope = "token_refresh"

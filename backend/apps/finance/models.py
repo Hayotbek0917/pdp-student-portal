@@ -40,6 +40,8 @@ class PaymentTransaction(UUIDTimeStampedModel):
     method = models.CharField(max_length=24, choices=Method.choices, default=Method.CLICK)
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.SUCCESS)
     description = models.CharField(max_length=200, blank=True, default="")
+    idempotency_key = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    external_tx_id = models.CharField(max_length=128, blank=True, default="", db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -58,7 +60,13 @@ class PaymentTransaction(UUIDTimeStampedModel):
     def save(self, *args, **kwargs):
         if not self.reference_code:
             prefix = "TRX" if self.direction == self.Direction.IN else "INV"
-            self.reference_code = f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
+            for _ in range(10):
+                candidate = f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
+                if not PaymentTransaction.objects.filter(reference_code=candidate).exists():
+                    self.reference_code = candidate
+                    break
+            else:
+                self.reference_code = f"{prefix}-{uuid.uuid4().hex[:10].upper()}"
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:

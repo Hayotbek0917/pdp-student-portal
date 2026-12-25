@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
@@ -18,10 +19,44 @@ from apps.communication.models import (
 )
 from apps.content.models import Event, LibraryResource, Vacancy
 from apps.core.exceptions import DomainError
+from apps.users.constants import UserRole
 from apps.users.models import User
 from apps.users.selectors import get_student_profile
 
 logger = logging.getLogger(__name__)
+
+
+def _is_online(user_id) -> bool:
+    try:
+        return bool(cache.get(f"ws_online:{user_id}"))
+    except Exception:
+        return False
+
+
+def _serialize_message(msg: ChatMessage, *, viewer_id, request=None) -> dict:
+    attachment = None
+    if msg.attachment:
+        url = request.build_absolute_uri(msg.attachment.url) if request else msg.attachment.url
+        attachment = {
+            "name": msg.attachment_name or msg.attachment.name.split("/")[-1],
+            "size": msg.attachment_size,
+            "type": msg.attachment_type,
+            "url": url,
+            "is_image": (msg.attachment_type or "").startswith("image/"),
+        }
+    return {
+        "id": str(msg.id),
+        "room_id": str(msg.room_id),
+        "sender": "me" if msg.sender_id == viewer_id else "them",
+        "sender_id": str(msg.sender_id),
+        "sender_name": msg.sender.full_name,
+        "text": msg.text,
+        "attachment": attachment,
+        "is_pinned": msg.is_pinned,
+        "edited_at": msg.edited_at.isoformat() if msg.edited_at else None,
+        "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
+        "created_at": msg.created_at.isoformat(),
+    }
 
 
 def _broadcast_to_group(group_name: str, event: dict) -> None:
@@ -110,10 +145,14 @@ def get_chat_rooms_for_user(user: User, *, search: str | None = None) -> list[di
 
         display_name = room.title
         avatar = room.avatar_url
+        is_online = False
         if room.room_type == ChatRoom.RoomType.DIRECT:
             other = next((p for p in room.participants.all() if p.id != user.id), None)
             if other:
                 display_name = other.full_name
+                is_online = _is_online(other.id)
+        else:
+            is_online = any(_is_online(p.id) for p in room.participants.all() if p.id != user.id)
 
         last_dt = timezone.localtime(room.last_time) if room.last_time else None
         results.append(
@@ -127,47 +166,78 @@ def get_chat_rooms_for_user(user: User, *, search: str | None = None) -> list[di
                 "avatar": avatar,
                 "unread": unread_count,
                 "isRead": unread_count == 0,
-                "is_online": True,
+                "is_online": is_online,
             }
         )
     return results
 
 
 @transaction.atomic
-def get_room_messages_and_mark_read(*, user: User, room_id: str) -> list[dict]:
+def get_or_create_direct_room(*, user: User, target_user_id: str) -> ChatRoom:
+    """Create or return an existing direct chat room between two valid portal users."""
+    if str(user.id) == str(target_user_id):
+        raise DomainError("O'zingiz bilan shaxsiy chat ochib bo'lmaydi.", code="self_chat")
+    target = User.objects.filter(id=target_user_id, is_active=True).first()
+    if not target:
+        raise DomainError("Foydalanuvchi topilmadi.", code="user_not_found", status_code=404)
+
+    existing = (
+        ChatRoom.objects.filter(room_type=ChatRoom.RoomType.DIRECT, participants=user)
+        .filter(participants=target)
+        .first()
+    )
+    if existing:
+        return existing
+
+    room = ChatRoom.objects.create(
+        title=f"{user.full_name} & {target.full_name}",
+        room_type=ChatRoom.RoomType.DIRECT,
+    )
+    ChatParticipant.objects.create(room=room, user=user)
+    ChatParticipant.objects.create(room=room, user=target)
+    return room
+
+
+@transaction.atomic
+def get_room_messages_and_mark_read(
+    *,
+    user: User,
+    room_id: str,
+    limit: int = 200,
+    request=None,
+) -> list[dict]:
+    if not ChatRoom.objects.filter(id=room_id).exists():
+        raise DomainError("Suhbat topilmadi.", code="chat_not_found", status_code=404)
     participant = ChatParticipant.objects.filter(room_id=room_id, user=user).first()
     if not participant:
-        raise DomainError("Suhbat topilmadi yoki ruxsat yo'q.", code="chat_not_found", status_code=404)
+        raise DomainError("Bu suhbatga kirish huquqingiz yo'q.", code="chat_forbidden", status_code=403)
 
     mark_room_read(user=user, room_id=room_id)
-    messages = (
+    safe_limit = max(1, min(500, limit))
+    messages = list(
         ChatMessage.objects.select_related("sender")
         .filter(room_id=room_id)
-        .order_by("created_at")
+        .order_by("-created_at")[:safe_limit]
     )
-    return [
-        {
-            "id": str(msg.id),
-            "sender": "me" if msg.sender_id == user.id else "them",
-            "sender_id": str(msg.sender_id),
-            "sender_name": msg.sender.full_name,
-            "text": msg.text,
-            "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
-            "created_at": msg.created_at.isoformat(),
-        }
-        for msg in messages
-    ]
+    messages.reverse()
+    return [_serialize_message(msg, viewer_id=user.id, request=request) for msg in messages]
 
 
 @transaction.atomic
 def mark_room_read(*, user: User, room_id: str) -> None:
+    if not ChatRoom.objects.filter(id=room_id).exists():
+        raise DomainError("Suhbat topilmadi.", code="chat_not_found", status_code=404)
     participant = ChatParticipant.objects.filter(room_id=room_id, user=user).first()
     if not participant:
-        raise DomainError("Suhbat topilmadi.", code="chat_not_found", status_code=404)
+        raise DomainError("Bu suhbatga kirish huquqingiz yo'q.", code="chat_forbidden", status_code=403)
     now = timezone.now()
     participant.last_read_at = now
     participant.save(update_fields=["last_read_at", "updated_at"])
-    ChatMessage.objects.filter(room_id=room_id, is_read=False).exclude(sender=user).update(is_read=True)
+
+    # Only flip global `is_read` on 1:1 direct rooms; group rooms rely on per-user `last_read_at`.
+    room_type = ChatRoom.objects.filter(id=room_id).values_list("room_type", flat=True).first()
+    if room_type == ChatRoom.RoomType.DIRECT:
+        ChatMessage.objects.filter(room_id=room_id, is_read=False).exclude(sender=user).update(is_read=True)
 
     transaction.on_commit(
         lambda: _broadcast_to_group(
@@ -182,51 +252,109 @@ def mark_room_read(*, user: User, room_id: str) -> None:
 
 
 @transaction.atomic
-def send_chat_message(*, user: User, room_id: str, text: str) -> ChatMessage:
+def send_chat_message(
+    *,
+    user: User,
+    room_id: str,
+    text: str = "",
+    attachment=None,
+    request=None,
+) -> ChatMessage:
+    clean_text = (text or "").strip()
+    if not clean_text and attachment is None:
+        raise DomainError("Xabar matni yoki fayl kiritilishi shart.", code="empty_message")
+    if len(clean_text) > 4000:
+        raise DomainError("Xabar matni 4000 belgidan oshmasligi kerak.", code="message_too_long")
+
+    if not ChatRoom.objects.filter(id=room_id).exists():
+        raise DomainError("Suhbat topilmadi.", code="chat_not_found", status_code=404)
+    participant = ChatParticipant.objects.select_related("room").filter(room_id=room_id, user=user).first()
+    if not participant:
+        raise DomainError("Suhbatga xabar yuborish huquqingiz yo'q.", code="chat_forbidden", status_code=403)
+
+    msg = ChatMessage.objects.create(
+        room=participant.room,
+        sender=user,
+        text=clean_text,
+        attachment=attachment,
+        attachment_name=getattr(attachment, "name", "") if attachment else "",
+        attachment_size=getattr(attachment, "size", 0) if attachment else 0,
+        attachment_type=getattr(attachment, "content_type", "") or "" if attachment else "",
+    )
+    ChatRoom.objects.filter(pk=participant.room_id).update(updated_at=timezone.now())
+    participant.last_read_at = timezone.now()
+    participant.save(update_fields=["last_read_at", "updated_at"])
+
+    payload = _serialize_message(msg, viewer_id=user.id, request=request)
+    other_users = list(
+        User.objects.filter(chat_memberships__room_id=room_id)
+        .exclude(id=user.id)
+        .values_list("id", "role")
+    )
+
+    def _after_commit():
+        _broadcast_to_group(f"chat_{room_id}", {"type": "chat.message", "message": payload})
+        for uid, role in other_users:
+            url = "/teacher/notifications" if role in {UserRole.MAIN_TEACHER, UserRole.SUPPORT_TEACHER} else "/chat"
+            push_user_notification(
+                user_id=str(uid),
+                title=f"Yangi xabar: {user.full_name}",
+                description=(clean_text or "Fayl yuborildi")[:120],
+                notif_type=Notification.NotificationType.INFO,
+                action_url=url,
+            )
+
+    transaction.on_commit(_after_commit)
+    return msg
+
+
+@transaction.atomic
+def edit_chat_message(*, user: User, message_id: str, text: str, request=None) -> ChatMessage:
     clean_text = (text or "").strip()
     if not clean_text:
         raise DomainError("Xabar matni bo'sh bo'lishi mumkin emas.", code="empty_message")
     if len(clean_text) > 4000:
         raise DomainError("Xabar matni 4000 belgidan oshmasligi kerak.", code="message_too_long")
 
-    participant = ChatParticipant.objects.select_related("room").filter(room_id=room_id, user=user).first()
-    if not participant:
-        raise DomainError("Suhbatga xabar yuborish huquqingiz yo'q.", code="chat_forbidden", status_code=403)
+    msg = ChatMessage.objects.select_for_update().select_related("sender").filter(id=message_id).first()
+    if not msg:
+        raise DomainError("Xabar topilmadi.", code="message_not_found", status_code=404)
+    if msg.sender_id != user.id:
+        raise DomainError("Faqat o'z xabaringizni tahrirlashingiz mumkin.", code="message_forbidden", status_code=403)
 
-    msg = ChatMessage.objects.create(room=participant.room, sender=user, text=clean_text)
-    ChatRoom.objects.filter(pk=participant.room_id).update(updated_at=timezone.now())
-    participant.last_read_at = timezone.now()
-    participant.save(update_fields=["last_read_at", "updated_at"])
+    msg.text = clean_text
+    msg.edited_at = timezone.now()
+    msg.save(update_fields=["text", "edited_at", "updated_at"])
+
+    payload = _serialize_message(msg, viewer_id=user.id, request=request)
+    transaction.on_commit(
+        lambda: _broadcast_to_group(f"chat_{msg.room_id}", {"type": "chat.edit", "message": payload})
+    )
+    return msg
+
+
+@transaction.atomic
+def toggle_pin_message(*, user: User, message_id: str) -> dict:
+    msg = ChatMessage.objects.select_for_update().filter(id=message_id).first()
+    if not msg:
+        raise DomainError("Xabar topilmadi.", code="message_not_found", status_code=404)
+    if not ChatParticipant.objects.filter(room_id=msg.room_id, user=user).exists():
+        raise DomainError("Suhbatga a'zo emassiz.", code="chat_forbidden", status_code=403)
+
+    msg.is_pinned = not msg.is_pinned
+    msg.pinned_by = user if msg.is_pinned else None
+    msg.save(update_fields=["is_pinned", "pinned_by", "updated_at"])
 
     payload = {
-        "id": str(msg.id),
-        "room_id": str(room_id),
-        "sender_id": str(user.id),
-        "sender_name": user.full_name,
-        "text": msg.text,
-        "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
-        "created_at": msg.created_at.isoformat(),
+        "room_id": str(msg.room_id),
+        "message_id": str(msg.id),
+        "is_pinned": msg.is_pinned,
+        "pinned_by": str(user.id) if msg.is_pinned else None,
     }
-
-    other_ids = list(
-        ChatParticipant.objects.filter(room_id=room_id)
-        .exclude(user=user)
-        .values_list("user_id", flat=True)
+    transaction.on_commit(
+        lambda: _broadcast_to_group(f"chat_{msg.room_id}", {"type": "chat.pin", "payload": payload})
     )
-
-    def _after_commit():
-        _broadcast_to_group(f"chat_{room_id}", {"type": "chat.message", "message": payload})
-        for uid in other_ids:
-            push_user_notification(
-                user_id=str(uid),
-                title=f"Yangi xabar: {user.full_name}",
-                description=clean_text[:120],
-                notif_type=Notification.NotificationType.INFO,
-                action_url="/chat",
-            )
-
-    transaction.on_commit(_after_commit)
-    return msg
+    return payload
 
 
 def create_support_ticket(*, user: User, topic: str, message: str) -> SupportTicket:

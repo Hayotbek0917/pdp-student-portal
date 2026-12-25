@@ -7,15 +7,20 @@ import lightShapka from "../../../shared/assets/images/shapka-sayta-light-v.jpeg
 import { TeacherWelcomeHeader } from "../../../features/teacher-dashboard/components/TeacherWelcomeHeader";
 import { TeacherStatsGrid } from "../../../features/teacher-dashboard/components/TeacherStatsGrid";
 import { TodayLessonsSchedule } from "../../../features/teacher-dashboard/components/TodayLessonsSchedule";
+import { useTeacherDashboard } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-const teacher = { name: "Sardorbek Alimov", role: "Ustoz" };
 
 const TeacherDashboardPage = () => {
   const { theme, toggleTheme } = useThemeStore();
   const reduce = useReducedMotion() ?? false;
   const isDark = theme === "dark";
+  const authUser = useAuthStore((s) => s.user);
+  const { data: dashboard } = useTeacherDashboard();
+  const teacher = dashboard?.teacher
+    ? { name: dashboard.teacher.name, role: dashboard.teacher.role }
+    : { name: authUser?.full_name || "", role: "Ustoz" };
 
   return (
     <main
@@ -96,10 +101,13 @@ const TeacherDashboardPage = () => {
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5 lg:gap-6">
         <div className="mt-6 sm:mt-8 lg:mt-10">
-          <TeacherWelcomeHeader teacher={teacher} />
+          <TeacherWelcomeHeader
+            teacher={teacher}
+            lessonsCount={dashboard?.stats.today_lessons_count}
+          />
         </div>
-        <TeacherStatsGrid />
-        <TodayLessonsSchedule />
+        <TeacherStatsGrid data={dashboard?.stats} />
+        <TodayLessonsSchedule items={dashboard?.today_schedule} />
       </div>
     </main>
   );

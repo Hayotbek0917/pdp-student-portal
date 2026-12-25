@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from "react";
+import type { TeacherDashboardData } from "../types/teacherDashboard-types";
 import {
   motion,
   useMotionTemplate,
@@ -22,26 +23,15 @@ const rowVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
 };
 
-const lessons = [
-  {
-    id: "1",
-    time: "14:00 - 16:00",
-    title: "Python Backend #12",
-    room: "304-xona (IT Lab)",
-    students: "14 o'quvchi",
-    topic: "Django ORM & QuerySet",
-    isToday: true,
-  },
-  {
-    id: "2",
-    time: "16:30 - 18:30",
-    title: "Frontend N32",
-    room: "201-xona",
-    students: "16 o'quvchi",
-    topic: "8.3 REST API",
-    isToday: true,
-  },
-];
+const lessons: Array<{
+  id: string;
+  time: string;
+  title: string;
+  room: string;
+  students: string;
+  topic: string;
+  isToday: boolean;
+}> = [];
 
 function LessonRow({
   lesson,
@@ -258,8 +248,23 @@ function LessonRow({
   );
 }
 
-export const TodayLessonsSchedule = memo(function TodayLessonsSchedule() {
+export const TodayLessonsSchedule = memo(function TodayLessonsSchedule({
+  items,
+}: {
+  items?: TeacherDashboardData["today_schedule"];
+} = {}) {
   const reduce = useReducedMotion() ?? false;
+  const resolvedLessons = items
+    ? items.map((item) => ({
+        id: item.id,
+        time: item.time,
+        title: item.title,
+        room: item.room,
+        students: `${item.students_count} o'quvchi`,
+        topic: item.topic,
+        isToday: item.is_today,
+      }))
+    : lessons;
 
   return (
     <motion.section
@@ -365,7 +370,7 @@ export const TodayLessonsSchedule = memo(function TodayLessonsSchedule() {
           animate="show"
           className="relative z-10 space-y-3"
         >
-          {lessons.map((lesson, i) => (
+          {resolvedLessons.map((lesson, i) => (
             <LessonRow
               key={lesson.id}
               lesson={lesson}

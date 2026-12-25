@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.academics.models import (
     AttendanceRecord,
     ExternalTask,
+    ExternalTaskCompletion,
     ExtraLessonBooking,
     GradeRecord,
     Homework,
@@ -16,6 +17,7 @@ from apps.academics.models import (
     LessonProgress,
     WeeklyStudyActivity,
 )
+from apps.core.validators import extract_youtube_id
 from apps.users.models import StudentProfile, User
 from apps.users.selectors import get_student_profile
 
@@ -26,12 +28,13 @@ SLOT_TIMES = [
 ] + ["20:00"]
 
 
-def get_student_lessons_overview(user: User) -> dict:
+def get_student_lessons_overview(user: User, *, request=None) -> dict:
     profile = get_student_profile(user)
     course = profile.group.course if profile.group else None
     lessons_qs = (
         Lesson.objects.select_related("module")
-        .filter(module__course=course)
+        .prefetch_related("materials")
+        .filter(module__course=course, is_published=True)
         .order_by("module__order", "order")
         if course
         else Lesson.objects.none()
@@ -43,19 +46,48 @@ def get_student_lessons_overview(user: User) -> dict:
 
     items = []
     done_count = 0
+    current_module_order = 1
     for idx, lesson in enumerate(lessons_qs):
         lp = progress_map.get(lesson.id)
         status_val = lp.status if lp else (LessonProgress.Status.START if idx == 0 else LessonProgress.Status.LOCKED)
         if status_val == LessonProgress.Status.DONE:
             done_count += 1
+        if status_val in (LessonProgress.Status.CONTINUE, LessonProgress.Status.START, LessonProgress.Status.DONE):
+            current_module_order = max(current_module_order, lesson.module.order)
+
+        video_file_url = None
+        if lesson.video_file:
+            video_file_url = request.build_absolute_uri(lesson.video_file.url) if request else lesson.video_file.url
+
+        materials = [
+            {
+                "id": m.id,
+                "title": m.title,
+                "material_type": m.material_type,
+                "file_url": (
+                    (request.build_absolute_uri(m.file.url) if request else m.file.url)
+                    if m.file
+                    else None
+                ),
+                "url": m.url,
+                "file_size": m.file_size,
+            }
+            for m in lesson.materials.all()
+        ]
         items.append(
             {
                 "id": lesson.id,
+                "lesson_number": lesson.lesson_number or f"{lesson.module.order}.{lesson.order}",
                 "title": lesson.title,
                 "sub": lesson.subtitle,
                 "module_title": lesson.module.title,
                 "module_order": lesson.module.order,
                 "duration_minutes": lesson.duration_minutes,
+                "video_url": lesson.video_url,
+                "video_file_url": video_file_url,
+                "youtube_id": extract_youtube_id(lesson.video_url),
+                "material_url": lesson.material_url,
+                "materials": materials,
                 "status": status_val,
                 "progress_percent": lp.progress_percent if lp else 0,
             }
@@ -64,7 +96,7 @@ def get_student_lessons_overview(user: User) -> dict:
     total = len(items)
     percent = round((done_count / total) * 100) if total else 0
     total_modules = course.total_modules if course else 12
-    current_module = max(1, min(total_modules, (done_count // 3) + 1))
+    current_module = min(total_modules, current_module_order) if items else 1
 
     return {
         "student_info": {
@@ -104,23 +136,46 @@ def get_student_tasks_overview(user: User, *, request=None) -> dict:
                 "title": hw.title,
                 "description": hw.description,
                 "deadline": hw.deadline,
+                "max_score": hw.max_score,
+                "homework_status": hw.status,
                 "status": sub.status if sub else HomeworkSubmission.Status.PENDING,
                 "progress": sub.progress if sub else 0,
                 "file": file_url,
                 "submission_url": sub.submission_url if sub else "",
+                "comment": sub.comment if sub else "",
+                "teacher_comment": sub.teacher_comment if sub else "",
                 "score": f"{sub.score}/{hw.max_score} ball" if sub and sub.score is not None else None,
+                "numeric_score": sub.score if sub else None,
+                "graded_at": sub.graded_at if sub else None,
             }
         )
 
     course = profile.group.course if profile.group else None
-    external_tasks = (
+    external_qs = (
         ExternalTask.objects.filter(course=course).order_by("id")
         if course
         else ExternalTask.objects.none()
     )
+    completed_ids = set(
+        ExternalTaskCompletion.objects.filter(student=user, task__in=external_qs).values_list(
+            "task_id", flat=True
+        )
+    )
+    external_tasks = [
+        {
+            "id": t.id,
+            "title": t.title,
+            "platform": t.platform,
+            "difficulty": t.difficulty,
+            "coin_reward": t.coin_reward,
+            "link": t.link,
+            "is_completed": t.id in completed_ids,
+        }
+        for t in external_qs
+    ]
     return {
         "homeworks": homeworks,
-        "external_tasks": list(external_tasks),
+        "external_tasks": external_tasks,
     }
 
 
@@ -193,8 +248,9 @@ def get_grades_and_attendance_overview(
 
     for sp in group_profiles:
         agg = att_stats.get(sp.user_id, {"total": 0, "present": 0})
-        att_pct = round((agg["present"] / agg["total"]) * 100) if agg["total"] else 100
-        att_percentages.append(att_pct)
+        att_pct = round((agg["present"] / agg["total"]) * 100) if agg["total"] else 0
+        if agg["total"]:
+            att_percentages.append(att_pct)
         today_status = sp.latest_status or AttendanceRecord.Status.PRESENT
         attendance_today_list.append(today_status)
 
@@ -202,9 +258,11 @@ def get_grades_and_attendance_overview(
             continue
 
         raw_avg = student_grades.get(sp.user_id, {}).get("avg_score")
-        avg_sc = round(raw_avg) if raw_avg is not None else 85
+        avg_sc = round(raw_avg) if raw_avg is not None else 0
         badge = (
-            "A'lo"
+            "Ma'lumot yo'q"
+            if raw_avg is None
+            else "A'lo"
             if avg_sc >= 90
             else "Yaxshi"
             if avg_sc >= 75
@@ -224,9 +282,9 @@ def get_grades_and_attendance_overview(
             }
         )
 
-    avg_grade_val = round(grade_agg["avg_score"]) if grade_agg["avg_score"] is not None else 86
-    avg_att_val = round(sum(att_percentages) / len(att_percentages)) if att_percentages else 92
-    lowest_val = int(grade_agg["min_score"]) if grade_agg["min_score"] is not None else 62
+    avg_grade_val = round(grade_agg["avg_score"]) if grade_agg["avg_score"] is not None else 0
+    avg_att_val = round(sum(att_percentages) / len(att_percentages)) if att_percentages else 0
+    lowest_val = int(grade_agg["min_score"]) if grade_agg["min_score"] is not None else 0
 
     return {
         "group_name": group.name,
@@ -234,9 +292,9 @@ def get_grades_and_attendance_overview(
         "year": target_year,
         "attendance_today": attendance_today_list,
         "stats": [
-            {"id": "average-grade", "label": "O'rtacha baho", "value": avg_grade_val, "trend": "+2.4%", "is_low": False},
-            {"id": "average-attendance", "label": "O'rtacha davomat", "value": avg_att_val, "trend": "+1.2%", "is_low": False},
-            {"id": "lowest-result", "label": "Eng past natija", "value": lowest_val, "trend": "-1.2%", "is_low": True},
+            {"id": "average-grade", "label": "O'rtacha baho", "value": avg_grade_val, "trend": "", "is_low": False},
+            {"id": "average-attendance", "label": "O'rtacha davomat", "value": avg_att_val, "trend": "", "is_low": False},
+            {"id": "lowest-result", "label": "Eng past natija", "value": lowest_val, "trend": "", "is_low": lowest_val < 60},
         ],
         "students": students_rows,
     }

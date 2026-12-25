@@ -51,6 +51,7 @@ LOCAL_APPS = [
     "apps.core",
     "apps.users",
     "apps.academics",
+    "apps.assessments",
     "apps.gamification",
     "apps.content",
     "apps.finance",
@@ -132,13 +133,14 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 CHANNEL_REDIS_URL = os.getenv("CHANNEL_REDIS_URL", "redis://127.0.0.1:6379/1")
 USE_INMEMORY_CHANNELS = _env_bool("USE_INMEMORY_CHANNELS", False)
 
+CACHE_IGNORE_EXCEPTIONS = _env_bool("CACHE_IGNORE_EXCEPTIONS", DEBUG)
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": REDIS_URL,
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
-            "IGNORE_EXCEPTIONS": True,
+            "IGNORE_EXCEPTIONS": CACHE_IGNORE_EXCEPTIONS,
         },
         "KEY_PREFIX": "pdp_portal",
     }
@@ -244,7 +246,10 @@ REST_FRAMEWORK = {
         "login": "10/min",
         "otp_request": "5/min",
         "otp_verify": "10/min",
+        "password_reset": "10/min",
+        "token_refresh": "30/min",
     },
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT if TRUSTED_PROXY_COUNT > 0 else None,
     "DEFAULT_RENDERER_CLASSES": (
         "rest_framework.renderers.JSONRenderer",
     ),
@@ -271,6 +276,17 @@ OTP_RESEND_COOLDOWN_SECONDS = int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "30")
 OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
 SMS_BACKEND = os.getenv("SMS_BACKEND", "apps.core.sms.ConsoleSMSBackend")
 SMS_API_KEY = os.getenv("SMS_API_KEY", "")
+
+# Upload limits (bytes)
+MAX_LESSON_VIDEO_BYTES = int(os.getenv("MAX_LESSON_VIDEO_MB", "2048")) * 1024 * 1024
+MAX_MATERIAL_FILE_BYTES = int(os.getenv("MAX_MATERIAL_FILE_MB", "100")) * 1024 * 1024
+MAX_CHAT_ATTACHMENT_BYTES = int(os.getenv("MAX_CHAT_ATTACHMENT_MB", "5")) * 1024 * 1024
+
+# Gamification anti-abuse
+MINIGAME_DAILY_PLAY_LIMIT = int(os.getenv("MINIGAME_DAILY_PLAY_LIMIT", "10"))
+
+# Payment webhook HMAC verification
+PAYMENT_WEBHOOK_SECRET = os.getenv("PAYMENT_WEBHOOK_SECRET", "")
 
 
 
@@ -311,6 +327,14 @@ SPECTACULAR_SETTINGS = {
         {"name": "Chat", "description": "Chat rooms, message history, unread counters, and real-time WebSocket pairing."},
         {"name": "Notifications", "description": "In-app notifications list, read/delete actions, and real-time push sync."},
         {"name": "Support", "description": "Student support tickets submitted from the global Support modal."},
+        {"name": "Mock & Trial Exams", "description": "Student mock exam modules, attempts, and interview Q&A bank."},
+        {"name": "Teacher Dashboard & Groups", "description": "Teacher KPIs, today's schedule, assigned groups, and student rosters."},
+        {"name": "Teacher Lessons & Materials", "description": "Video lesson uploads, curriculum materials, and lesson status management."},
+        {"name": "Teacher Schedule & Bookings", "description": "Weekly schedule slots CRUD and extra-lesson booking actions."},
+        {"name": "Teacher Tasks & Grading", "description": "Homework & coding problem CRUD, submission review, grading, and coin rewards."},
+        {"name": "Teacher Attendance & Parents", "description": "Bulk attendance tracking, gradebook updates, parent contacts, and SMS/notifications."},
+        {"name": "Teacher Mock & Trial Exams", "description": "Manage mock exam modules/questions, attempts review, and trial interview bank."},
+        {"name": "Teacher Settings & Search", "description": "Teacher profile, settings, and global teacher search."},
     ],
     "SWAGGER_UI_SETTINGS": {
         "deepLinking": True,

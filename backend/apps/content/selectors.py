@@ -48,10 +48,20 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
     profile = get_student_profile(user)
     rank_place = get_student_rank(profile)
 
-    # Active Homework
+    # Active Homework (nearest upcoming unsubmitted deadline, falling back to latest)
     active_hw = None
     if profile.group:
-        hw = Homework.objects.filter(group=profile.group).order_by("-deadline").first()
+        submitted_ids = HomeworkSubmission.objects.filter(
+            student=user,
+            status=HomeworkSubmission.Status.CHECKED,
+        ).values_list("homework_id", flat=True)
+        hw = (
+            Homework.objects.filter(group=profile.group, deadline__gte=timezone.now())
+            .exclude(id__in=submitted_ids)
+            .order_by("deadline")
+            .first()
+            or Homework.objects.filter(group=profile.group).order_by("-deadline").first()
+        )
         if hw:
             sub = HomeworkSubmission.objects.filter(homework=hw, student=user).first()
             active_hw = {
@@ -105,9 +115,10 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         for sp in leaders_qs
     ]
 
-    # Coin progress (weekly)
+    # Coin progress (calendar week starting Monday — matches CoinsPage)
     now_local = timezone.localtime(timezone.now())
-    week_start = now_local - timedelta(days=7)
+    today_start = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
+    week_start = today_start - timedelta(days=today_start.weekday())
     weekly_earned = (
         CoinTransaction.objects.filter(student=user, amount__gt=0, created_at__gte=week_start)
         .aggregate(total=Sum("amount"))["total"]
@@ -119,18 +130,19 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         for g in MiniGame.objects.filter(is_active=True)[:3]
     ]
 
-    library_items = [
-        {
-            "id": str(lib.id),
-            "title": lib.title,
-            "type": lib.resource_type,
-            "meta": lib.meta or lib.author,
-            "imageUrl": lib.image_url or None,
-        }
-        for lib in LibraryResource.objects.filter(
-            resource_type__in=["podcast", "video", "book"]
-        ).order_by("id")[:3]
-    ]
+    library_items = []
+    for rtype in ("podcast", "video", "book"):
+        lib = LibraryResource.objects.filter(resource_type=rtype).order_by("id").first()
+        if lib:
+            library_items.append(
+                {
+                    "id": str(lib.id),
+                    "title": lib.title,
+                    "type": lib.resource_type,
+                    "meta": lib.meta or lib.author,
+                    "imageUrl": lib.image_url or None,
+                }
+            )
 
     services = [
         {

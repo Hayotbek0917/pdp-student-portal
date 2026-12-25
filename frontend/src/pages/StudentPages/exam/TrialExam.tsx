@@ -16,15 +16,15 @@ import { useTranslation } from "react-i18next";
 
 // ─── Namuna ma'lumotlar ───
 const USER_INFO = {
-  course: "Frontend N32",
-  progress: 42,
-  totalProgress: 140,
+  course: "",
+  progress: 0,
+  totalProgress: 0,
 };
 
 const STATS = {
-  junior: { learned: 28, total: 45 },
-  middle: { learned: 12, total: 65 },
-  senior: { learned: 2, total: 30 },
+  junior: { learned: 0, total: 0 },
+  middle: { learned: 0, total: 0 },
+  senior: { learned: 0, total: 0 },
 };
 type Question = {
   id: number;
@@ -37,190 +37,7 @@ type Question = {
   isLearned: boolean;
   tier: "junior" | "middle" | "senior";
 };
-const QUESTIONS: Question[] = [
-  {
-    id: 1,
-    title:
-      "1. React-da Virtual DOM nima, u qanday ishlaydi va haqiqiy DOM-dan farqi nimada?",
-    level: "Middle · React",
-    tier: "middle",
-    shortAnswer:
-      "Virtual DOM — haqiqiy DOM-ning xotiradagi (in-memory) yengil JavaScript nusxasi (copy). React har safar state o'zgarganda Virtual DOM-ni yangilaydi va eski Virtual DOM bilan solishtiradi (Diffing algoritmi).",
-    codeExample:
-      "// Render qilinishi va diffing:\nconst element = <h1>Salom, Virtual DOM!</h1>;\nReactDOM.createRoot(root).render(element);",
-    tip: "Reconciliation, batching va key propping ahamiyatini alohida to'kidlang. Bu suhbatda ko'p so'raladi.",
-    isLearned: false,
-  },
-  {
-    id: 2,
-    title:
-      "2. Closure (Yopiq muhit) nima va JavaScript-da qachon qo'llaniladi?",
-    level: "Junior / Middle · JavaScript Core",
-    tier: "junior",
-    shortAnswer:
-      "Closure — funksiya o'zining tashqi muhitidagi o'zgaruvchilarga murojaat qila olishidir. U funksiya yaratilgan paytda hosil bo'ladi va funksiya tugagandan keyin ham saqlanib qoladi.",
-    codeExample:
-      "function makeCounter() {\n  let count = 0;\n  return function() {\n    return ++count;\n  };\n}",
-    tip: "Private o'zgaruvchilarni yaratish, event handlerlar va currying kabi holatlarda qo'llanilishini misol keltiring.",
-    isLearned: true,
-  },
-  {
-    id: 3,
-    title:
-      "3. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
-    level: "Middle / Senior · React",
-    tier: "middle",
-    shortAnswer:
-      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
-    codeExample: null,
-    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
-    isLearned: false,
-  },
-  {
-    id: 4,
-    title:
-      "4. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
-    level: "Middle / Senior · React",
-    tier: "senior",
-    shortAnswer:
-      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
-    codeExample: null,
-    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
-    isLearned: false,
-  },
-  {
-    id: 5,
-    title:
-      "5. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
-    level: "Middle / Senior · React",
-    tier: "senior",
-    shortAnswer:
-      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
-    codeExample: null,
-    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
-    isLearned: false,
-  },
-  {
-    id: 6,
-    title:
-      "6. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
-    level: "Middle / Senior · React",
-    tier: "junior",
-    shortAnswer:
-      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
-    codeExample: null,
-    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
-    isLearned: false,
-  },
-  {
-    id: 7,
-    title:
-      "7. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
-    level: "Middle / Senior · React",
-    tier: "middle",
-    shortAnswer:
-      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
-    codeExample: null,
-    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
-    isLearned: false,
-  },
-  {
-    id: 8,
-    title:
-      "8. React Server Components (RSC) va Client Components o'rtasidagi farqlar?",
-    level: "Middle / Senior · React",
-    tier: "junior",
-    shortAnswer:
-      "RSC serverda render qilinadi va brauzerga faqat HTML yuboriladi (JS yuklanmaydi). Client Components esa brauzerda ishlaydi va interaktivlikni ta'minlaydi.",
-    codeExample: null,
-    tip: "Next.js App Router, bundle hajmi va initial load vaqtini tejash nuqtai nazaridan tushuntiring.",
-    isLearned: false,
-  },
-  // ─── Qo'shimcha Junior savollar (7/8) ───
-  {
-    id: 9,
-    title: "9. `var`, `let` va `const` o'rtasidagi farq nima?",
-    level: "Junior · JavaScript Core",
-    tier: "junior",
-    shortAnswer:
-      "`var` — function scope, hoisting bilan, qayta e'lon qilish mumkin. `let` va `const` — block scope, hoisting bor lekin TDZ (Temporal Dead Zone) tufayli ishlatishdan oldin murojaat xato beradi. `const` qayta tayinlanmaydi, lekin obyekt/array ichidagi qiymatlar o'zgarishi mumkin.",
-    codeExample:
-      "var a = 1; // function scope\nlet b = 2; // block scope\nconst c = 3; // block scope, re-assign yo'q",
-    tip: "TDZ va hoisting farqini alohida ta'kidlang.",
-    isLearned: false,
-  },
-  {
-    id: 10,
-    title: "10. `==` va `===` operatorlari farqi nimada?",
-    level: "Junior · JavaScript Core",
-    tier: "junior",
-    shortAnswer:
-      "`==` — loose equality, turini o'zgartirib (type coercion) solishtiradi. `===` — strict equality, turi va qiymati bir xil bo'lishi shart. Har doim `===` ishlatish tavsiya etiladi.",
-    codeExample: "1 == '1' // true\n1 === '1' // false",
-    tip: "`null == undefined` true ekanligini misol qilib keltiring.",
-    isLearned: false,
-  },
-  {
-    id: 11,
-    title: "11. Array metodlari: `map`, `filter`, `forEach` farqi?",
-    level: "Junior · JavaScript Core",
-    tier: "junior",
-    shortAnswer:
-      "`map` — har bir elementni o'zgartirib yangi array qaytaradi. `filter` — shartga mos elementlardan yangi array qaytaradi. `forEach` — shunchaki iteratsiya qiladi, qiymat qaytarmaydi (undefined).",
-    codeExample:
-      "[1,2,3].map(x => x*2); // [2,4,6]\n[1,2,3].filter(x => x>1); // [2,3]\n[1,2,3].forEach(x => console.log(x));",
-    tip: "`map` va `forEach` farqini ko'rsating — `map` return qiladi.",
-    isLearned: false,
-  },
-  {
-    id: 12,
-    title: "12. React-da `useState` hook qanday ishlaydi?",
-    level: "Junior · React",
-    tier: "junior",
-    shortAnswer:
-      "`useState` funksional komponentga state qo'shadi. U massiv qaytaradi: `[value, setValue]`. `setValue` chaqirilganda komponent qayta render bo'ladi. Initial qiymat faqat birinchi renderda hisoblanadi.",
-    codeExample:
-      "const [count, setCount] = useState(0);\nsetCount(count + 1);\n// yoki funksional:\nsetCount(prev => prev + 1);",
-    tip: "Funksional update (`prev => prev + 1`) qachon kerakligini tushuntiring.",
-    isLearned: false,
-  },
-  {
-    id: 13,
-    title: "13. JSX nima va u qanday kompilyatsiya qilinadi?",
-    level: "Junior · React",
-    tier: "junior",
-    shortAnswer:
-      "JSX — JavaScript ichida HTML-ga o'xshash sintaksis. Babel yoki TypeScript kompilyatori uni `React.createElement` (yoki yangi JSX transform) chaqiruvlariga aylantiradi.",
-    codeExample:
-      "const el = <h1>Salom</h1>;\n// kompilyatsiya:\nconst el = React.createElement('h1', null, 'Salom');",
-    tip: "JSX ichida `{}` bilan JS ifodalari ishlatilishini ko'rsating.",
-    isLearned: false,
-  },
-  {
-    id: 14,
-    title: "14. Event bubbling va capturing nima?",
-    level: "Junior · JavaScript Core",
-    tier: "junior",
-    shortAnswer:
-      "Event capturing — event eng tashqi elementdan ichkariga qarab tarqaladi. Event bubbling — ichki elementdan tashqariga qarab tarqaladi. `addEventListener` da uchinchi argument (`true`) capturing uchun.",
-    codeExample:
-      "element.addEventListener('click', handler, true); // capturing\n// stopPropagation() bilan to'xtatish mumkin",
-    tip: "`stopPropagation` va `preventDefault` farqini ayting.",
-    isLearned: false,
-  },
-  {
-    id: 15,
-    title: "15. Promise nima va `async/await` qanday ishlaydi?",
-    level: "Junior · JavaScript Core",
-    tier: "junior",
-    shortAnswer:
-      "Promise — asinxron operatsiya natijasini ifodalovchi obyekt (pending, fulfilled, rejected). `async/await` — Promise ustida ishlashning sintaktik qulayligi; `await` Promise tugashini kutadi va kodni sinxron ko'rinishda yozish imkonini beradi.",
-    codeExample:
-      "async function fetchData() {\n  const res = await fetch('/api');\n  return res.json();\n}",
-    tip: "`try/catch` bilan xatolarni ushlashni ko'rsating.",
-    isLearned: false,
-  },
-];
+const QUESTIONS: Question[] = [];
 
 const LEVELS = [
   { labelKey: "levels.junior", key: "junior" as const, data: STATS.junior },
@@ -228,9 +45,9 @@ const LEVELS = [
   { labelKey: "levels.senior", key: "senior" as const, data: STATS.senior },
 ];
 
-const PERCENT = Math.round(
-  (USER_INFO.progress / USER_INFO.totalProgress) * 100,
-);
+const PERCENT = USER_INFO.totalProgress
+  ? Math.round((USER_INFO.progress / USER_INFO.totalProgress) * 100)
+  : 0;
 
 const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 

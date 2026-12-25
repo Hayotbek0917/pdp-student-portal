@@ -1,4 +1,5 @@
-from django.db import transaction
+from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -23,17 +24,36 @@ def play_mini_game(*, user: User, game_id: int) -> dict:
     if not game:
         raise DomainError("Mini-o'yin topilmadi.", code="game_not_found", status_code=404)
 
-    progress_obj, _ = MiniGameProgress.objects.select_for_update().get_or_create(
-        student=user,
-        game=game,
-    )
+    try:
+        progress_obj, _ = MiniGameProgress.objects.select_for_update().get_or_create(
+            student=user,
+            game=game,
+        )
+    except IntegrityError:
+        progress_obj = MiniGameProgress.objects.select_for_update().get(student=user, game=game)
+
+    now = timezone.now()
     if (
         progress_obj.plays_count > 0
-        and (timezone.now() - progress_obj.updated_at).total_seconds() < MINI_GAME_COOLDOWN_SECONDS
+        and (now - progress_obj.updated_at).total_seconds() < MINI_GAME_COOLDOWN_SECONDS
     ):
         raise DomainError(
             "O'yinlar orasida kamida 30 soniya kuting.",
             code="game_cooldown",
+            status_code=429,
+        )
+
+    today_start = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    daily_plays = CoinTransaction.objects.filter(
+        student=user,
+        source=CoinTransaction.Source.GAME,
+        created_at__gte=today_start,
+    ).count()
+    daily_limit = getattr(settings, "MINIGAME_DAILY_PLAY_LIMIT", 10)
+    if daily_plays >= daily_limit:
+        raise DomainError(
+            f"Kunlik mini-o'yin limiti tugadi ({daily_limit} ta).",
+            code="game_daily_limit_reached",
             status_code=429,
         )
 

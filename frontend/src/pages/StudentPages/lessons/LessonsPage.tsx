@@ -21,20 +21,11 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../shared/ui/Button/Button";
+import { studentApi } from "../../../shared/api/student.api";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const LESSON_META = [
-  { id: 1, key: "l1", status: "done", videoId: "RGOj5yH7evk" },
-  { id: 2, key: "l2", status: "done", videoId: "RGOj5yH7evk" },
-  { id: 3, key: "l3", status: "continue", videoId: "7YcW25PHnAA" },
-  { id: 4, key: "l4", status: "start", videoId: "PoRJizFvM7s" },
-  { id: 5, key: "l5", status: "start", videoId: "PoRJizFvM7s" },
-  { id: 6, key: "l6", status: "locked", videoId: "" },
-  { id: 7, key: "l7", status: "locked", videoId: "" },
-] as const;
-
-type LessonStatus = (typeof LESSON_META)[number]["status"];
+type LessonStatus = "done" | "current" | "continue" | "start" | "locked";
 
 type Lesson = {
   id: number;
@@ -43,6 +34,8 @@ type Lesson = {
   sub: string;
   status: LessonStatus;
   videoId: string;
+  videoFileUrl?: string | null;
+  materialUrl?: string;
 };
 
 const listVariants: Variants = {
@@ -234,7 +227,15 @@ function VideoModal({
             </div>
 
             <div className="relative aspect-video w-full bg-black">
-              {lesson.videoId ? (
+              {lesson.videoFileUrl ? (
+                <video
+                  key={lesson.videoFileUrl}
+                  src={lesson.videoFileUrl}
+                  controls
+                  autoPlay
+                  className="h-full w-full"
+                />
+              ) : lesson.videoId ? (
                 <iframe
                   key={lesson.videoId}
                   className="h-full w-full"
@@ -271,12 +272,21 @@ function LessonRow({
 
   const isContinue = lesson.status === "continue";
   const isLocked = lesson.status === "locked";
-  const canPlay = !isLocked && Boolean(lesson.videoId);
+  const canPlay =
+    !isLocked && Boolean(lesson.videoId || lesson.videoFileUrl);
 
   const STATUS = {
     done: {
       thumbOverlay: { Icon: CheckCircle2, cls: "text-white", dim: false },
       rowTone: "opacity-90",
+    },
+    current: {
+      thumbOverlay: {
+        Icon: PlayCircle,
+        cls: "text-white animate-pulse",
+        dim: false,
+      },
+      rowTone: "",
     },
     continue: {
       thumbOverlay: {
@@ -486,25 +496,51 @@ export default function LessonsPage() {
   const { t } = useTranslation("studentLessons");
   const [isLoading, setIsLoading] = useState(true);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [apiLessons, setApiLessons] = useState<Lesson[] | null>(null);
+  const [apiStudentInfo, setApiStudentInfo] = useState<{
+    name: string;
+    role: string;
+    progress: string;
+    percent: number;
+  } | null>(null);
   const reduce = useReducedMotion() ?? false;
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    studentApi
+      .getLessons()
+      .then((res) => {
+        if (cancelled) return;
+        setApiStudentInfo(res.student_info);
+        setApiLessons(
+          res.lessons.map((l) => ({
+            id: l.id,
+            key: `l${l.id}`,
+            title: l.title,
+            sub: l.sub,
+            status: l.status,
+            videoId: l.youtube_id || "",
+            videoFileUrl: l.video_file_url,
+            materialUrl: l.material_url || l.materials[0]?.file_url || l.materials[0]?.url || "",
+          })),
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const lessons: Lesson[] = useMemo(
-    () =>
-      LESSON_META.map((m) => ({
-        id: m.id,
-        key: m.key,
-        status: m.status,
-        videoId: m.videoId,
-        title: t(`lessons.${m.key}.title`),
-        sub: t(`lessons.${m.key}.sub`),
-      })),
-    [t],
-  );
+  const lessons = apiLessons ?? [];
+  const studentName = apiStudentInfo?.name ?? "";
+  const studentRole = apiStudentInfo?.role ?? "";
+  const studentPercentStr = apiStudentInfo
+    ? `${apiStudentInfo.percent}%`
+    : "0%";
+  const studentProgressText = apiStudentInfo?.progress ?? "";
 
   const { done, total } = useMemo(
     () => ({
@@ -607,10 +643,10 @@ export default function LessonsPage() {
                       </div>
                       <div className="min-w-0">
                         <h2 className="truncate text-lg font-bold tracking-[-0.01em] sm:text-xl">
-                          {t("student.name")}
+                          {studentName}
                         </h2>
                         <p className="truncate text-sm text-[var(--settings-text-muted)]">
-                          {t("student.role")}
+                          {studentRole}
                         </p>
                       </div>
                     </div>
@@ -619,7 +655,7 @@ export default function LessonsPage() {
                       <div className="mb-2 flex items-baseline justify-between text-xs font-semibold text-[var(--settings-text-muted)]">
                         <span>{t("progress.label")}</span>
                         <span className="text-[#00b533] tabular-nums">
-                          {t("student.percent")}
+                          {studentPercentStr}
                         </span>
                       </div>
                       <div
@@ -627,7 +663,7 @@ export default function LessonsPage() {
                                    bg-[var(--settings-border)]
                                    shadow-[inset_0_1px_2px_rgba(0,0,0,0.25),inset_0_-1px_0_rgba(255,255,255,0.08)]"
                         role="progressbar"
-                        aria-valuenow={parseInt(t("student.percent"))}
+                        aria-valuenow={parseInt(studentPercentStr)}
                         aria-valuemin={0}
                         aria-valuemax={100}
                       >
@@ -635,9 +671,9 @@ export default function LessonsPage() {
                           className="h-full rounded-full bg-[#00b533]
                                      shadow-[0_0_12px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
                           initial={{
-                            width: reduce ? t("student.percent") : 0,
+                            width: reduce ? studentPercentStr : 0,
                           }}
-                          animate={{ width: t("student.percent") }}
+                          animate={{ width: studentPercentStr }}
                           transition={{
                             duration: 1.2,
                             ease: "easeOut",
@@ -646,7 +682,7 @@ export default function LessonsPage() {
                         />
                       </div>
                       <p className="mt-2 truncate text-right text-[11px] text-[var(--settings-text-muted)]">
-                        {t("student.progress")}
+                        {studentProgressText}
                       </p>
                     </div>
                   </div>

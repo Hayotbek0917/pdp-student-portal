@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, MapPin, Phone } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useTranslation } from "react-i18next";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
 interface ItemDetailModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export default function ItemDetailModal({
   onConfirm,
 }: ItemDetailModalProps) {
   const { t } = useTranslation("studentItemDetailModal");
+  const fullName = useAuthStore((s) => s.user?.full_name) ?? "";
 
   const [selectedSize, setSelectedSize] = useState("M");
   const [branch, setBranch] = useState<BranchKey>("sergeli");
@@ -148,7 +150,7 @@ export default function ItemDetailModal({
                   {t("studentInfo.label")}
                 </label>
                 <div className="w-full px-4 py-3 rounded-xl bg-[var(--settings-bg)] border border-[var(--settings-border)] text-sm text-[var(--settings-text)]">
-                  Azizbek Karimov • Frontend N32
+                  {fullName || "—"}
                 </div>
               </div>
 

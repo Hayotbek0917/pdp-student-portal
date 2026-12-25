@@ -27,6 +27,9 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (config.data instanceof FormData) {
+    delete config.headers["Content-Type"];
+  }
   config.headers["Accept-Language"] = localStorage.getItem("pdp_lang") || "uz";
   return config;
 });

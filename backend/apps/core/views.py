@@ -46,8 +46,10 @@ class HealthCheckView(APIView):
             cache.set("healthcheck_ping", "pong", timeout=5)
             if cache.get("healthcheck_ping") != "pong":
                 cache_status = "degraded"
+                http_status = status.HTTP_503_SERVICE_UNAVAILABLE
         except Exception:
             cache_status = "degraded"
+            http_status = status.HTTP_503_SERVICE_UNAVAILABLE
 
         return Response(
             {

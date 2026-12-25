@@ -15,6 +15,7 @@ from apps.academics import selectors, services
 from apps.academics.models import AttendanceRecord
 from apps.academics.serializers import (
     BookingAvailabilityResponseSerializer,
+    CompleteExternalTaskSerializer,
     CreateBookingSerializer,
     ExtraLessonBookingSerializer,
     GradesOverviewSerializer,
@@ -36,7 +37,7 @@ class LessonsOverviewView(APIView):
         responses={200: LessonsOverviewResponseSerializer},
     )
     def get(self, request):
-        data = selectors.get_student_lessons_overview(request.user)
+        data = selectors.get_student_lessons_overview(request.user, request=request)
         return Response(LessonsOverviewResponseSerializer(data).data)
 
 
@@ -94,8 +95,8 @@ class HomeworkSubmitView(APIView):
             user=request.user,
             homework_id=homework_id,
             file=serializer.validated_data.get("file"),
-            submission_url=serializer.validated_data.get("submission_url", ""),
-            comment=serializer.validated_data.get("comment", ""),
+            submission_url=serializer.validated_data.get("submission_url") if "submission_url" in serializer.validated_data else None,
+            comment=serializer.validated_data.get("comment") if "comment" in serializer.validated_data else None,
         )
         return Response(
             {
@@ -105,6 +106,27 @@ class HomeworkSubmitView(APIView):
                 "file": request.build_absolute_uri(sub.file.url) if sub.file else None,
             }
         )
+
+
+class ExternalTaskCompleteView(APIView):
+    permission_classes = [IsAuthenticated, IsStudent]
+
+    @extend_schema(
+        tags=["Homework & Tasks"],
+        summary="Mark Coding Problem as Solved",
+        description="Idempotently marks a LeetCode/kep.uz/custom problem solved and awards coins once.",
+        request=CompleteExternalTaskSerializer,
+        responses={200: dict},
+    )
+    def post(self, request, task_id: int):
+        serializer = CompleteExternalTaskSerializer(data=request.data or {})
+        serializer.is_valid(raise_exception=True)
+        result = services.complete_external_task(
+            user=request.user,
+            task_id=task_id,
+            solution_url=serializer.validated_data.get("solution_url", ""),
+        )
+        return Response(result)
 
 
 class GradesOverviewView(APIView):

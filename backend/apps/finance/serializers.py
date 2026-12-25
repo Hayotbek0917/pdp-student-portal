@@ -47,3 +47,11 @@ class TopUpRequestSerializer(serializers.Serializer):
         max_value=Decimal("100000000"),
     )
     method = serializers.ChoiceField(choices=["click", "payme", "uzum"])
+    idempotency_key = serializers.CharField(max_length=128, required=False, allow_blank=True)
+
+
+class PaymentWebhookSerializer(serializers.Serializer):
+    reference_code = serializers.CharField(max_length=32)
+    external_tx_id = serializers.CharField(max_length=128)
+    amount_uzs = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("1000"))
+    succeeded = serializers.BooleanField(default=True)

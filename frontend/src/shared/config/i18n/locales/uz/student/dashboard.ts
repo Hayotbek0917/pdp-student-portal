@@ -76,7 +76,7 @@ export const dashboard = {
     },
   },
   welcome: {
-    greeting: "Xush kelibsiz, Azizbek Karimov!",
+    greeting: "Xush kelibsiz, {{name}}!",
     subtitle: "PDP Academy barcha filiallari bo'yicha umumiy holat",
   },
   stats2: {

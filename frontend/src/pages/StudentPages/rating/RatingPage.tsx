@@ -16,56 +16,24 @@ import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslati
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const TOP_3 = [
-  { id: 1, name: "Javohir", score: "2", place: 2, initials: "J" },
-  { id: 2, name: "Madina", score: "1", place: 1, initials: "M" },
-  { id: 3, name: "Diyor", score: "3", place: 3, initials: "D" },
-];
+const TOP_3: Array<{
+  id: number;
+  name: string;
+  score: string;
+  place: 1 | 2 | 3;
+  initials: string;
+}> = [];
 
-const LEADERBOARD = [
-  {
-    id: 1,
-    name: "Madina Tursunova",
-    role: "Frontend",
-    days: 31,
-    score: 14280,
-    initials: "MT",
-  },
-  {
-    id: 2,
-    name: "Javohir Aliyev",
-    role: "Backend",
-    days: 18,
-    score: 13650,
-    initials: "JA",
-  },
-  {
-    id: 3,
-    name: "Diyor Rustamov",
-    role: "UI/UX",
-    days: 22,
-    score: 12840,
-    initials: "DR",
-  },
-  {
-    id: 4,
-    name: "Shahnoza Sobirova",
-    role: "Mobile",
-    days: 15,
-    score: 12400,
-    initials: "SS",
-  },
-  {
-    id: 5,
-    name: "Bekzod Umarov",
-    role: "DevOps",
-    days: 20,
-    score: 12150,
-    initials: "BU",
-  },
-];
+const LEADERBOARD: Array<{
+  id: number;
+  name: string;
+  role: string;
+  days: number;
+  score: number;
+  initials: string;
+}> = [];
 
-const MY_RANK = { place: 12, name: "Azizbek", score: 12840, initials: "AZ" };
+const MY_RANK = { place: 0, name: "", score: 0, initials: "" };
 
 type TabKey = "my" | "all" | "filial";
 
@@ -447,7 +415,7 @@ export default function RatingPage() {
   const { t, ready } = useLazyTranslation("studentRating");
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
-  const maxScore = Math.max(...LEADERBOARD.map((u) => u.score));
+  const maxScore = Math.max(1, ...LEADERBOARD.map((u) => u.score));
 
   const TABS: { key: TabKey; label: string }[] = [
     { key: "my", label: t("tabs.my") },

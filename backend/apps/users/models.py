@@ -141,7 +141,13 @@ class StudentProfile(TimeStampedModel):
 
     def save(self, *args, **kwargs):
         if not self.referral_code:
-            self.referral_code = f"PDP-{uuid.uuid4().hex[:6].upper()}"
+            for _ in range(10):
+                candidate = f"PDP-{uuid.uuid4().hex[:6].upper()}"
+                if not StudentProfile.objects.filter(referral_code=candidate).exists():
+                    self.referral_code = candidate
+                    break
+            else:
+                self.referral_code = f"PDP-{uuid.uuid4().hex[:10].upper()}"
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
@@ -238,3 +244,64 @@ class Referral(TimeStampedModel):
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
+
+
+class TeacherProfile(TimeStampedModel):
+    """Profile details for Main Teachers and Support Teachers."""
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="teacher_profile",
+    )
+    branch = models.ForeignKey(
+        "academics.Branch",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teachers",
+    )
+    role_title = models.CharField(max_length=120, default="Senior Mentor")
+    specialization = models.CharField(max_length=150, blank=True, default="")
+    city = models.CharField(max_length=100, blank=True, default="Toshkent, Chilonzor")
+    bio = models.TextField(blank=True, default="")
+    telegram = models.CharField(max_length=64, blank=True, default="")
+    is_available_for_booking = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "users_teacher_profile"
+
+    def __str__(self) -> str:
+        return f"TeacherProfile<{self.user.full_name}>"
+
+
+class ParentContact(TimeStampedModel):
+    """Parent / guardian contact used by teachers for attendance & behavior notifications."""
+
+    class Relation(models.TextChoices):
+        FATHER = "father", "Otasi"
+        MOTHER = "mother", "Onasi"
+        GUARDIAN = "guardian", "Vasiy"
+
+    student = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="parent_contacts",
+    )
+    relation = models.CharField(max_length=16, choices=Relation.choices, default=Relation.FATHER)
+    full_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=16, validators=[validate_uz_phone])
+    is_primary = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "users_parent_contact"
+        ordering = ["-is_primary", "relation", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "relation", "phone"],
+                name="uniq_student_parent_contact",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.full_name} ({self.get_relation_display()}) — {self.student.full_name}"

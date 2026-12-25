@@ -21,6 +21,8 @@ import {
 
 import AddNewTask from "./ui/AddNewTask";
 import AddLogicTasks from "./ui/AddLogicTasks";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import type { TeacherGroupItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
 
@@ -51,44 +53,7 @@ interface HomeworkItem {
   status: "open" | "active" | "upcoming";
 }
 
-const homeworks: HomeworkItem[] = [
-  {
-    id: "1",
-    title: "1. REST API auth endpointlar yaratish",
-    group: "Frontend N32",
-    description:
-      "JWT authentication va foydalanuvchi rollari (Admin, Student, Teacher)",
-    deadline: "18.12.2026 • 23:59",
-    maxScore: 100,
-    completed: 12,
-    total: 14,
-    status: "open",
-  },
-  {
-    id: "2",
-    title: "2. PostgreSQL indeks qo'shish va tekshirish",
-    group: "Python Backend #12",
-    description:
-      "EXPLAIN ANALYZE yordamida so'rovlarni tahlil qilish va indekslarni sozlash",
-    deadline: "17.12.2026 • 18:00",
-    maxScore: 100,
-    completed: 14,
-    total: 16,
-    status: "active",
-  },
-  {
-    id: "3",
-    title: "3. Docker compose bilan loyihani ishga tushirish",
-    group: "Web Dasturlash #08",
-    description:
-      "Django, PostgreSQL va Redis containerlarini bitta tarmoqda ulash",
-    deadline: "21.12.2026 • 23:59",
-    maxScore: 100,
-    completed: 8,
-    total: 12,
-    status: "upcoming",
-  },
-];
+const homeworks: HomeworkItem[] = [];
 
 interface ProblemItem {
   id: string;
@@ -100,44 +65,7 @@ interface ProblemItem {
   url: string;
 }
 
-const problems: ProblemItem[] = [
-  {
-    id: "p1",
-    title: "Two Sum & Hash Map optimizatsiyasi",
-    difficulty: "Oson",
-    points: 50,
-    solved: 13,
-    total: 14,
-    url: "leetcode.com/problems/two-sum/",
-  },
-  {
-    id: "p2",
-    title: "Massivlar va ikkilik qidiruv (Binary Search)",
-    difficulty: "O'rta",
-    points: 100,
-    solved: 11,
-    total: 14,
-    url: "leetcode.com/problems/binary-search/",
-  },
-  {
-    id: "p3",
-    title: "Reverse Linked List",
-    difficulty: "Oson",
-    points: 50,
-    solved: 12,
-    total: 14,
-    url: "leetcode.com/problems/reverse-linked-list/",
-  },
-  {
-    id: "p4",
-    title: "Eng katta umumiy bo'luvchi (GCD)",
-    difficulty: "Oson",
-    points: 50,
-    solved: 14,
-    total: 14,
-    url: "kep.uz/practice/problems/54",
-  },
-];
+const problems: ProblemItem[] = [];
 
 /* Стеклянная панель с conic-рамкой, spotlight, бликом и 3D-наклоном */
 const GlassPanel = memo(function GlassPanel({
@@ -725,6 +653,61 @@ const TeacherTasksPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [logicModalOpen, setLogicModalOpen] = useState(false);
+  const [groupsList, setGroupsList] = useState<TeacherGroupItem[]>([]);
+  const [homeworkList, setHomeworkList] = useState<HomeworkItem[]>(homeworks);
+  const [problemList, setProblemList] = useState<ProblemItem[]>(problems);
+
+  const loadTasks = async () => {
+    try {
+      const [hwData, probData, grpData] = await Promise.all([
+        teacherApi.getHomeworks(),
+        teacherApi.getProblems(),
+        teacherApi.getGroups(),
+      ]);
+      setGroupsList(grpData);
+      setHomeworkList(
+        hwData.map((h) => ({
+          id: String(h.id),
+          title: h.title,
+          group: h.group_name,
+          description: h.description,
+          deadline: new Date(h.deadline).toLocaleString("ru-RU", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          maxScore: h.max_score,
+          completed: h.completed_count,
+          total: h.total_students || 1,
+          status: h.status === "closed" ? "open" : h.status,
+        })),
+      );
+      setProblemList(
+        probData.map((p) => ({
+          id: String(p.id),
+          title: p.title,
+          difficulty:
+            p.difficulty === "Easy"
+              ? "Oson"
+              : p.difficulty === "Hard"
+                ? "Qiyin"
+                : "O'rta",
+          points: p.coin_reward,
+          solved: p.solved_count,
+          total: p.total_students || 1,
+          url: p.link.replace(/^https?:\/\//, ""),
+        })),
+      );
+    } catch {
+      // Keep fallback state on transient failure.
+    }
+  };
+
+  useEffect(() => {
+    loadTasks();
+  }, []);
 
   return (
     <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
@@ -858,7 +841,7 @@ const TeacherTasksPage = () => {
                 </h2>
               </div>
               <span className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
-                {homeworks.length} ta topshiriq
+                {homeworkList.length} ta topshiriq
               </span>
             </div>
 
@@ -868,7 +851,7 @@ const TeacherTasksPage = () => {
               animate="show"
               className="space-y-3"
             >
-              {homeworks.map((item) => (
+              {homeworkList.map((item) => (
                 <HomeworkCard key={item.id} item={item} reduce={reduce} />
               ))}
             </motion.div>
@@ -891,7 +874,7 @@ const TeacherTasksPage = () => {
                 </h2>
               </div>
               <span className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
-                {problems.length} ta masala
+                {problemList.length} ta masala
               </span>
             </div>
 
@@ -901,7 +884,7 @@ const TeacherTasksPage = () => {
               animate="show"
               className="space-y-3"
             >
-              {problems.map((item) => (
+              {problemList.map((item) => (
                 <ProblemRow key={item.id} item={item} reduce={reduce} />
               ))}
             </motion.div>
@@ -910,13 +893,54 @@ const TeacherTasksPage = () => {
       </div>
       <AddNewTask
         open={taskModalOpen}
+        groups={groupsList.map((g) => g.name)}
         onClose={() => setTaskModalOpen(false)}
-        onSave={(data) => console.log("task", data)}
+        onSave={async (data) => {
+          const targetGroup =
+            groupsList.find((g) => g.name === data.group) || groupsList[0];
+          if (targetGroup) {
+            try {
+              await teacherApi.createHomework({
+                group_id: targetGroup.id,
+                title: data.title,
+                description: data.description,
+                deadline: new Date(
+                  Date.now() + 3 * 24 * 60 * 60 * 1000,
+                ).toISOString(),
+              });
+              await loadTasks();
+            } catch {
+              // Transient error ignored without altering UI.
+            }
+          }
+          setTaskModalOpen(false);
+        }}
       />
       <AddLogicTasks
         open={logicModalOpen}
         onClose={() => setLogicModalOpen(false)}
-        onSave={(data) => console.log("logic", data)}
+        onSave={async (data) => {
+          try {
+            const rawUrl = data.url.trim();
+            const normalizedUrl = /^https?:\/\//i.test(rawUrl)
+              ? rawUrl
+              : `https://${rawUrl}`;
+            await teacherApi.createProblem({
+              group_id: groupsList[0]?.id,
+              title: data.title,
+              platform: (["leetcode", "kep", "custom"].includes(data.platform)
+                ? data.platform
+                : "custom") as "leetcode" | "kep" | "custom",
+              difficulty: data.difficulty,
+              link: normalizedUrl,
+              coin_reward: data.points,
+            });
+            await loadTasks();
+          } catch {
+            // Transient error ignored without altering UI.
+          }
+          setLogicModalOpen(false);
+        }}
       />
     </main>
   );

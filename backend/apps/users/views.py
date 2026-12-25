@@ -7,10 +7,17 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
-from apps.core.throttling import LoginRateThrottle, OTPRequestRateThrottle, OTPVerifyRateThrottle
+from apps.core.permissions import IsTeacher
+from apps.core.throttling import (
+    LoginRateThrottle,
+    OTPRequestRateThrottle,
+    OTPVerifyRateThrottle,
+    PasswordResetRateThrottle,
+    TokenRefreshRateThrottle,
+)
 from apps.users import selectors, services
+from apps.users.models import TeacherProfile
 from apps.users.serializers import (
     AvatarUploadSerializer,
     ChangePasswordSerializer,
@@ -26,6 +33,8 @@ from apps.users.serializers import (
     RefreshTokenInputSerializer,
     ResetPasswordSerializer,
     StudentProfileSerializer,
+    TeacherProfileSerializer,
+    TeacherProfileUpdateSerializer,
     UserSessionSerializer,
     UserSummarySerializer,
     VerifyOTPResponseSerializer,
@@ -94,14 +103,15 @@ class LoginView(APIView):
 class TokenRefreshView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [TokenRefreshRateThrottle]
 
     @extend_schema(
         tags=["Auth & Sessions"],
         summary="Refresh JWT Access Token",
         description="Rotates the refresh token (blacklisting the previous one) and returns a fresh access/refresh token pair.",
         auth=[],
-        request=TokenRefreshSerializer,
-        responses={200: TokenRefreshSerializer},
+        request=RefreshTokenInputSerializer,
+        responses={200: OpenApiResponse(description="New `{access, refresh}` token pair")},
     )
     def post(self, request):
         serializer = RefreshTokenInputSerializer(data=request.data)
@@ -177,6 +187,7 @@ class VerifyOTPView(APIView):
 class ResetPasswordView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [PasswordResetRateThrottle]
 
     @extend_schema(
         tags=["Auth & Sessions"],
@@ -329,3 +340,30 @@ class ReferralListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         referral = services.create_referral(inviter=request.user, **serializer.validated_data)
         return Response(ReferralSerializer(referral).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherProfileView(APIView):
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        tags=["Teacher Settings & Search"],
+        summary="Get Teacher Profile",
+        description="Returns the authenticated teacher's profile & settings.",
+        responses={200: TeacherProfileSerializer},
+    )
+    def get(self, request):
+        profile, _ = TeacherProfile.objects.select_related("user", "branch").get_or_create(user=request.user)
+        return Response(TeacherProfileSerializer(profile, context={"request": request}).data)
+
+    @extend_schema(
+        tags=["Teacher Settings & Search"],
+        summary="Update Teacher Profile",
+        description="Updates teacher personal/contact fields. Changing `phone` requires `current_password`.",
+        request=TeacherProfileUpdateSerializer,
+        responses={200: TeacherProfileSerializer},
+    )
+    def patch(self, request):
+        serializer = TeacherProfileUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        profile = services.update_teacher_profile(user=request.user, data=serializer.validated_data)
+        return Response(TeacherProfileSerializer(profile, context={"request": request}).data)

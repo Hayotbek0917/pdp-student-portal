@@ -23,6 +23,8 @@ import {
   Users,
 } from "lucide-react";
 import AddNewLesson from "./ui/AddNewLesson";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import type { TeacherGroupItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SMOOTH = { duration: 0.7, ease: EASE } as const;
@@ -36,35 +38,13 @@ interface Lesson {
   students: number;
 }
 
-const FRONTEND: Lesson = {
-  time: "10:00 - 12:00",
-  title: "Frontend N32",
-  meta: "JavaScript & TypeScript",
-  room: "105-xona",
-  students: 12,
-};
-const PYTHON: Lesson = {
-  time: "14:00 - 16:00",
-  title: "Python Backend #12",
-  meta: "Python & Django",
-  room: "304-xona (IT Lab)",
-  students: 14,
-};
-const WEB: Lesson = {
-  time: "16:30 - 18:30",
-  title: "Web Dasturlash #08",
-  meta: "Frontend React & Tailwind",
-  room: "201-xona",
-  students: 16,
-};
-
-const schedule = [
-  { day: "Dushanba", short: "Du", items: [FRONTEND] },
-  { day: "Seshanba", short: "Se", items: [PYTHON, WEB] },
-  { day: "Chorshanba", short: "Cho", items: [FRONTEND] },
-  { day: "Payshanba", short: "Pa", items: [PYTHON, WEB] },
-  { day: "Juma", short: "Ju", items: [FRONTEND] },
-  { day: "Shanba", short: "Sha", items: [PYTHON, WEB] },
+const schedule: { day: string; short: string; items: Lesson[] }[] = [
+  { day: "Dushanba", short: "Du", items: [] },
+  { day: "Seshanba", short: "Se", items: [] },
+  { day: "Chorshanba", short: "Cho", items: [] },
+  { day: "Payshanba", short: "Pa", items: [] },
+  { day: "Juma", short: "Ju", items: [] },
+  { day: "Shanba", short: "Sha", items: [] },
 ];
 type Day = (typeof schedule)[number];
 
@@ -82,14 +62,12 @@ const MONTHS = [
   "Noyabr",
   "Dekabr",
 ];
-const ALL_LESSONS = schedule.flatMap((d) => d.items);
-const GROUPS = [...new Map(ALL_LESSONS.map((l) => [l.title, l])).values()];
 const STATS = [
-  { label: "Haftalik darslar", value: ALL_LESSONS.length, Icon: BookOpen },
-  { label: "Guruhlar", value: GROUPS.length, Icon: Layers },
+  { label: "Haftalik darslar", value: 0, Icon: BookOpen },
+  { label: "Guruhlar", value: 0, Icon: Layers },
   {
     label: "O'quvchilar",
-    value: GROUPS.reduce((sum, g) => sum + g.students, 0),
+    value: 0,
     Icon: Users,
   },
 ];
@@ -270,20 +248,56 @@ const TeacherSchedulePage = () => {
   const [selected, setSelected] = useState<number | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [ready, setReady] = useState(false);
+  const [liveDays, setLiveDays] = useState<Day[]>(schedule);
+  const [groupsList, setGroupsList] = useState<TeacherGroupItem[]>([]);
+  const [summaryStats, setSummaryStats] = useState(STATS);
+
+  const loadSchedule = async () => {
+    try {
+      const [schedData, grpData] = await Promise.all([
+        teacherApi.getSchedule(),
+        teacherApi.getGroups(),
+      ]);
+      setGroupsList(grpData);
+      if (schedData.days.length) {
+        setLiveDays(
+          schedData.days.map((d) => ({
+            day: d.day,
+            short: d.short,
+            items: d.items.map((item) => ({
+              time: item.time_range,
+              title: item.group_name,
+              meta: item.course_title,
+              room: item.room,
+              students: item.students_count,
+            })),
+          })),
+        );
+        setSummaryStats([
+          { label: "Haftalik darslar", value: schedData.summary.weekly_lessons_count, Icon: BookOpen },
+          { label: "Guruhlar", value: schedData.summary.groups_count, Icon: Layers },
+          { label: "O'quvchilar", value: schedData.summary.students_count, Icon: Users },
+        ]);
+      }
+    } catch {
+      // Keep fallback state.
+    }
+  };
 
   useEffect(() => {
     setReady(true);
+    loadSchedule();
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
 
   const todayIndex = now.getDay() - 1; // воскресенье = -1
-  const todayName = schedule[todayIndex]?.day ?? "Yakshanba";
+  const todayName = liveDays[todayIndex]?.day ?? "Yakshanba";
   const tabs = [
     { short: "Hafta", index: null },
-    ...schedule.map((d, index) => ({ short: d.short, index })),
+    ...liveDays.map((d, index) => ({ short: d.short, index })),
   ];
-  const visible = schedule
+  const visible = liveDays
     .map((day, index) => ({ day, index }))
     .filter((d) => selected === null || d.index === selected);
 
@@ -350,7 +364,7 @@ const TeacherSchedulePage = () => {
           </motion.header>
 
           <section className="grid grid-cols-3 gap-3">
-            {STATS.map(({ label, value, Icon }, i) => (
+            {summaryStats.map(({ label, value, Icon }, i) => (
               <motion.div
                 key={label}
                 initial={{ opacity: 0, y: 16 }}
@@ -435,8 +449,38 @@ const TeacherSchedulePage = () => {
 
         <AddNewLesson
           open={lessonModalOpen}
+          groups={groupsList.map((g) => g.name)}
           onClose={() => setLessonModalOpen(false)}
-          onSave={(data) => console.log("lesson", data)}
+          onSave={async (data) => {
+            const weekdayMap: Record<string, number> = {
+              Dushanba: 0,
+              Seshanba: 1,
+              Chorshanba: 2,
+              Payshanba: 3,
+              Juma: 4,
+              Shanba: 5,
+            };
+            const targetGroup =
+              groupsList.find((g) => g.name === data.group) || groupsList[0];
+            const [startRaw, endRaw] = data.time
+              .split("-")
+              .map((s) => s.trim());
+            if (targetGroup && startRaw && endRaw) {
+              try {
+                await teacherApi.createScheduleSlot({
+                  group_id: targetGroup.id,
+                  weekday: weekdayMap[data.day] ?? 0,
+                  start_time: startRaw,
+                  end_time: endRaw,
+                  room: data.room,
+                });
+                await loadSchedule();
+              } catch {
+                // Keep UI unchanged on conflict/error.
+              }
+            }
+            setLessonModalOpen(false);
+          }}
         />
       </main>
     </MotionConfig>

@@ -16,10 +16,15 @@ urlpatterns = [
     path("api/v1/auth/", include("apps.users.urls.auth_urls")),
     path("api/v1/", include("apps.users.urls.profile_urls")),
     path("api/v1/", include("apps.academics.urls")),
+    path("api/v1/", include("apps.assessments.urls")),
     path("api/v1/", include("apps.gamification.urls")),
     path("api/v1/", include("apps.content.urls")),
     path("api/v1/", include("apps.finance.urls")),
     path("api/v1/", include("apps.communication.urls")),
+    # Teacher Panel API v1 (Student <-> Teacher connected flows)
+    path("api/v1/teacher/", include("apps.users.teacher_urls")),
+    path("api/v1/teacher/", include("apps.academics.teacher_urls")),
+    path("api/v1/teacher/", include("apps.assessments.teacher_urls")),
 ]
 
 if settings.DEBUG or getattr(settings, "ENABLE_SWAGGER", False):

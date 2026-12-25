@@ -33,18 +33,21 @@ import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { authApi } from "../../../features/auth/api/auth.api";
+import { api } from "../../../shared/api/axiosInstance";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
 import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const USER_DATA = {
-  fullName: "Azizbek Karimov",
-  birthDate: "2000-yil 15-Mart",
-  city: "Toshkent",
-  phone: "+998 90 123 45 67",
-  backupEmail: "azizbek.backup@gmail.com",
-  telegram: "@azizbek_k",
+type LiveStudentSettingsProfile = {
+  name?: string;
+  birth_date?: string | null;
+  city?: string;
+  phone?: string;
+  backup_email?: string;
+  email?: string;
+  telegram?: string;
 };
 
 const ACTIVE_SESSIONS = [
@@ -218,6 +221,31 @@ const SettingsSkeleton = () => (
 
 function ProfileTab() {
   const { t } = useTranslation("studentSettings");
+  const authUser = useAuthStore((s) => s.user);
+  const [profile, setProfile] = useState<LiveStudentSettingsProfile | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<LiveStudentSettingsProfile>("/profile/")
+      .then((res) => {
+        if (!cancelled) setProfile(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser?.phone]);
+
+  const displayName = profile?.name || authUser?.full_name || "";
+  const displayPhone = profile?.phone || authUser?.phone || "";
+  const displayEmail = profile?.backup_email || profile?.email || "";
+  const displayCity = profile?.city || "";
+  const displayBirthDate = profile?.birth_date || "";
+  const displayTelegram = (profile?.telegram || "").replace("@", "");
+
   return (
     <>
       <Panel primary>
@@ -235,29 +263,32 @@ function ProfileTab() {
           </div>
           <div className="min-w-0">
             <h2 className="break-words text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-              {USER_DATA.fullName}
+              {displayName}
             </h2>
             <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
               {t("profile.subtitle")}
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div
+          key={`${displayName}-${displayPhone}-${displayEmail}`}
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
+        >
           <Field
             label={t("profile.fullName")}
             icon={User}
-            defaultValue={USER_DATA.fullName}
+            defaultValue={displayName}
             className="sm:col-span-2"
           />
           <Field
             label={t("profile.birthDate")}
             icon={Calendar}
-            defaultValue={USER_DATA.birthDate}
+            defaultValue={displayBirthDate}
           />
           <Field
             label={t("profile.city")}
             icon={MapPin}
-            defaultValue={USER_DATA.city}
+            defaultValue={displayCity}
           />
         </div>
       </Panel>
@@ -266,23 +297,26 @@ function ProfileTab() {
         <h3 className="mb-6 text-lg font-bold tracking-[-0.01em]">
           {t("profile.contactTitle")}
         </h3>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div
+          key={`contact-${displayPhone}-${displayEmail}-${displayTelegram}`}
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
+        >
           <Field
             label={t("profile.phone")}
             icon={Smartphone}
             type="tel"
-            defaultValue={USER_DATA.phone}
+            defaultValue={displayPhone}
           />
           <Field
             label={t("profile.backupEmail")}
             icon={Mail}
             type="email"
-            defaultValue={USER_DATA.backupEmail}
+            defaultValue={displayEmail}
           />
           <Field
             label={t("profile.telegram")}
             prefix="@"
-            defaultValue={USER_DATA.telegram.replace("@", "")}
+            defaultValue={displayTelegram}
             className="sm:col-span-2"
           />
         </div>

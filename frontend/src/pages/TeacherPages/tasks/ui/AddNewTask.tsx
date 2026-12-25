@@ -93,13 +93,19 @@ const AddNewTask = ({
   open,
   onClose,
   onSave,
-  groups = ["Frontend N32", "Python Backend #12", "Web Dasturlash #08"],
+  groups = [],
 }: AddNewTaskProps) => {
   const reduce = useReducedMotion() ?? false;
   const [group, setGroup] = useState(groups[0] ?? "");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!group && groups.length > 0) {
+      setGroup(groups[0]);
+    }
+  }, [groups, group]);
 
   useEffect(() => {
     if (!open) return;

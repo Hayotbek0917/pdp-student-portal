@@ -5,13 +5,15 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { studentApi } from "../../../shared/api/student.api";
+import { buildWsUrl } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 type NotifType = "success" | "warning" | "info";
 
 interface NotifItem {
-  id: number;
+  id: number | string;
   title: string;
   description: string;
   time: string;
@@ -102,68 +104,99 @@ export default function NotificationsPage() {
   const navigate = useNavigate();
   const reduce = useReducedMotion() ?? false;
 
-  const MOCK_NOTIFICATIONS: NotifItem[] = [
-    {
-      id: 1,
-      title: t("items.lessonConfirmed.title"),
-      description: t("items.lessonConfirmed.description"),
-      time: t("items.lessonConfirmed.time"),
-      isRead: false,
-      type: "success",
-    },
-    {
-      id: 2,
-      title: t("items.homeworkReminder.title"),
-      description: t("items.homeworkReminder.description"),
-      time: t("items.homeworkReminder.time"),
-      isRead: false,
-      type: "warning",
-    },
-    {
-      id: 3,
-      title: t("items.newGrade.title"),
-      description: t("items.newGrade.description"),
-      time: t("items.newGrade.time"),
-      isRead: true,
-    },
-    {
-      id: 4,
-      title: t("items.duelInvite.title"),
-      description: t("items.duelInvite.description"),
-      time: t("items.duelInvite.time"),
-      isRead: true,
-    },
-    {
-      id: 5,
-      title: t("items.streak.title"),
-      description: t("items.streak.description"),
-      time: t("items.streak.time"),
-      isRead: true,
-    },
-  ];
-
-  const [notifications, setNotifications] =
-    useState<NotifItem[]>(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotifItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    studentApi
+      .getNotifications()
+      .then((res) => {
+        if (!cancelled) {
+          setNotifications(
+            res.map((n) => ({
+              id: n.id,
+              title: n.title,
+              description: n.description,
+              time: n.time,
+              isRead: n.isRead,
+              type: n.type,
+            })),
+          );
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    const wsUrl = buildWsUrl("/ws/notifications/");
+    const ws = wsUrl ? new WebSocket(wsUrl) : null;
+    if (ws) {
+      ws.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === "notification.new" && payload.notification) {
+            const n = payload.notification;
+            setNotifications((prev) => [
+              {
+                id: n.id,
+                title: n.title,
+                description: n.description,
+                time: n.time,
+                isRead: n.isRead,
+                type: n.type,
+              },
+              ...prev.filter((item) => item.id !== n.id),
+            ]);
+          }
+        } catch {
+          // Ignore malformed frame.
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      ws?.close();
+    };
   }, []);
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try {
+      await studentApi.markAllNotificationsRead();
+    } catch {
+      // Ignore transient error.
+    }
   };
 
-  const markAsRead = (id: number) => {
+  const markAsRead = async (id: number | string) => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
     );
+    if (typeof id === "string") {
+      try {
+        await studentApi.markNotificationRead(id);
+      } catch {
+        // Ignore transient error.
+      }
+    }
   };
 
-  const deleteNotification = (e: React.MouseEvent, id: number) => {
+  const deleteNotification = async (
+    e: React.MouseEvent,
+    id: number | string,
+  ) => {
     e.stopPropagation();
     setNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (typeof id === "string") {
+      try {
+        await studentApi.deleteNotification(id);
+      } catch {
+        // Ignore transient error.
+      }
+    }
   };
 
   return (

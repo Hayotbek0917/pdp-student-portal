@@ -27,6 +27,8 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import choco from "../../../shared/assets/images/asd123.jpg";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
+import { chatApi } from "../../../shared/api/chat.api";
+import { buildWsUrl } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -57,101 +59,7 @@ interface Chat {
   messages: Message[];
 }
 
-const CHATS: Chat[] = [
-  {
-    id: 1,
-    name: "P37",
-    subtitle: "Nargiza: Заболела",
-    time: "23 Oct",
-    date: "2026-10-23",
-    avatar: "https://i.pravatar.cc/150?u=eng",
-    unread: 2,
-    isRead: false,
-    pinnedMessageId: null,
-    messages: [
-      {
-        id: 1,
-        sender: "them",
-        text: "Assalomu alaykum, bugungi darsga kela olmayman.",
-        time: "10:00",
-      },
-      {
-        id: 2,
-        sender: "them",
-        text: "Заболела, uzr so'rayman.",
-        time: "10:02",
-      },
-      {
-        id: 3,
-        sender: "me",
-        text: "Yaxshi, tezroq tuzalib keting. Uy vazifasini yuboraman.",
-        time: "10:05",
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Academic Support",
-    subtitle: "Raxmat",
-    time: "20 Aug",
-    date: "2026-08-20",
-    avatar: "https://i.pravatar.cc/150?u=academic",
-    unread: 0,
-    isRead: true,
-    pinnedMessageId: null,
-    messages: [
-      {
-        id: 1,
-        sender: "me",
-        text: "Sertifikatimni qanday olsam bo'ladi?",
-        time: "14:00",
-      },
-      {
-        id: 2,
-        sender: "them",
-        text: "Platformadan yuklab olishingiz mumkin. Raxmat!",
-        time: "14:30",
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: "Administrator",
-    subtitle: "No messages yet",
-    time: "",
-    date: "",
-    avatar: "https://i.pravatar.cc/150?u=admin",
-    unread: 0,
-    isRead: true,
-    pinnedMessageId: null,
-    messages: [],
-  },
-  {
-    id: 4,
-    name: "Mentor: Sardor",
-    subtitle: "Kodni tekshirdim, hammasi joyida",
-    time: "19 Aug",
-    date: "2026-08-19",
-    avatar: "https://i.pravatar.cc/150?u=sardor",
-    unread: 1,
-    isRead: false,
-    pinnedMessageId: null,
-    messages: [
-      {
-        id: 1,
-        sender: "them",
-        text: "Loyihangizni ko'rib chiqdim. Juda yaxshi chiqibdi!",
-        time: "09:00",
-      },
-      {
-        id: 2,
-        sender: "me",
-        text: "Katta rahmat! Yana nimalarni yaxshilashim kerak?",
-        time: "09:15",
-      },
-    ],
-  },
-];
+const CHATS: Chat[] = [];
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPT_FILES = "image/*,application/pdf,.doc,.docx,.txt,.zip";
@@ -523,6 +431,17 @@ export default function ChatPage() {
   const [fileError, setFileError] = useState<string | null>(null);
   const createdObjectUrlsRef = useRef<string[]>([]);
   const previewUrlRef = useRef<string | null>(null);
+  const roomIdMapRef = useRef<Record<number, string>>({});
+  const msgIdMapRef = useRef<Record<number, string>>({});
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const hashId = (uuid: string): number => {
+    let h = 0;
+    for (let i = 0; i < uuid.length; i++) {
+      h = (h * 31 + uuid.charCodeAt(i)) | 0;
+    }
+    return Math.abs(h) || 1;
+  };
 
   useEffect(() => {
     const urls = createdObjectUrlsRef.current;
@@ -537,9 +456,158 @@ export default function ChatPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    chatApi
+      .getRooms()
+      .then((rooms) => {
+        if (cancelled) return;
+        const mapped: Chat[] = rooms.map((r) => {
+          const nid = hashId(r.id);
+          roomIdMapRef.current[nid] = r.id;
+          return {
+            id: nid,
+            name: r.name,
+            subtitle: r.subtitle,
+            time: r.time,
+            date: r.date,
+            avatar: r.avatar || choco,
+            unread: r.unread,
+            isRead: r.isRead,
+            pinnedMessageId: null,
+            messages: [],
+          };
+        });
+        setChats(mapped);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!activeChatId) return;
+    const realRoomId = roomIdMapRef.current[activeChatId];
+    if (!realRoomId) return;
+
+    let cancelled = false;
+    chatApi
+      .getMessages(realRoomId)
+      .then((msgs) => {
+        if (cancelled) return;
+        let pinnedNumId: number | null = null;
+        const mapped: Message[] = msgs.map((m) => {
+          const mid = hashId(m.id);
+          msgIdMapRef.current[mid] = m.id;
+          if (m.is_pinned) pinnedNumId = mid;
+          return {
+            id: mid,
+            sender: m.sender,
+            text: m.text,
+            time: m.time,
+            edited: Boolean(m.edited_at),
+            attachment: m.attachment
+              ? {
+                  name: m.attachment.name,
+                  size: m.attachment.size,
+                  type: m.attachment.type,
+                  url: m.attachment.url,
+                }
+              : undefined,
+          };
+        });
+        setChats((prev) =>
+          prev.map((c) =>
+            c.id === activeChatId
+              ? { ...c, messages: mapped, pinnedMessageId: pinnedNumId }
+              : c,
+          ),
+        );
+      })
+      .catch(() => {});
+
+    const wsUrl = buildWsUrl(`/ws/chat/${realRoomId}/`);
+    const ws = wsUrl ? new WebSocket(wsUrl) : null;
+    wsRef.current = ws;
+    if (ws) {
+      ws.onmessage = (evt) => {
+        try {
+          const data = JSON.parse(evt.data);
+          if (data.type === "message.new" && data.message) {
+            const m = data.message;
+            const mid = hashId(m.id);
+            msgIdMapRef.current[mid] = m.id;
+            const incoming: Message = {
+              id: mid,
+              sender: m.sender,
+              text: m.text,
+              time: m.time,
+              edited: Boolean(m.edited_at),
+              attachment: m.attachment
+                ? {
+                    name: m.attachment.name,
+                    size: m.attachment.size,
+                    type: m.attachment.type,
+                    url: m.attachment.url,
+                  }
+                : undefined,
+            };
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === activeChatId && !c.messages.some((x) => x.id === mid)
+                  ? {
+                      ...c,
+                      messages: [...c.messages, incoming],
+                      subtitle: incoming.text || c.subtitle,
+                      time: incoming.time,
+                    }
+                  : c,
+              ),
+            );
+          } else if (data.type === "message.edit" && data.message) {
+            const mid = hashId(data.message.id);
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === activeChatId
+                  ? {
+                      ...c,
+                      messages: c.messages.map((x) =>
+                        x.id === mid
+                          ? { ...x, text: data.message.text, edited: true }
+                          : x,
+                      ),
+                    }
+                  : c,
+              ),
+            );
+          } else if (data.type === "message.pin") {
+            const mid = hashId(data.message_id);
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === activeChatId
+                  ? {
+                      ...c,
+                      pinnedMessageId: data.is_pinned ? mid : null,
+                    }
+                  : c,
+              ),
+            );
+          }
+        } catch {
+          // Ignore malformed frame.
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      ws?.close();
+      wsRef.current = null;
+    };
+  }, [activeChatId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -617,9 +685,59 @@ export default function ChatPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleSendMessage = (e: FormEvent) => {
+  const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSend || !activeChat) return;
+
+    const realRoomId = activeChatId ? roomIdMapRef.current[activeChatId] : undefined;
+    const textToSend = newMessage;
+    const fileToSend = attachedFile;
+
+    if (realRoomId) {
+      setNewMessage("");
+      clearAttachment();
+      try {
+        const sent = await chatApi.sendMessage(realRoomId, {
+          text: textToSend,
+          attachment: fileToSend,
+        });
+        const mid = hashId(sent.id);
+        msgIdMapRef.current[mid] = sent.id;
+        setChats((prev) =>
+          prev.map((c) =>
+            c.id === activeChatId && !c.messages.some((x) => x.id === mid)
+              ? {
+                  ...c,
+                  messages: [
+                    ...c.messages,
+                    {
+                      id: mid,
+                      sender: "me",
+                      text: sent.text,
+                      time: sent.time,
+                      attachment: sent.attachment
+                        ? {
+                            name: sent.attachment.name,
+                            size: sent.attachment.size,
+                            type: sent.attachment.type,
+                            url: sent.attachment.url,
+                          }
+                        : undefined,
+                    },
+                  ],
+                  subtitle: sent.attachment
+                    ? `📎 ${sent.attachment.name}`
+                    : sent.text || c.subtitle,
+                  time: sent.time,
+                }
+              : c,
+          ),
+        );
+      } catch {
+        // Keep UI responsive.
+      }
+      return;
+    }
 
     const attachmentUrl = attachedFile
       ? URL.createObjectURL(attachedFile)
@@ -665,7 +783,7 @@ export default function ChatPage() {
     clearAttachment();
   };
 
-  const togglePin = (chatId: number, msgId: number) => {
+  const togglePin = async (chatId: number, msgId: number) => {
     setChats((prev) =>
       prev.map((c) =>
         c.id === chatId
@@ -676,9 +794,17 @@ export default function ChatPage() {
           : c,
       ),
     );
+    const realMsgId = msgIdMapRef.current[msgId];
+    if (realMsgId) {
+      try {
+        await chatApi.togglePinMessage(realMsgId);
+      } catch {
+        // Ignore transient failure.
+      }
+    }
   };
 
-  const editMessage = (chatId: number, msgId: number, newText: string) => {
+  const editMessage = async (chatId: number, msgId: number, newText: string) => {
     setChats((prev) =>
       prev.map((c) =>
         c.id === chatId
@@ -695,6 +821,14 @@ export default function ChatPage() {
           : c,
       ),
     );
+    const realMsgId = msgIdMapRef.current[msgId];
+    if (realMsgId) {
+      try {
+        await chatApi.editMessage(realMsgId, newText);
+      } catch {
+        // Ignore transient failure.
+      }
+    }
   };
 
   const pinnedMsg = activeChat?.messages.find(

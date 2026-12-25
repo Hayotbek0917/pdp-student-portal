@@ -114,15 +114,16 @@ def test_leaderboard_vacancies_events_payments_and_support(auth_client):
     dup_res = auth_client.post(f"/api/v1/events/{event.id}/register/")
     assert dup_res.status_code == 409
 
-    # Wallet top-up
+    # Wallet top-up creates PENDING intent; balance is NOT credited until verified webhook
     topup_res = auth_client.post(
         "/api/v1/payments/top-up/",
         {"amount_uzs": 250000, "method": "payme"},
         format="json",
     )
     assert topup_res.status_code == 201
+    assert topup_res.data["status"] == "Kutilmoqda"
     pay_overview = auth_client.get("/api/v1/payments/")
-    assert pay_overview.data["balance_uzs"] == 1450000 + 250000
+    assert pay_overview.data["balance_uzs"] == 1450000
 
     # Support modal ticket
     ticket_res = auth_client.post(

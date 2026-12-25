@@ -4,70 +4,13 @@ import type { LucideIcon } from "lucide-react";
 
 // ─── Интерфейсы и данные ───
 export interface Student {
-  id: number;
+  id: number | string;
   name: string;
   attendance: number;
   today: string;
 
-  medal?: "gold" | "silver" | "bronze";
+  medal?: "gold" | "silver" | "bronze" | null;
 }
-
-const STUDENTS: Student[] = [
-  {
-    id: 1,
-    name: "Madina Tursunova",
-    attendance: 96,
-    today: "Kelgan",
-
-    medal: "gold",
-  },
-  {
-    id: 2,
-    name: "Javohir Aliyev",
-    attendance: 94,
-    today: "Kelgan",
-
-    medal: "silver",
-  },
-  {
-    id: 3,
-    name: "Azizbek Karimov",
-    attendance: 92,
-    today: "Kelgan",
-
-    medal: "bronze",
-  },
-  {
-    id: 4,
-    name: "Shahnoza Sobirova",
-    attendance: 88,
-    today: "Sababli",
-  },
-  {
-    id: 5,
-    name: "Bekzod Umarov",
-    attendance: 82,
-    today: "Kelgan",
-  },
-  {
-    id: 6,
-    name: "Diyor Rustamov",
-    attendance: 78,
-    today: "Sababsiz",
-  },
-  {
-    id: 7,
-    name: "Kamola Nurmatova",
-    attendance: 75,
-    today: "Sababli",
-  },
-  {
-    id: 8,
-    name: "Sardor To'rayev",
-    attendance: 70,
-    today: "Kelgan",
-  },
-];
 
 const TODAY: Record<string, { icon: LucideIcon; color: string }> = {
   Kelgan: { icon: CheckCircle2, color: "text-emerald-500" },
@@ -122,8 +65,15 @@ function Today({ status }: { status: string }) {
 }
 
 // ─── Основной компонент ───
-const GradesTable = ({ filter = null }: { filter?: string | null }) => {
-  const list = STUDENTS.filter((s) => !filter || s.today === filter);
+const GradesTable = ({
+  filter = null,
+  students,
+}: {
+  filter?: string | null;
+  students?: Student[];
+}) => {
+  const source = students ?? [];
+  const list = source.filter((s) => !filter || s.today === filter);
 
   return (
     <>

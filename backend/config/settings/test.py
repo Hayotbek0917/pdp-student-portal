@@ -7,6 +7,9 @@ from .base import *  # noqa: F403
 DEBUG = False
 ENABLE_SWAGGER = True
 SMS_BACKEND = "apps.core.sms.LocMemSMSBackend"
+if len(SECRET_KEY) < 32:  # noqa: F405
+    SECRET_KEY = "test-only-insecure-secret-key-at-least-32-bytes-long!"
+PAYMENT_WEBHOOK_SECRET = "test-payment-webhook-secret-key-at-least-32-bytes!"
 
 DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
 
@@ -33,6 +36,8 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "login": "1000/min",
     "otp_request": "1000/min",
     "otp_verify": "1000/min",
+    "password_reset": "1000/min",
+    "token_refresh": "1000/min",
 }
 
 if os.getenv("TEST_USE_SQLITE", "0") == "1":

@@ -502,7 +502,7 @@ export default function DashboardPage() {
           </div>
         </div>
         <Greeting
-          greeting={t("welcome.greeting")}
+          greeting={t("welcome.greeting", { name: student?.name ?? "" })}
           subtitle={t("welcome.subtitle")}
           isDark={isDark}
         />

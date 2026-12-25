@@ -24,6 +24,10 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
 
 import GradesTable from "../../../shared/ui/Table/GradesTable";
+import {
+  studentApi,
+  type StudentGradesOverview,
+} from "../../../shared/api/student.api";
 
 type StatusKey = "present" | "excused" | "absent";
 
@@ -32,33 +36,6 @@ const GRADE_FILTER_MAP: Record<StatusKey, string> = {
   excused: "Sababli",
   absent: "Sababsiz",
 };
-
-const ATTENDANCE_TODAY: StatusKey[] = [
-  "present",
-  "present",
-  "present",
-  "excused",
-  "present",
-  "absent",
-  "excused",
-  "present",
-];
-
-// Демо-данные студентов для расчёта "Eng yuqori / Eng past natija"
-type StudentRating = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  score: number;
-};
-
-const STUDENTS_RATINGS: StudentRating[] = [
-  { id: "1", firstName: "Azizbek", lastName: "Karimov", score: 92 },
-  { id: "2", firstName: "Malika", lastName: "Yusupova", score: 88 },
-  { id: "3", firstName: "Jasur", lastName: "Toshmatov", score: 76 },
-  { id: "4", firstName: "Dilnoza", lastName: "Rahimova", score: 84 },
-  { id: "5", firstName: "Sardor", lastName: "Aliyev", score: 62 },
-];
 
 type Stat = {
   id: string;
@@ -493,13 +470,15 @@ function MonthPicker({
 function Sidebar({
   filter,
   onFilter,
+  attendanceToday,
 }: {
   filter: StatusKey | null;
   onFilter: (s: StatusKey | null) => void;
+  attendanceToday?: StatusKey[];
 }) {
   const { t } = useTranslation("studentGrades");
-  const count = (s: StatusKey) =>
-    ATTENDANCE_TODAY.filter((x) => x === s).length;
+  const list = attendanceToday ?? [];
+  const count = (s: StatusKey) => list.filter((x) => x === s).length;
 
   const labels: Record<StatusKey, string> = {
     present: t("attendance.statuses.present"),
@@ -517,7 +496,7 @@ function Sidebar({
       <h2 className="text-sm font-semibold">{t("attendance.title")}</h2>
       <p className="mt-2 text-4xl font-bold tracking-[-0.03em] tabular-nums">
         <Counter value={count("present")} suffix="" />
-        <span className={`text-lg ${MUTED}`}> / {ATTENDANCE_TODAY.length}</span>
+        <span className={`text-lg ${MUTED}`}> / {list.length}</span>
       </p>
       <div aria-hidden className="mt-3 flex h-2.5 gap-1">
         {STATUSES.map((s, i) => (
@@ -625,45 +604,76 @@ const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export default function GradesPage() {
   const { t } = useTranslation("studentGrades");
   const [isLoading, setIsLoading] = useState(true);
-  const [month, setMonth] = useState<Month>({ month: 9, year: 2026 });
+  const [month, setMonth] = useState<Month>({
+    month: new Date().getMonth(),
+    year: new Date().getFullYear(),
+  });
   const [filter, setFilter] = useState<StatusKey | null>(null);
+  const [apiGrades, setApiGrades] = useState<StudentGradesOverview | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+    let cancelled = false;
+    studentApi
+      .getGrades({
+        month: month.month + 1,
+        year: month.year,
+      })
+      .then((res) => {
+        if (!cancelled) setApiGrades(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [month.month, month.year]);
 
   // Считаем лучший и худший результат + средний по студентам
   const stats = useMemo<Stat[]>(() => {
-    const sorted = [...STUDENTS_RATINGS].sort((a, b) => b.score - a.score);
-    const best = sorted[0];
-    const worst = sorted[sorted.length - 1];
-    const average = Math.round(
-      STUDENTS_RATINGS.reduce((sum, s) => sum + s.score, 0) /
-        STUDENTS_RATINGS.length,
-    );
-
+    if (apiGrades && apiGrades.students.length) {
+      const sorted = [...apiGrades.students].sort((a, b) => b.score - a.score);
+      const best = sorted[0];
+      const worst = sorted[sorted.length - 1];
+      const average = Math.round(
+        apiGrades.students.reduce((sum, s) => sum + s.score, 0) /
+          apiGrades.students.length,
+      );
+      return [
+        { id: "average-grade", labelKey: "stats.averageGrade", value: average },
+        {
+          id: "highest-result",
+          labelKey: "stats.highestResult",
+          value: best.score,
+          studentName: best.name,
+        },
+        {
+          id: "lowest-result",
+          labelKey: "stats.lowestResult",
+          value: worst.score,
+          studentName: worst.name,
+          isLow: true,
+        },
+      ];
+    }
     return [
-      {
-        id: "average-grade",
-        labelKey: "stats.averageGrade",
-        value: average,
-      },
+      { id: "average-grade", labelKey: "stats.averageGrade", value: 0 },
       {
         id: "highest-result",
         labelKey: "stats.highestResult",
-        value: best.score,
-        studentName: `${best.firstName} ${best.lastName}`,
+        value: 0,
+        studentName: "",
       },
       {
         id: "lowest-result",
         labelKey: "stats.lowestResult",
-        value: worst.score,
-        studentName: `${worst.firstName} ${worst.lastName}`,
+        value: 0,
+        studentName: "",
         isLow: true,
       },
     ];
-  }, []);
+  }, [apiGrades]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -744,11 +754,22 @@ export default function GradesPage() {
                   <div className="w-full overflow-x-auto">
                     <GradesTable
                       filter={filter ? GRADE_FILTER_MAP[filter] : null}
+                      students={apiGrades?.students}
                     />
                   </div>
                 </motion.div>
 
-                <Sidebar filter={filter} onFilter={setFilter} />
+                <Sidebar
+                  filter={filter}
+                  onFilter={setFilter}
+                  attendanceToday={apiGrades?.attendance_today.map((s) =>
+                    s === "Sababli"
+                      ? "excused"
+                      : s === "Sababsiz"
+                        ? "absent"
+                        : "present",
+                  )}
+                />
               </motion.main>
             )}
           </AnimatePresence>

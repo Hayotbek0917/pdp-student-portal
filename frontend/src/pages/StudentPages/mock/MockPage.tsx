@@ -26,21 +26,9 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useTranslation } from "react-i18next";
+import { studentApi } from "../../../shared/api/student.api";
 
-const MOCK_EXAMS = [
-  { id: 1, title: "MODULE 1" },
-  { id: 2, title: "MODULE 2" },
-  { id: 3, title: "MODULE 3" },
-  { id: 4, title: "MODULE 4" },
-  { id: 5, title: "MODULE 5" },
-  { id: 6, title: "MODULE 6" },
-  { id: 7, title: "MODULE 7" },
-  { id: 8, title: "MODULE 8" },
-  { id: 9, title: "MODULE 9" },
-  { id: 10, title: "MODULE 10" },
-] as const;
-
-type Exam = (typeof MOCK_EXAMS)[number];
+type Exam = { id: number; title: string };
 
 type Question = {
   id: number;
@@ -48,155 +36,6 @@ type Question = {
   subtitle?: string;
   body: string;
 };
-
-const MOCK_QUESTIONS: Question[] = [
-  {
-    id: 1,
-    heading: "",
-    subtitle: "",
-    body: `Quyidagi modellarni yarat:
-
-👤 User (custom user bo‘lsa yaxshi)
-username
-email
-role (ADMIN, AUTHOR, READER)
-
-📝 Post
-title
-content
-author (FK → User)
-category (FK → Category)
-tags (ManyToMany → Tag)
-is_published
-views_count
-created_at
-
-🗂 Category
-name
-
-🏷 Tag
-name
-
-❤️ Like
-user
-post
-
-👉 Constraint qo‘shing:
-1 user 1 postga faqat 1 marta like bosishi mumkin
-
-🔄 2. Serializer (advanced logic)
-PostSerializer:
-author read-only
-likes_count (annotate yoki method field)
-is_liked (request.user ga qarab)
-tags nested yoki slug orqali
-
-👉 Bonus:
-create/update da taglarni avtomatik create qilsin
-
-🔐 3. JWT Auth
-djangorestframework-simplejwt
-
-Qo‘shimcha:
-Custom token ichiga role qo‘shing
-
-🔑 4. Permission (murakkab)
-Custom permission yoz:
-
-Rules:
-ADMIN → hamma narsani qila oladi
-AUTHOR → faqat o‘z postini edit/delete
-READER → faqat o‘qiydi
-
-👉 Custom class yoz (IsAuthorOrAdmin kabi)
-
-🔎 5. Advanced Filter/Search
-django-filter
-
-Filter:
-category
-tags (multi filter)
-created_at range
-views_count > X
-
-Search:
-title
-content
-
-Ordering:
-created_at
-views_count
-likes_count
-
-⚡️ 6. ViewSet (pro level)
-PostViewSet:
-CRUD
-/like/ custom action
-/unlike/ custom action
-/popular/ → eng ko‘p ko‘rilgan postlar
-/my-posts/ → user postlari
-
-👉 views_count:
-retrieve qilinganda +1 bo‘lsin
-
-🛠 7. Admin panel (pro customization)
-Admin’da:
-Inline Like ko‘rsatish
-list_display:
-title, author, views_count, is_published
-filter:
-category, is_published
-search:
-title, content
-
-👉 Bonus:
-views_count ni readonly qiling
-
-🧠 8. Performance (important)
-select_related
-prefetch_related
-annotate bilan likes_count
-
-📄 9. Default Settings
-DEFAULT_PERMISSION → IsAuthenticated
-Pagination (limit/offset)
-Throttling qo‘shish (optional)`,
-  },
-  {
-    id: 2,
-    heading: "Model struktura",
-    subtitle: "Murakkabroq — quyidagi modellarni yarat",
-    body: `Quyidagi modellarni yarat:
-
-👤 User (custom user bo‘lsa yaxshi)
-username
-email
-role (ADMIN, AUTHOR, READER)
-
-📝 Post
-title
-content
-author (FK → User)
-category (FK → Category)
-tags (ManyToMany → Tag)
-is_published
-views_count
-created_at
-
-🗂 Category
-name
-
-🏷 Tag
-name
-
-❤️ Like
-user
-post
-
-👉 Constraint qo‘shing:
-1 user 1 postga faqat 1 marta like bosishi mumkin`,
-  },
-];
 
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
 const SPRING_UI = { type: "spring", stiffness: 400, damping: 26 } as const;
@@ -547,6 +386,7 @@ function QuestionCard({
   reduce,
   currentIndex,
   total,
+  questions,
   onNext,
   onPrev,
   onFinish,
@@ -557,6 +397,7 @@ function QuestionCard({
   reduce: boolean;
   currentIndex: number;
   total: number;
+  questions?: Question[];
   onNext: () => void;
   onPrev: () => void;
   onFinish: () => void;
@@ -565,11 +406,13 @@ function QuestionCard({
   onRestart: () => void;
 }) {
   const { t } = useTranslation("studentMock");
-  const question = MOCK_QUESTIONS[currentIndex];
-  const current = currentIndex + 1;
-  const progressPct = Math.round((current / total) * 100);
+  const pool = questions ?? [];
+  const question = pool[currentIndex] ?? pool[0] ?? null;
+  const safeTotal = Math.max(1, total);
+  const current = pool.length ? currentIndex + 1 : 0;
+  const progressPct = pool.length ? Math.round((current / safeTotal) * 100) : 0;
   const [shownPct, setShownPct] = useState(reduce ? progressPct : 0);
-  const isLast = currentIndex + 1 === total;
+  const isLast = pool.length > 0 && currentIndex + 1 === safeTotal;
 
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -708,6 +551,16 @@ function QuestionCard({
                   {t("finished.restart")}
                 </Button>
               </motion.div>
+            ) : !question ? (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="py-12 text-center text-sm text-[var(--settings-text-muted)]"
+              >
+                —
+              </motion.div>
             ) : (
               <motion.div
                 key={question.id}
@@ -790,22 +643,62 @@ export default function MockPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [apiExams, setApiExams] = useState<Exam[] | null>(null);
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [liveQuestions, setLiveQuestions] = useState<Question[] | undefined>(undefined);
+  const [liveTotal, setLiveTotal] = useState<number>(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    studentApi
+      .getMockModules()
+      .then((mods) => {
+        if (!cancelled) {
+          setApiExams(mods.map((m) => ({ id: m.id, title: m.title })));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handleStart = (examId: number) => {
+  const exams: Exam[] = apiExams ?? [];
+
+  const handleStart = async (examId: number) => {
     setActiveExam(examId);
     setIsLocked(false);
     setCurrentIndex(0);
     setIsFinished(false);
     setConfirmOpen(false);
+    if (apiExams) {
+      try {
+        const [qData, attempt] = await Promise.all([
+          studentApi.getMockQuestions(examId),
+          studentApi.startMockAttempt(examId),
+        ]);
+        setLiveQuestions(
+          qData.questions.map((q) => ({
+            id: q.id,
+            heading: q.heading,
+            subtitle: q.subtitle,
+            body: q.code_snippet ? `${q.body}\n\n${q.code_snippet}` : q.body,
+          })),
+        );
+        setLiveTotal(qData.questions.length);
+        setAttemptId(attempt.id);
+      } catch {
+        setLiveQuestions([]);
+        setLiveTotal(0);
+      }
+    }
   };
 
   const handleNext = () => {
-    if (currentIndex + 1 >= MOCK_QUESTIONS.length) return;
+    if (currentIndex + 1 >= liveTotal) return;
     setCurrentIndex((i) => i + 1);
   };
 
@@ -815,9 +708,17 @@ export default function MockPage() {
 
   const handleFinish = () => setConfirmOpen(true);
 
-  const confirmFinish = () => {
+  const confirmFinish = async () => {
     setConfirmOpen(false);
     setCurrentIndex(0);
+    if (attemptId) {
+      try {
+        await studentApi.finishMockAttempt(attemptId, {});
+        setAttemptId(null);
+      } catch {
+        // Ignore transient failure.
+      }
+    }
     setIsFinished(true);
   };
 
@@ -886,7 +787,8 @@ export default function MockPage() {
                   <QuestionCard
                     reduce={reduce}
                     currentIndex={currentIndex}
-                    total={MOCK_QUESTIONS.length}
+                    total={liveTotal}
+                    questions={liveQuestions}
                     onNext={handleNext}
                     onPrev={handlePrev}
                     onFinish={handleFinish}
@@ -901,7 +803,7 @@ export default function MockPage() {
                     variants={listVariants}
                     className="flex flex-col gap-2.5"
                   >
-                    {MOCK_EXAMS.map((exam, index) => (
+                    {exams.map((exam, index) => (
                       <ExamRow
                         key={exam.id}
                         exam={exam}

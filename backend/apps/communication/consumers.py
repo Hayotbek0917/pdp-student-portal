@@ -1,22 +1,51 @@
-"""Django Channels WebSocket consumers for real-time Chat and Notifications."""
+"""Django Channels WebSocket consumers for real-time Chat, Presence, and Notifications."""
 
 import json
 import uuid
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
+from django.core.cache import cache
 
 from apps.communication.models import ChatParticipant, Notification
-from apps.communication.services import mark_room_read, send_chat_message
+from apps.communication.services import (
+    edit_chat_message,
+    mark_room_read,
+    send_chat_message,
+    toggle_pin_message,
+)
 from apps.core.exceptions import DomainError
 
 MAX_CHAT_MESSAGE_LENGTH = 4000
+PRESENCE_TTL_SECONDS = 120
+
+
+def _presence_key(user_id) -> str:
+    return f"ws_online:{user_id}"
+
+
+def is_user_online(user_id) -> bool:
+    try:
+        return bool(cache.get(_presence_key(user_id)))
+    except Exception:
+        return False
+
+
+def _set_presence(user_id, online: bool) -> None:
+    try:
+        if online:
+            cache.set(_presence_key(user_id), "1", timeout=PRESENCE_TTL_SECONDS)
+        else:
+            cache.delete(_presence_key(user_id))
+    except Exception:
+        pass
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
-    """Real-time chat room WebSocket (`ws/chat/<room_id>/?token=<jwt>`)."""
+    """Real-time chat room WebSocket (`ws/chat/<room_id>/`)."""
 
     async def connect(self):
+        self._joined_group = False
         user = self.scope.get("user")
         self.room_id = self.scope["url_route"]["kwargs"]["room_id"]
         self.room_group_name = f"chat_{self.room_id}"
@@ -37,11 +66,37 @@ class ChatConsumer(AsyncWebsocketConsumer):
             return
 
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
-        await self.accept()
+        self._joined_group = True
+        subprotocol = self.scope.get("ws_subprotocol")
+        await self.accept(subprotocol=subprotocol) if subprotocol else await self.accept()
+        _set_presence(user.id, True)
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                "type": "chat.presence",
+                "user_id": str(user.id),
+                "is_online": True,
+            },
+        )
 
     async def disconnect(self, close_code):
-        if hasattr(self, "room_group_name"):
+        if getattr(self, "_joined_group", False):
+            user = self.scope.get("user")
+            if user and user.is_authenticated:
+                _set_presence(user.id, False)
+                await self.channel_layer.group_send(
+                    self.room_group_name,
+                    {
+                        "type": "chat.presence",
+                        "user_id": str(user.id),
+                        "is_online": False,
+                    },
+                )
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+            self._joined_group = False
+
+    async def _send_error(self, code: str, message: str) -> None:
+        await self.send(text_data=json.dumps({"type": "error", "code": code, "message": message}))
 
     async def receive(self, text_data=None, bytes_data=None):
         if not text_data:
@@ -49,25 +104,32 @@ class ChatConsumer(AsyncWebsocketConsumer):
         try:
             data = json.loads(text_data)
         except json.JSONDecodeError:
-            await self.send(text_data=json.dumps({"type": "error", "message": "Invalid JSON payload"}))
+            await self._send_error("invalid_json", "Invalid JSON payload")
+            return
+
+        if not isinstance(data, dict):
+            await self._send_error("invalid_payload", "JSON payload obyekt bo'lishi kerak.")
             return
 
         event_type = data.get("type")
         user = self.scope["user"]
+        _set_presence(user.id, True)
+
+        if event_type == "ping":
+            await self.send(text_data=json.dumps({"type": "pong"}))
+            return
 
         if event_type == "message.send":
-            text = (data.get("text") or "").strip()
+            raw_text = data.get("text")
+            if not isinstance(raw_text, str):
+                await self._send_error("invalid_message", "Xabar matni string bo'lishi kerak.")
+                return
+            text = raw_text.strip()
             if not text:
-                await self.send(
-                    text_data=json.dumps({"type": "error", "code": "empty_message", "message": "Xabar matni bo'sh bo'lishi mumkin emas."})
-                )
+                await self._send_error("empty_message", "Xabar matni bo'sh bo'lishi mumkin emas.")
                 return
             if len(text) > MAX_CHAT_MESSAGE_LENGTH:
-                await self.send(
-                    text_data=json.dumps(
-                        {"type": "error", "code": "message_too_long", "message": "Xabar matni 4000 belgidan oshmasligi kerak."}
-                    )
-                )
+                await self._send_error("message_too_long", "Xabar matni 4000 belgidan oshmasligi kerak.")
                 return
             try:
                 await database_sync_to_async(send_chat_message)(
@@ -76,10 +138,38 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     text=text,
                 )
             except DomainError as exc:
-                await self.send(
-                    text_data=json.dumps({"type": "error", "code": exc.code, "message": exc.message})
+                await self._send_error(exc.error_code, str(exc.detail))
+        elif event_type == "message.edit":
+            msg_id = data.get("message_id")
+            raw_text = data.get("text")
+            if not isinstance(raw_text, str) or not msg_id:
+                await self._send_error("invalid_payload", "message_id va text kiritilishi shart.")
+                return
+            try:
+                await database_sync_to_async(edit_chat_message)(
+                    user=user,
+                    message_id=str(msg_id),
+                    text=raw_text,
                 )
+            except DomainError as exc:
+                await self._send_error(exc.error_code, str(exc.detail))
+        elif event_type == "message.pin":
+            msg_id = data.get("message_id")
+            if not msg_id:
+                await self._send_error("invalid_payload", "message_id kiritilishi shart.")
+                return
+            try:
+                await database_sync_to_async(toggle_pin_message)(
+                    user=user,
+                    message_id=str(msg_id),
+                )
+            except DomainError as exc:
+                await self._send_error(exc.error_code, str(exc.detail))
         elif event_type == "typing":
+            if not await self._is_room_member(user.id, self.room_id):
+                await self._send_error("chat_forbidden", "Suhbatga a'zo emassiz.")
+                await self.close(code=4003)
+                return
             await self.channel_layer.group_send(
                 self.room_group_name,
                 {
@@ -93,19 +183,34 @@ class ChatConsumer(AsyncWebsocketConsumer):
             try:
                 await database_sync_to_async(mark_room_read)(user=user, room_id=self.room_id)
             except DomainError as exc:
-                await self.send(
-                    text_data=json.dumps({"type": "error", "code": exc.code, "message": exc.message})
-                )
+                await self._send_error(exc.error_code, str(exc.detail))
         else:
-            await self.send(
-                text_data=json.dumps({"type": "error", "code": "unknown_event", "message": "Noto'g'ri hodisa turi."})
-            )
+            await self._send_error("unknown_event", "Noto'g'ri hodisa turi.")
 
     async def chat_message(self, event):
         msg = dict(event["message"])
         current_user_id = str(self.scope["user"].id)
         msg["sender"] = "me" if msg.get("sender_id") == current_user_id else "them"
         await self.send(text_data=json.dumps({"type": "message.new", "message": msg}))
+
+    async def chat_edit(self, event):
+        await self.send(text_data=json.dumps({"type": "message.edit", "message": event["message"]}))
+
+    async def chat_pin(self, event):
+        await self.send(text_data=json.dumps({"type": "message.pin", **event["payload"]}))
+
+    async def chat_presence(self, event):
+        if event["user_id"] == str(self.scope["user"].id):
+            return
+        await self.send(
+            text_data=json.dumps(
+                {
+                    "type": "presence.update",
+                    "user_id": event["user_id"],
+                    "is_online": event["is_online"],
+                }
+            )
+        )
 
     async def chat_typing(self, event):
         if event["user_id"] == str(self.scope["user"].id):
@@ -138,9 +243,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
 
 class NotificationConsumer(AsyncWebsocketConsumer):
-    """Real-time notification stream & unread counter (`ws/notifications/?token=<jwt>`)."""
+    """Real-time notification stream & unread counter (`ws/notifications/`)."""
 
     async def connect(self):
+        self._joined_group = False
         user = self.scope.get("user")
         if not user or not user.is_authenticated:
             await self.close(code=4001)
@@ -148,7 +254,10 @@ class NotificationConsumer(AsyncWebsocketConsumer):
 
         self.group_name = f"notifications_{user.id}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
-        await self.accept()
+        self._joined_group = True
+        subprotocol = self.scope.get("ws_subprotocol")
+        await self.accept(subprotocol=subprotocol) if subprotocol else await self.accept()
+        _set_presence(user.id, True)
 
         unread = await self._get_unread_count(user.id)
         await self.send(
@@ -156,8 +265,12 @@ class NotificationConsumer(AsyncWebsocketConsumer):
         )
 
     async def disconnect(self, close_code):
-        if hasattr(self, "group_name"):
+        if getattr(self, "_joined_group", False):
+            user = self.scope.get("user")
+            if user and user.is_authenticated:
+                _set_presence(user.id, False)
             await self.channel_layer.group_discard(self.group_name, self.channel_name)
+            self._joined_group = False
 
     async def receive(self, text_data=None, bytes_data=None):
         if not text_data:
@@ -166,7 +279,10 @@ class NotificationConsumer(AsyncWebsocketConsumer):
             data = json.loads(text_data)
         except json.JSONDecodeError:
             return
+        if not isinstance(data, dict):
+            return
 
+        _set_presence(self.scope["user"].id, True)
         if data.get("type") == "ping":
             await self.send(text_data=json.dumps({"type": "pong"}))
         elif data.get("type") == "notification.mark_read" and data.get("id"):

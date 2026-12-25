@@ -1,6 +1,6 @@
-from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, OpenApiTypes, extend_schema
 from rest_framework import status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,6 +10,7 @@ from apps.communication.models import SupportTicket
 from apps.communication.serializers import (
     ChatMessageSerializer,
     ChatRoomListSerializer,
+    DirectRoomCreateSerializer,
     GlobalSearchResponseSerializer,
     NotificationSerializer,
     SendMessageSerializer,
@@ -35,23 +36,52 @@ class ChatRoomListView(APIView):
         return Response(ChatRoomListSerializer(rooms, many=True).data)
 
 
-class ChatMessageListCreateView(APIView):
+class ChatDirectRoomView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
         tags=["Chat"],
+        summary="Open or Create Direct Chat Room",
+        description="Creates or retrieves a 1:1 direct room with a mentor or student.",
+        request=DirectRoomCreateSerializer,
+        responses={200: dict},
+    )
+    def post(self, request):
+        serializer = DirectRoomCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        room = services.get_or_create_direct_room(
+            user=request.user,
+            target_user_id=str(serializer.validated_data["user_id"]),
+        )
+        return Response({"id": str(room.id), "title": room.title, "room_type": room.room_type})
+
+
+class ChatMessageListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    @extend_schema(
+        tags=["Chat"],
         summary="Get Room Messages",
-        description="Returns chronological messages in the room and advances the caller's read cursor.",
+        description="Returns chronological messages in the room (capped at `limit`, default 200) and advances the caller's read cursor.",
+        parameters=[OpenApiParameter("limit", OpenApiTypes.INT, description="Max messages (1..500)")],
         responses={200: ChatMessageSerializer(many=True)},
     )
     def get(self, request, room_id):
-        messages = services.get_room_messages_and_mark_read(user=request.user, room_id=str(room_id))
+        raw_limit = request.GET.get("limit", "200")
+        limit = int(raw_limit) if raw_limit.isdigit() else 200
+        messages = services.get_room_messages_and_mark_read(
+            user=request.user,
+            room_id=str(room_id),
+            limit=limit,
+            request=request,
+        )
         return Response(ChatMessageSerializer(messages, many=True).data)
 
     @extend_schema(
         tags=["Chat"],
-        summary="Send Chat Message",
-        description="Persists a message and broadcasts `message.new` to connected WebSocket peers.",
+        summary="Send Chat Message (Text or Attachment)",
+        description="Persists a message (optional attachment up to 5 MB) and broadcasts `message.new` to connected WebSocket peers.",
         request=SendMessageSerializer,
         responses={201: ChatMessageSerializer},
     )
@@ -61,20 +91,47 @@ class ChatMessageListCreateView(APIView):
         msg = services.send_chat_message(
             user=request.user,
             room_id=str(room_id),
-            text=serializer.validated_data["text"],
+            text=serializer.validated_data.get("text", ""),
+            attachment=serializer.validated_data.get("attachment"),
+            request=request,
         )
         return Response(
-            {
-                "id": str(msg.id),
-                "sender": "me",
-                "sender_id": str(request.user.id),
-                "sender_name": request.user.full_name,
-                "text": msg.text,
-                "time": timezone.localtime(msg.created_at).strftime("%H:%M"),
-                "created_at": msg.created_at.isoformat(),
-            },
+            services._serialize_message(msg, viewer_id=request.user.id, request=request),
             status=status.HTTP_201_CREATED,
         )
+
+
+class ChatMessageEditView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Chat"],
+        summary="Edit Own Chat Message",
+        request=SendMessageSerializer,
+        responses={200: ChatMessageSerializer},
+    )
+    def patch(self, request, message_id):
+        text = request.data.get("text", "")
+        msg = services.edit_chat_message(
+            user=request.user,
+            message_id=str(message_id),
+            text=text if isinstance(text, str) else "",
+            request=request,
+        )
+        return Response(services._serialize_message(msg, viewer_id=request.user.id, request=request))
+
+
+class ChatMessagePinView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Chat"],
+        summary="Toggle Pin on Chat Message",
+        request=None,
+        responses={200: dict},
+    )
+    def post(self, request, message_id):
+        return Response(services.toggle_pin_message(user=request.user, message_id=str(message_id)))
 
 
 class ChatRoomMarkReadView(APIView):

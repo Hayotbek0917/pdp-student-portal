@@ -15,6 +15,13 @@ def register_for_event(*, user: User, event_id: int) -> EventRegistration:
     if not event:
         raise DomainError("Tadbir topilmadi.", code="event_not_found", status_code=404)
 
+    if not event.is_free:
+        raise DomainError(
+            "Ushbu tadbir pullik. Ro'yxatdan o'tish uchun to'lov talab qilinadi.",
+            code="event_payment_required",
+            status_code=402,
+        )
+
     if event.event_date < timezone.localdate():
         raise DomainError(
             "O'tib ketgan tadbirga ro'yxatdan o'tib bo'lmaydi.",

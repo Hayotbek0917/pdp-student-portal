@@ -1,6 +1,6 @@
 """Idempotent management command to seed realistic PDP Student Portal demo data."""
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
@@ -20,8 +20,10 @@ from apps.academics.models import (
     Lesson,
     LessonProgress,
     Module,
+    ScheduleSlot,
     WeeklyStudyActivity,
 )
+from apps.assessments.models import MockModule, MockQuestion, TrialQuestion
 from apps.communication.models import (
     ChatMessage,
     ChatParticipant,
@@ -39,7 +41,7 @@ from apps.gamification.models import (
     ShopProduct,
 )
 from apps.users.constants import UserRole
-from apps.users.models import Referral, StudentProfile, User
+from apps.users.models import ParentContact, Referral, StudentProfile, TeacherProfile, User
 
 
 class Command(BaseCommand):
@@ -88,6 +90,27 @@ class Command(BaseCommand):
             support_teacher.set_password("Support123!")
             support_teacher.save()
 
+        TeacherProfile.objects.get_or_create(
+            user=main_teacher,
+            defaults={
+                "branch": chilonzor,
+                "role_title": "Senior Frontend & Backend Mentor",
+                "specialization": "React, TypeScript, Django",
+                "city": "Toshkent, Chilonzor",
+                "telegram": "@sardor_alimov",
+            },
+        )
+        TeacherProfile.objects.get_or_create(
+            user=support_teacher,
+            defaults={
+                "branch": chilonzor,
+                "role_title": "Support Mentor",
+                "specialization": "Frontend, JavaScript, React",
+                "city": "Toshkent, Chilonzor",
+                "telegram": "@dilshod_support",
+            },
+        )
+
         # 3. Courses & Group
         frontend_course, _ = Course.objects.get_or_create(
             slug="frontend-development",
@@ -105,11 +128,23 @@ class Command(BaseCommand):
                 "branch": chilonzor,
                 "main_teacher": main_teacher,
                 "support_teacher": support_teacher,
+                "room": "Xona 302",
                 "schedule_text": "Du-Chor-Ju · 19:00",
                 "next_lesson_title": "React · State management",
                 "next_lesson_at": timezone.now() + timedelta(days=2),
             },
         )
+        if not group_n32.room:
+            group_n32.room = "Xona 302"
+            group_n32.save(update_fields=["room"])
+
+        for wd in (0, 2, 4):
+            ScheduleSlot.objects.get_or_create(
+                group=group_n32,
+                weekday=wd,
+                start_time=time(19, 0),
+                defaults={"end_time": time(21, 0), "room": "Xona 302"},
+            )
 
         # 4. Primary Demo Student (Azizbek Karimov) + Peers for Leaderboard
         student, created = User.objects.get_or_create(
@@ -178,6 +213,19 @@ class Command(BaseCommand):
             )
             peer_users.append(u)
 
+        ParentContact.objects.get_or_create(
+            student=student,
+            relation=ParentContact.Relation.FATHER,
+            phone="+998909998877",
+            defaults={"full_name": "Karimov Baxtiyor", "is_primary": True},
+        )
+        ParentContact.objects.get_or_create(
+            student=student,
+            relation=ParentContact.Relation.MOTHER,
+            phone="+998909998866",
+            defaults={"full_name": "Karimova Dilfuza", "is_primary": False},
+        )
+
         # 5. Modules & Lessons
         mod8, _ = Module.objects.get_or_create(
             course=frontend_course,
@@ -185,22 +233,31 @@ class Command(BaseCommand):
             defaults={"title": "React & State Management"},
         )
         lessons_seed = [
-            (1, "8.1 — Component Lifecycle & Hooks", "useEffect, custom hooks", LessonProgress.Status.DONE, 100),
-            (2, "8.2 — Context API & Zustand", "Global state boshqaruvi", LessonProgress.Status.DONE, 100),
-            (3, "8.3 — REST API & TanStack Query", "Server state va caching", LessonProgress.Status.CONTINUE, 68),
-            (4, "8.4 — React Router & Code Splitting", "Lazy loading", LessonProgress.Status.START, 0),
-            (5, "8.5 — WebSockets bilan Real-Time UI", "Chat va Notificationlar", LessonProgress.Status.LOCKED, 0),
+            (1, "8.1", "8.1 — Component Lifecycle & Hooks", "useEffect, custom hooks", LessonProgress.Status.DONE, Lesson.LessonStatus.DONE, 100),
+            (2, "8.2", "8.2 — Context API & Zustand", "Global state boshqaruvi", LessonProgress.Status.DONE, Lesson.LessonStatus.DONE, 100),
+            (3, "8.3", "8.3 — REST API & TanStack Query", "Server state va caching", LessonProgress.Status.CONTINUE, Lesson.LessonStatus.CURRENT, 68),
+            (4, "8.4", "8.4 — React Router & Code Splitting", "Lazy loading", LessonProgress.Status.START, Lesson.LessonStatus.UPCOMING, 0),
+            (5, "8.5", "8.5 — WebSockets bilan Real-Time UI", "Chat va Notificationlar", LessonProgress.Status.LOCKED, Lesson.LessonStatus.UPCOMING, 0),
         ]
-        for order, title, sub, l_status, pct in lessons_seed:
+        for order, num, title, sub, l_status, t_status, pct in lessons_seed:
             lesson, _ = Lesson.objects.get_or_create(
                 module=mod8,
                 order=order,
-                defaults={"title": title, "subtitle": sub, "duration_minutes": 60},
+                defaults={
+                    "lesson_number": num,
+                    "title": title,
+                    "subtitle": sub,
+                    "duration_minutes": 60,
+                    "status": t_status,
+                    "is_published": True,
+                    "published_at": timezone.now(),
+                    "created_by": main_teacher,
+                },
             )
             LessonProgress.objects.get_or_create(
                 student=student,
                 lesson=lesson,
-                defaults={"status": l_status, "progress_percent": pct},
+                defaults={"status": l_status, "progress_percent": pct, "activity_logged": l_status == LessonProgress.Status.DONE},
             )
 
         # 6. Homeworks & External Tasks
@@ -468,8 +525,46 @@ class Command(BaseCommand):
             },
         )
 
-        # 12. Real-time Chat & Notifications
-        if not ChatRoom.objects.filter(participants=student).exists():
+        # 12. Assessments (Mock Exams & Trial Questions)
+        mock_mod, _ = MockModule.objects.get_or_create(
+            course=frontend_course,
+            key="m1",
+            defaults={
+                "group": group_n32,
+                "order": 1,
+                "title": "React & TypeScript Architecture",
+                "subtitle": "Hooks, state va API integratsiya",
+                "duration_minutes": 45,
+                "is_unlocked": True,
+                "created_by": main_teacher,
+            },
+        )
+        MockQuestion.objects.get_or_create(
+            module=mock_mod,
+            order=1,
+            defaults={
+                "heading": "useEffect va custom hooklar qanday ishlaydi?",
+                "subtitle": "Dependency array va cleanup funksiyasi",
+                "body": "React component lifecycle da useEffect qachon ishga tushadi va memory leak oldini olish uchun nima qilinadi?",
+                "code_snippet": "useEffect(() => {\n  const id = setInterval(tick, 1000);\n  return () => clearInterval(id);\n}, []);",
+                "created_by": main_teacher,
+            },
+        )
+        TrialQuestion.objects.get_or_create(
+            course=frontend_course,
+            tier=TrialQuestion.Tier.JUNIOR,
+            order=1,
+            defaults={
+                "title": "Virtual DOM nima va nega tez?",
+                "level": "Junior",
+                "stat": "Tez-tez so'raladi",
+                "short_answer": "Virtual DOM bu real DOM ning xotiradagi yengil nusxasi; React diffing orqali faqat o'zgargan qismlarni yangilaydi.",
+                "created_by": main_teacher,
+            },
+        )
+
+        # 13. Real-time Chat & Notifications
+        if not ChatRoom.objects.filter(participants=student, room_type=ChatRoom.RoomType.DIRECT).exists():
             room = ChatRoom.objects.create(title="Dilshod Rahimov (Support)", room_type=ChatRoom.RoomType.DIRECT)
             ChatParticipant.objects.create(room=room, user=student)
             ChatParticipant.objects.create(room=room, user=support_teacher)
@@ -477,6 +572,19 @@ class Command(BaseCommand):
                 room=room,
                 sender=support_teacher,
                 text="Assalomu alaykum Azizbek! 8.3 uyga vazifada savol bo'lsa bemalol yozing.",
+            )
+        group_room, gr_created = ChatRoom.objects.get_or_create(
+            group=group_n32,
+            room_type=ChatRoom.RoomType.GROUP,
+            defaults={"title": f"P37 ({group_n32.name})"},
+        )
+        for member in (main_teacher, support_teacher, student, *peer_users):
+            ChatParticipant.objects.get_or_create(room=group_room, user=member)
+        if gr_created:
+            ChatMessage.objects.create(
+                room=group_room,
+                sender=main_teacher,
+                text="Hammaga salom! Bugungi video dars portalga yuklandi.",
             )
 
         if not Notification.objects.filter(recipient=student).exists():

@@ -118,29 +118,17 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
           </h3>
         </div>
 
-        {/* Дата / время (если есть в lesson) */}
-        {(lesson as any).date || (lesson as any).time ? (
+        {/* Дата / время */}
+        {lesson.dateText ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {(lesson as any).date && (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pdp-card-border)]
-                           bg-[var(--pdp-card-bg)]/50 px-2.5 py-1 text-[11px] font-medium
-                           text-[var(--pdp-lib-fg)]/80 backdrop-blur-sm"
-              >
-                <CalendarDays className="size-3.5 text-[var(--pdp-lib-accent-fg)]" />
-                {(lesson as any).date}
-              </span>
-            )}
-            {(lesson as any).time && (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pdp-card-border)]
-                           bg-[var(--pdp-card-bg)]/50 px-2.5 py-1 text-[11px] font-medium
-                           text-[var(--pdp-lib-fg)]/80 backdrop-blur-sm"
-              >
-                <Clock className="size-3.5 text-[var(--pdp-lib-accent-fg)]" />
-                {(lesson as any).time}
-              </span>
-            )}
+            <span
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pdp-card-border)]
+                         bg-[var(--pdp-card-bg)]/50 px-2.5 py-1 text-[11px] font-medium
+                         text-[var(--pdp-lib-fg)]/80 backdrop-blur-sm"
+            >
+              <CalendarDays className="size-3.5 text-[var(--pdp-lib-accent-fg)]" />
+              {lesson.dateText}
+            </span>
           </div>
         ) : null}
 

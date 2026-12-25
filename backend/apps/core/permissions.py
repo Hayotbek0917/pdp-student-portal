@@ -31,6 +31,12 @@ class IsMainTeacher(HasRole):
     allowed_roles = (UserRole.MAIN_TEACHER,)
 
 
+class IsTeacher(HasRole):
+    """Allow access to either main teachers or support teachers."""
+
+    allowed_roles = (UserRole.MAIN_TEACHER, UserRole.SUPPORT_TEACHER)
+
+
 class IsAdminRole(HasRole):
     allowed_roles = (UserRole.ADMIN,)
 
@@ -46,6 +52,21 @@ class IsPortalStaff(HasRole):
         UserRole.ADMIN,
         UserRole.DIRECTOR,
     )
+
+
+class IsGroupTeacher(BasePermission):
+    """Object-level check ensuring teacher is assigned as main or support teacher of the group."""
+
+    def has_object_permission(self, request, view, obj) -> bool:
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        group = obj if hasattr(obj, "main_teacher_id") else getattr(obj, "group", None)
+        if group is None:
+            return False
+        return user.id in (group.main_teacher_id, group.support_teacher_id)
 
 
 class IsOwner(BasePermission):

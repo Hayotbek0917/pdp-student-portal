@@ -29,6 +29,8 @@ import {
   Users,
 } from "lucide-react";
 import AddNewMaterail from "./ui/AddNewMaterail";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import type { TeacherLessonItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
 
@@ -73,70 +75,9 @@ interface GroupTab {
   progressNote: string;
 }
 
-const GROUPS: GroupTab[] = [
-  {
-    id: "frontend-32",
-    label: "Frontend N32",
-    progress: 68,
-    mentor: "Aziz Karimov",
-    modulesInfo: "8 modul • 24 dars",
-    progressNote: "Keyingi dars: 26-oktabr",
-  },
-  {
-    id: "python-12",
-    label: "Python Backend #12",
-    progress: 45,
-    mentor: "Bekzod Umarov",
-    modulesInfo: "6 modul • 18 dars",
-    progressNote: "Keyingi dars: 28-oktabr",
-  },
-  {
-    id: "web-08",
-    label: "Web Dasturlash #08",
-    progress: 82,
-    mentor: "Sardor To'yayev",
-    modulesInfo: "10 modul • 30 dars",
-    progressNote: "Keyingi dars: 30-oktabr",
-  },
-];
+const GROUPS: GroupTab[] = [];
 
-const initialLessons: LessonItem[] = [
-  {
-    id: "1",
-    index: "01",
-    title: "8.1 Git basics",
-    meta: "Nazariya • Kod • Amaliyot • 21-oktyabr, 2026 • 45 daqiqa",
-    status: "done",
-  },
-  {
-    id: "2",
-    index: "02",
-    title: "8.2 Git & GitHub",
-    meta: "Nazariya • Kod • Amaliyot • 24-oktyabr, 2026 • 50 daqiqa",
-    status: "done",
-  },
-  {
-    id: "3",
-    index: "03",
-    title: "8.3 REST API",
-    meta: "Nazariya • Kod • Amaliyot • 26-oktyabr, 2026 • 45 daqiqa",
-    status: "current",
-  },
-  {
-    id: "4",
-    index: "04",
-    title: "8.4 Async / Await",
-    meta: "Nazariya • Kod • Amaliyot • 28-oktyabr, 2026 • 60 daqiqa",
-    status: "upcoming",
-  },
-  {
-    id: "5",
-    index: "05",
-    title: "8.5 Unit test",
-    meta: "Nazariya • Kod • Amaliyot • 31-oktyabr, 2026 • 55 daqiqa",
-    status: "upcoming",
-  },
-];
+const initialLessons: LessonItem[] = [];
 
 const nextStatus = (s: LessonStatus): LessonStatus =>
   s === "upcoming" ? "current" : s === "current" ? "done" : "upcoming";
@@ -322,10 +263,12 @@ const LessonRow = memo(function LessonRow({
   lesson,
   reduce,
   onAdvance,
+  onOpenMaterial,
 }: {
   lesson: LessonItem;
   reduce: boolean;
   onAdvance: () => void;
+  onOpenMaterial?: () => void;
 }) {
   const isCurrent = lesson.status === "current";
   const isDone = lesson.status === "done";
@@ -462,6 +405,7 @@ const LessonRow = memo(function LessonRow({
         <div className="relative z-10 flex shrink-0 items-center gap-2">
           <motion.button
             type="button"
+            onClick={onOpenMaterial}
             whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={spring}
@@ -508,21 +452,129 @@ const LessonRow = memo(function LessonRow({
 
 const TeacherLessonsPage = () => {
   const reduce = useReducedMotion() ?? false;
-  const [activeGroup, setActiveGroup] = useState(GROUPS[0].id);
+  const [groupTabs, setGroupTabs] = useState<GroupTab[]>(GROUPS);
+  const [activeGroup, setActiveGroup] = useState<string>("");
   const [lessons, setLessons] = useState<LessonItem[]>(initialLessons);
+  const [rawLessons, setRawLessons] = useState<TeacherLessonItem[]>([]);
   const [materialOpen, setMaterialOpen] = useState(false);
 
+  const mapLessonItems = (items: TeacherLessonItem[]): LessonItem[] =>
+    items.map((item, idx) => ({
+      id: String(item.id),
+      index: String(idx + 1).padStart(2, "0"),
+      title: item.title,
+      meta: [
+        item.subtitle || "Nazariya • Amaliyot",
+        `${item.duration_minutes} daqiqa`,
+        item.video_file_url || item.video_url ? "Video mavjud" : null,
+      ]
+        .filter(Boolean)
+        .join(" • "),
+      status: item.status,
+    }));
+
+  const loadGroupLessons = async (groupIdNum: number) => {
+    try {
+      const payload = await teacherApi.getGroupLessons(groupIdNum);
+      setRawLessons(payload.lessons);
+      setLessons(mapLessonItems(payload.lessons));
+      setGroupTabs((prev) =>
+        prev.map((g) =>
+          g.id === String(payload.group_id)
+            ? {
+                ...g,
+                progress: payload.progress_percent,
+                mentor: payload.mentor_name,
+                modulesInfo: `${payload.modules_count} modul • ${payload.total_lessons} dars`,
+                progressNote: `Keyingi dars: ${payload.next_lesson_title || "—"}`,
+              }
+            : g,
+        ),
+      );
+    } catch {
+      // Keep current display on transient error.
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    teacherApi
+      .getGroups()
+      .then((apiGroups) => {
+        if (cancelled || !apiGroups.length) return;
+        const mapped: GroupTab[] = apiGroups.map((g) => ({
+          id: String(g.id),
+          label: g.name,
+          progress: g.progress,
+          mentor: g.main_teacher_name || g.support_teacher_name || "Mentor",
+          modulesInfo: g.category,
+          progressNote: `Keyingi dars: ${g.next_lesson_title || "—"}`,
+        }));
+        setGroupTabs(mapped);
+        setActiveGroup(mapped[0].id);
+        loadGroupLessons(apiGroups[0].id);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const numericId = Number(activeGroup);
+    if (!Number.isNaN(numericId) && numericId > 0) {
+      loadGroupLessons(numericId);
+    }
+  }, [activeGroup]);
+
   const currentGroup = useMemo(
-    () => GROUPS.find((g) => g.id === activeGroup) ?? GROUPS[0],
-    [activeGroup],
+    () =>
+      groupTabs.find((g) => g.id === activeGroup) ??
+      groupTabs[0] ?? {
+        id: "",
+        label: "—",
+        progress: 0,
+        mentor: "—",
+        modulesInfo: "0 modul • 0 dars",
+        progressNote: "",
+      },
+    [activeGroup, groupTabs],
   );
 
-  const advanceLesson = (id: string) => {
+  const advanceLesson = async (id: string) => {
+    const existing = lessons.find((l) => l.id === id);
+    if (!existing) return;
+    const next = nextStatus(existing.status);
     setLessons((prev) =>
-      prev.map((l) =>
-        l.id === id ? { ...l, status: nextStatus(l.status) } : l,
-      ),
+      prev.map((l) => (l.id === id ? { ...l, status: next } : l)),
     );
+    const numericId = Number(id);
+    if (!Number.isNaN(numericId) && numericId > 0) {
+      try {
+        await teacherApi.updateLesson(numericId, { status: next });
+        const groupIdNum = Number(activeGroup);
+        if (!Number.isNaN(groupIdNum) && groupIdNum > 0) {
+          await loadGroupLessons(groupIdNum);
+        }
+      } catch {
+        setLessons((prev) =>
+          prev.map((l) => (l.id === id ? { ...l, status: existing.status } : l)),
+        );
+      }
+    }
+  };
+
+  const openMaterial = (id: string) => {
+    const found = rawLessons.find((l) => String(l.id) === id);
+    const targetUrl =
+      found?.video_file_url ||
+      found?.video_url ||
+      found?.material_url ||
+      found?.materials?.[0]?.file_url ||
+      found?.materials?.[0]?.url;
+    if (targetUrl) {
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    }
   };
 
   return (
@@ -596,7 +648,7 @@ const TeacherLessonsPage = () => {
               >
                 {(close) => (
                   <ul role="listbox" aria-label="Guruhni tanlash">
-                    {GROUPS.map((g) => (
+                    {groupTabs.map((g) => (
                       <li
                         key={g.id}
                         role="option"
@@ -759,6 +811,7 @@ const TeacherLessonsPage = () => {
                   lesson={lesson}
                   reduce={reduce}
                   onAdvance={() => advanceLesson(lesson.id)}
+                  onOpenMaterial={() => openMaterial(lesson.id)}
                 />
               ))}
             </motion.ul>
@@ -768,9 +821,22 @@ const TeacherLessonsPage = () => {
         <AddNewMaterail
           open={materialOpen}
           onClose={() => setMaterialOpen(false)}
-          nextIndex="8.6"
-          onSave={(data) => {
-            console.log("new lesson", data);
+          nextIndex={`8.${lessons.length + 1}`}
+          onSave={async (data) => {
+            const groupIdNum = Number(activeGroup);
+            if (!Number.isNaN(groupIdNum) && groupIdNum > 0) {
+              try {
+                await teacherApi.createLesson(groupIdNum, {
+                  lesson_number: data.index,
+                  title: data.topic,
+                  video_file: data.video,
+                  status: "current",
+                });
+                await loadGroupLessons(groupIdNum);
+              } catch {
+                // Error surfaced silently without altering layout.
+              }
+            }
             setMaterialOpen(false);
           }}
         />

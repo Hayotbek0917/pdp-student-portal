@@ -3,7 +3,7 @@
 from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 
-from apps.academics.models import ExternalTask, ExtraLessonBooking, LessonProgress
+from apps.academics.models import ExtraLessonBooking, LessonProgress
 from apps.core.validators import MAX_HOMEWORK_FILE_BYTES, validate_file_size
 
 ALLOWED_HOMEWORK_EXTENSIONS = [
@@ -33,13 +33,28 @@ class StudentLessonInfoSerializer(serializers.Serializer):
     total_count = serializers.IntegerField()
 
 
+class LessonMaterialSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    material_type = serializers.CharField()
+    file_url = serializers.CharField(allow_null=True)
+    url = serializers.CharField(allow_blank=True)
+    file_size = serializers.IntegerField()
+
+
 class LessonItemSerializer(serializers.Serializer):
     id = serializers.IntegerField()
+    lesson_number = serializers.CharField(allow_blank=True)
     title = serializers.CharField()
     sub = serializers.CharField()
     module_title = serializers.CharField()
     module_order = serializers.IntegerField()
     duration_minutes = serializers.IntegerField()
+    video_url = serializers.CharField(allow_blank=True)
+    video_file_url = serializers.CharField(allow_null=True)
+    youtube_id = serializers.CharField(allow_null=True)
+    material_url = serializers.CharField(allow_blank=True)
+    materials = LessonMaterialSerializer(many=True)
     status = serializers.ChoiceField(choices=LessonProgress.Status.choices)
     progress_percent = serializers.IntegerField()
 
@@ -60,17 +75,31 @@ class HomeworkItemSerializer(serializers.Serializer):
     title = serializers.CharField()
     description = serializers.CharField()
     deadline = serializers.DateTimeField()
+    max_score = serializers.IntegerField()
+    homework_status = serializers.CharField()
     status = serializers.CharField()
     progress = serializers.IntegerField()
     file = serializers.CharField(allow_null=True)
     submission_url = serializers.CharField()
+    comment = serializers.CharField()
+    teacher_comment = serializers.CharField()
     score = serializers.CharField(allow_null=True)
+    numeric_score = serializers.IntegerField(allow_null=True)
+    graded_at = serializers.DateTimeField(allow_null=True)
 
 
-class ExternalTaskSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ExternalTask
-        fields = ["id", "title", "difficulty", "link"]
+class ExternalTaskSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    platform = serializers.CharField()
+    difficulty = serializers.CharField()
+    coin_reward = serializers.IntegerField()
+    link = serializers.URLField()
+    is_completed = serializers.BooleanField()
+
+
+class CompleteExternalTaskSerializer(serializers.Serializer):
+    solution_url = serializers.URLField(required=False, allow_blank=True)
 
 
 class TasksOverviewSerializer(serializers.Serializer):

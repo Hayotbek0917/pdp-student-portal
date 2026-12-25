@@ -37,39 +37,38 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { authApi } from "../../../features/auth/api/auth.api";
+import { api } from "../../../shared/api/axiosInstance";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { useTranslation } from "react-i18next";
 
-// ─── Ma'lumotlar ───
+type LiveProfile = {
+  name?: string;
+  role_title?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  city?: string;
+  joined_date?: string;
+  bio?: string;
+  skills?: string[];
+};
+
 const STUDENT_DATA = {
-  name: "Azizbek Karimov",
-  role: "Frontend · Junior",
-  email: "azizbek.karimov@pdp.uz",
-  phone: "+998 90 123 45 67",
-  location: "Toshkent, Chilonzor",
-  joinedDate: "2024-yil, Sentabr",
-  bio: "Bio",
-  stats: { rank: 12, points: 12840, courses: 8, certificates: 1 },
-  skills: ["React", "TypeScript", "Tailwind CSS", "Next.js", "Git"],
-  recentActivity: [
-    {
-      id: 1,
-      text: "React State Management darsini tugatdi",
-      date: "2 soat oldin",
-      icon: CheckCircle2,
-    },
-    {
-      id: 2,
-      text: "Yangi sertifikat oldi: Foundation C++",
-      date: "Kecha",
-      icon: Award,
-    },
-    {
-      id: 3,
-      text: "Amaliy topshiriqni topshirdi",
-      date: "3 kun oldin",
-      icon: Briefcase,
-    },
-  ],
+  name: "",
+  role: "",
+  email: "",
+  phone: "",
+  location: "",
+  joinedDate: "",
+  bio: "",
+  stats: { rank: 0, points: 0, courses: 0, certificates: 0 },
+  skills: [] as string[],
+  recentActivity: [] as Array<{
+    id: number;
+    text: string;
+    date: string;
+    icon: LucideIcon;
+  }>,
 };
 
 const USER_BALANCE = 400000;
@@ -179,8 +178,12 @@ function BillingBlock() {
   );
 }
 
-function HeroCard() {
+function HeroCard({ profile }: { profile: LiveProfile | null }) {
   const { t } = useTranslation("studentProfile");
+  const authUser = useAuthStore((s) => s.user);
+  const displayName = profile?.name || authUser?.full_name || "";
+  const displayRole = profile?.role_title || "";
+  const displayBio = profile?.bio || "";
 
   return (
     <Card className="shadow-lg">
@@ -215,9 +218,9 @@ function HeroCard() {
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-            {STUDENT_DATA.name}
+            {displayName}
           </h2>
-          <p className="font-semibold text-[#00b533]">{STUDENT_DATA.role}</p>
+          <p className="font-semibold text-[#00b533]">{displayRole}</p>
         </div>
         <Button
           variant="secondary"
@@ -232,7 +235,7 @@ function HeroCard() {
         className="mt-4 break-words text-center text-sm leading-relaxed
                     text-[var(--settings-text-muted)] sm:text-left"
       >
-        {STUDENT_DATA.bio}
+        {displayBio}
       </p>
 
       <BillingBlock />
@@ -240,7 +243,7 @@ function HeroCard() {
   );
 }
 
-function CertificatesSection() {
+function CertificatesSection({ studentName }: { studentName: string }) {
   const { t } = useTranslation("studentProfile");
   const [selected, setSelected] = useState<Certificate | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -373,7 +376,7 @@ function CertificatesSection() {
           {selected?.title}
         </p>
         <p className="mt-2 text-[var(--settings-text-muted)]">
-          {STUDENT_DATA.name}
+          {studentName}
         </p>
       </dialog>
     </Card>
@@ -525,28 +528,29 @@ function SkillsSection() {
   );
 }
 
-function ContactSection() {
+function ContactSection({ profile }: { profile: LiveProfile | null }) {
   const { t } = useTranslation("studentProfile");
+  const authUser = useAuthStore((s) => s.user);
 
   const contacts: { label: string; value: string; icon: LucideIcon }[] = [
     {
       label: t("contacts.labels.email"),
-      value: STUDENT_DATA.email,
+      value: profile?.email || "—",
       icon: Mail,
     },
     {
       label: t("contacts.labels.phone"),
-      value: STUDENT_DATA.phone,
+      value: profile?.phone || authUser?.phone || "—",
       icon: Phone,
     },
     {
       label: t("contacts.labels.location"),
-      value: STUDENT_DATA.location,
+      value: profile?.location || profile?.city || "—",
       icon: MapPin,
     },
     {
       label: t("contacts.labels.joined"),
-      value: STUDENT_DATA.joinedDate,
+      value: profile?.joined_date || "—",
       icon: Calendar,
     },
   ];
@@ -650,12 +654,25 @@ const ProfileSkeleton = () => (
 
 export default function ProfilePage() {
   const { t } = useTranslation("studentProfile");
+  const authUser = useAuthStore((s) => s.user);
   const [isLoading, setIsLoading] = useState(true);
+  const [profile, setProfile] = useState<LiveProfile | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+    let cancelled = false;
+    api
+      .get<LiveProfile>("/profile/")
+      .then((res) => {
+        if (!cancelled) setProfile(res.data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser?.phone]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -692,12 +709,14 @@ export default function ProfilePage() {
                 className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3"
               >
                 <div className="min-w-0 space-y-6 lg:col-span-2">
-                  <HeroCard />
-                  <CertificatesSection />
+                  <HeroCard profile={profile} />
+                  <CertificatesSection
+                    studentName={profile?.name || authUser?.full_name || ""}
+                  />
                 </div>
                 <div className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
                   <SkillsSection />
-                  <ContactSection />
+                  <ContactSection profile={profile} />
                   <LogoutSection />
                 </div>
               </motion.div>

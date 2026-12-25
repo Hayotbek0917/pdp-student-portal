@@ -1,5 +1,6 @@
 """Serializers for Auth, Sessions, Profile, Settings, and Referrals."""
 
+from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 from rest_framework import serializers
@@ -10,7 +11,7 @@ from apps.core.validators import (
     normalize_uz_phone,
     validate_file_size,
 )
-from apps.users.models import Referral, StudentProfile, User, UserSession
+from apps.users.models import Referral, StudentProfile, TeacherProfile, User, UserSession
 
 
 class UserSummarySerializer(serializers.ModelSerializer):
@@ -67,10 +68,17 @@ class ForgotPasswordResponseSerializer(serializers.Serializer):
 
 class VerifyOTPSerializer(serializers.Serializer):
     phone = serializers.CharField()
-    code = serializers.RegexField(regex=r"^\d{6}$", help_text="6 xonali SMS tasdiqlash kodi.")
+    code = serializers.CharField(help_text="SMS tasdiqlash kodi.")
 
     def validate_phone(self, value: str) -> str:
         return normalize_uz_phone(value)
+
+    def validate_code(self, value: str) -> str:
+        expected_len = settings.OTP_CODE_LENGTH
+        clean = (value or "").strip()
+        if not clean.isdigit() or len(clean) != expected_len:
+            raise serializers.ValidationError(f"Kod {expected_len} xonali raqamdan iborat bo'lishi kerak.")
+        return clean
 
 
 class VerifyOTPResponseSerializer(serializers.Serializer):
@@ -207,10 +215,64 @@ class PersonalSettingsSerializer(serializers.Serializer):
     city = serializers.CharField(max_length=100, required=False, allow_blank=True)
     location = serializers.CharField(max_length=150, required=False, allow_blank=True)
     phone = serializers.CharField(required=False)
+    current_password = serializers.CharField(required=False, write_only=True, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
     backup_email = serializers.EmailField(required=False, allow_blank=True)
     telegram = serializers.CharField(max_length=64, required=False, allow_blank=True)
     bio = serializers.CharField(required=False, allow_blank=True)
     skills = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
+
+
+class TeacherProfileSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(source="user.id", read_only=True)
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    phone = serializers.SerializerMethodField()
+    email = serializers.EmailField(source="user.email", read_only=True)
+    role = serializers.CharField(source="user.role", read_only=True)
+    avatar_url = serializers.SerializerMethodField()
+    initials = serializers.CharField(source="user.initials", read_only=True)
+    branch_name = serializers.CharField(source="branch.name", default=None, read_only=True)
+
+    class Meta:
+        model = TeacherProfile
+        fields = [
+            "id",
+            "full_name",
+            "phone",
+            "email",
+            "role",
+            "avatar_url",
+            "initials",
+            "branch_name",
+            "role_title",
+            "specialization",
+            "city",
+            "bio",
+            "telegram",
+            "is_available_for_booking",
+        ]
+
+    def get_phone(self, obj: TeacherProfile) -> str:
+        return format_uz_phone(obj.user.phone)
+
+    def get_avatar_url(self, obj: TeacherProfile) -> str | None:
+        if not obj.user.avatar:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(obj.user.avatar.url) if request else obj.user.avatar.url
+
+
+class TeacherProfileUpdateSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=150, required=False)
+    role_title = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    specialization = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    phone = serializers.CharField(required=False)
+    current_password = serializers.CharField(required=False, write_only=True, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    telegram = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    bio = serializers.CharField(required=False, allow_blank=True)
+    is_available_for_booking = serializers.BooleanField(required=False)
 
 
 class AvatarUploadSerializer(serializers.Serializer):

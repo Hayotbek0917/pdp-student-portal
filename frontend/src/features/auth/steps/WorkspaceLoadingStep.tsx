@@ -22,6 +22,8 @@ export function WorkspaceLoadingStep({ label, description }: Props = {}) {
     const id = window.setTimeout(() => {
       if (role === "teacher") {
         navigate("/teacher/dashboard", { replace: true });
+      } else if (role === "director") {
+        navigate("/director/dashboard", { replace: true });
       } else {
         navigate("/dashboard", { replace: true });
       }

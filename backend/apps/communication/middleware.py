@@ -37,24 +37,34 @@ def _resolve_user_from_token(raw_token: str):
 
 
 class JWTAuthMiddleware(BaseMiddleware):
-    """Authenticate WebSocket connections via `?token=<jwt>` or `Authorization: Bearer <jwt>`."""
+    """Authenticate WebSocket connections via `Authorization: Bearer`, `Sec-WebSocket-Protocol`, or `?token=`."""
 
     async def __call__(self, scope, receive, send):
         token = None
-        query_string = scope.get("query_string", b"").decode("utf-8")
-        if query_string:
-            params = parse_qs(query_string)
-            token_list = params.get("token")
-            if token_list:
-                token = token_list[0]
+        selected_subprotocol = None
+
+        headers = dict(scope.get("headers", []))
+        auth_header = headers.get(b"authorization", b"").decode("utf-8")
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
 
         if not token:
-            headers = dict(scope.get("headers", []))
-            auth_header = headers.get(b"authorization", b"").decode("utf-8")
-            if auth_header.lower().startswith("bearer "):
-                token = auth_header[7:].strip()
+            for proto in scope.get("subprotocols", []):
+                if isinstance(proto, str) and proto.startswith("bearer."):
+                    token = proto[7:].strip()
+                    selected_subprotocol = proto
+                    break
+
+        if not token:
+            query_string = scope.get("query_string", b"").decode("utf-8")
+            if query_string:
+                params = parse_qs(query_string)
+                token_list = params.get("token")
+                if token_list:
+                    token = token_list[0]
 
         scope["user"] = await _resolve_user_from_token(token) if token else AnonymousUser()
+        scope["ws_subprotocol"] = selected_subprotocol
         return await super().__call__(scope, receive, send)
 
 

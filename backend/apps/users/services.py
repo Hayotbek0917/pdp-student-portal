@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -23,7 +24,14 @@ from apps.core.exceptions import (
 )
 from apps.core.sms import send_sms
 from apps.core.validators import format_uz_phone, normalize_uz_phone
-from apps.users.models import OTPVerification, Referral, StudentProfile, User, UserSession
+from apps.users.models import (
+    OTPVerification,
+    Referral,
+    StudentProfile,
+    TeacherProfile,
+    User,
+    UserSession,
+)
 
 
 def _hash_otp(phone: str, code: str) -> str:
@@ -180,23 +188,38 @@ def refresh_session_token(*, raw_refresh: str) -> dict:
 
 @transaction.atomic
 def logout_session(*, user: User, refresh_token: str | None = None, session_id: str | None = None) -> None:
+    target_session_ids: set[uuid.UUID] = set()
+
+    if session_id:
+        try:
+            target_session_ids.add(uuid.UUID(str(session_id)))
+        except (ValueError, TypeError):
+            pass
+
     if refresh_token:
         try:
             token = RefreshToken(refresh_token)
+            token_user_id = token.get("user_id")
+            if str(token_user_id) != str(user.id):
+                raise DomainError(
+                    "Refresh token joriy foydalanuvchiga tegishli emas.",
+                    code="invalid_token_owner",
+                    status_code=403,
+                )
             token_session_id = token.get("session_id")
-            if token_session_id and not session_id:
-                session_id = str(token_session_id)
+            if token_session_id:
+                try:
+                    target_session_ids.add(uuid.UUID(str(token_session_id)))
+                except (ValueError, TypeError):
+                    pass
             token.blacklist()
         except TokenError:
             pass
 
-    qs = UserSession.objects.active().filter(user=user)
-    if session_id:
-        try:
-            parsed_sid = uuid.UUID(str(session_id))
-            qs = qs.filter(id=parsed_sid)
-        except (ValueError, TypeError):
-            return
+    if not target_session_ids:
+        return
+
+    qs = UserSession.objects.active().filter(user=user, id__in=target_session_ids)
     jtis = list(qs.exclude(refresh_jti="").values_list("refresh_jti", flat=True))
     qs.update(is_active=False, revoked_at=timezone.now())
     _blacklist_jtis(user=user, jtis=jtis)
@@ -226,9 +249,9 @@ def revoke_all_sessions(*, user: User, exclude_session_id: str | None = None) ->
     if exclude_session_id:
         try:
             parsed_exclude = uuid.UUID(str(exclude_session_id))
-            qs = qs.exclude(id=parsed_exclude)
-        except (ValueError, TypeError):
-            pass
+        except (ValueError, TypeError) as exc:
+            raise DomainError("Sessiya identifikatori noto'g'ri.", code="invalid_session") from exc
+        qs = qs.exclude(id=parsed_exclude)
     jtis = list(qs.exclude(refresh_jti="").values_list("refresh_jti", flat=True))
     count = qs.update(is_active=False, revoked_at=timezone.now())
     if exclude_session_id:
@@ -238,37 +261,46 @@ def revoke_all_sessions(*, user: User, exclude_session_id: str | None = None) ->
     return count
 
 
-@transaction.atomic
 def request_password_reset_otp(*, phone: str) -> dict:
     normalized = normalize_uz_phone(phone)
     cooldown = settings.OTP_RESEND_COOLDOWN_SECONDS
-    now = timezone.now()
-
-    latest = (
-        OTPVerification.objects.select_for_update()
-        .filter(phone=normalized, purpose=OTPVerification.Purpose.PASSWORD_RESET)
-        .order_by("-created_at")
-        .first()
-    )
-    if latest and (now - latest.last_sent_at).total_seconds() < cooldown:
-        wait_seconds = int(cooldown - (now - latest.last_sent_at).total_seconds()) + 1
+    lock_key = f"otp_request_lock:{normalized}"
+    if not cache.add(lock_key, "1", timeout=5):
         raise OTPRateLimitError(
-            f"Kod qayta yuborish uchun {wait_seconds} soniya kuting.",
-            details={"resend_after": wait_seconds},
+            "So'rov qayta ishlanmoqda. Birozdan so'ng urinib ko'ring.",
+            details={"resend_after": 5},
         )
 
-    code = "".join(str(secrets.randbelow(10)) for _ in range(settings.OTP_CODE_LENGTH))
-    OTPVerification.objects.create(
-        phone=normalized,
-        purpose=OTPVerification.Purpose.PASSWORD_RESET,
-        code_hash=_hash_otp(normalized, code),
-        expires_at=now + timedelta(seconds=settings.OTP_TTL_SECONDS),
-        last_sent_at=now,
-    )
+    try:
+        with transaction.atomic():
+            now = timezone.now()
+            latest = (
+                OTPVerification.objects.select_for_update()
+                .filter(phone=normalized, purpose=OTPVerification.Purpose.PASSWORD_RESET)
+                .order_by("-created_at")
+                .first()
+            )
+            if latest and (now - latest.last_sent_at).total_seconds() < cooldown:
+                wait_seconds = int(cooldown - (now - latest.last_sent_at).total_seconds()) + 1
+                raise OTPRateLimitError(
+                    f"Kod qayta yuborish uchun {wait_seconds} soniya kuting.",
+                    details={"resend_after": wait_seconds},
+                )
 
-    transaction.on_commit(
-        lambda: send_sms(normalized, f"PDP Student Portal tasdiqlash kodi: {code}")
-    )
+            code = "".join(str(secrets.randbelow(10)) for _ in range(settings.OTP_CODE_LENGTH))
+            OTPVerification.objects.create(
+                phone=normalized,
+                purpose=OTPVerification.Purpose.PASSWORD_RESET,
+                code_hash=_hash_otp(normalized, code),
+                expires_at=now + timedelta(seconds=settings.OTP_TTL_SECONDS),
+                last_sent_at=now,
+            )
+
+            transaction.on_commit(
+                lambda: send_sms(normalized, f"PDP Student Portal tasdiqlash kodi: {code}")
+            )
+    finally:
+        cache.delete(lock_key)
 
     return {
         "phone": normalized,
@@ -278,40 +310,46 @@ def request_password_reset_otp(*, phone: str) -> dict:
     }
 
 
-@transaction.atomic
 def verify_password_reset_otp(*, phone: str, code: str) -> dict:
+    """Verify OTP while ensuring failed attempt increments commit instead of rolling back."""
     normalized = normalize_uz_phone(phone)
     now = timezone.now()
-    otp = (
-        OTPVerification.objects.select_for_update()
-        .filter(
-            phone=normalized,
-            purpose=OTPVerification.Purpose.PASSWORD_RESET,
-            is_used=False,
+    error_message: str | None = None
+    error_details: dict | None = None
+    reset_token_str: str | None = None
+
+    with transaction.atomic():
+        otp = (
+            OTPVerification.objects.select_for_update()
+            .filter(
+                phone=normalized,
+                purpose=OTPVerification.Purpose.PASSWORD_RESET,
+                is_used=False,
+            )
+            .order_by("-created_at")
+            .first()
         )
-        .order_by("-created_at")
-        .first()
-    )
-    if not otp or otp.expires_at < now:
-        raise OTPVerificationError("Tasdiqlash kodi muddati tugagan yoki topilmadi.")
+        if not otp or otp.expires_at < now:
+            error_message = "Tasdiqlash kodi muddati tugagan yoki topilmadi."
+        elif otp.attempts >= settings.OTP_MAX_ATTEMPTS:
+            error_message = "Urinishlar soni tugadi. Yangi kod so'rang."
+        elif not secrets.compare_digest(otp.code_hash, _hash_otp(normalized, code.strip())):
+            otp.attempts += 1
+            otp.save(update_fields=["attempts"])
+            remaining = max(0, settings.OTP_MAX_ATTEMPTS - otp.attempts)
+            error_message = "Tasdiqlash kodi noto'g'ri."
+            error_details = {"attempts_remaining": remaining}
+        else:
+            reset_token = uuid.uuid4()
+            otp.is_verified = True
+            otp.reset_token = reset_token
+            otp.save(update_fields=["is_verified", "reset_token"])
+            reset_token_str = str(reset_token)
 
-    if otp.attempts >= settings.OTP_MAX_ATTEMPTS:
-        raise OTPVerificationError("Urinishlar soni tugadi. Yangi kod so'rang.")
+    if error_message is not None:
+        raise OTPVerificationError(error_message, details=error_details)
 
-    if not secrets.compare_digest(otp.code_hash, _hash_otp(normalized, code.strip())):
-        otp.attempts += 1
-        otp.save(update_fields=["attempts"])
-        remaining = max(0, settings.OTP_MAX_ATTEMPTS - otp.attempts)
-        raise OTPVerificationError(
-            "Tasdiqlash kodi noto'g'ri.",
-            details={"attempts_remaining": remaining},
-        )
-
-    reset_token = uuid.uuid4()
-    otp.is_verified = True
-    otp.reset_token = reset_token
-    otp.save(update_fields=["is_verified", "reset_token"])
-    return {"reset_token": str(reset_token)}
+    return {"reset_token": reset_token_str}
 
 
 def _validate_user_password(new_password: str, user: User) -> None:
@@ -368,28 +406,76 @@ def change_password(
     revoke_all_sessions(user=user, exclude_session_id=current_session_id)
 
 
+def _apply_user_identity_updates(locked_user: User, data: dict) -> list[str]:
+    update_fields: list[str] = []
+    if "full_name" in data:
+        locked_user.full_name = data["full_name"].strip()
+        update_fields.append("full_name")
+    if "email" in data:
+        locked_user.email = data["email"].strip()
+        update_fields.append("email")
+    if "phone" in data:
+        normalized = normalize_uz_phone(data["phone"])
+        if normalized != locked_user.phone:
+            current_password = data.get("current_password") or ""
+            if not current_password or not locked_user.check_password(current_password):
+                raise DomainError(
+                    "Telefon raqamni o'zgartirish uchun joriy parolni kiritish shart.",
+                    code="password_required_for_phone_change",
+                    status_code=400,
+                )
+            if User.objects.filter(phone=normalized).exclude(pk=locked_user.pk).exists():
+                raise ConflictError("Bu telefon raqam allaqachon band.")
+            locked_user.phone = normalized
+            update_fields.append("phone")
+    return update_fields
+
+
 @transaction.atomic
 def update_personal_settings(*, user: User, data: dict) -> StudentProfile:
     locked_user = User.objects.select_for_update().get(pk=user.pk)
     profile, _ = StudentProfile.objects.select_for_update().get_or_create(user=locked_user)
-    if "full_name" in data:
-        locked_user.full_name = data["full_name"]
-    if "phone" in data:
-        normalized = normalize_uz_phone(data["phone"])
-        if User.objects.filter(phone=normalized).exclude(pk=locked_user.pk).exists():
-            raise ConflictError("Bu telefon raqam allaqachon band.")
-        locked_user.phone = normalized
-    try:
-        locked_user.save()
-    except IntegrityError as exc:
-        raise ConflictError("Bu telefon raqam allaqachon band.") from exc
+    user_fields = _apply_user_identity_updates(locked_user, data)
+    if user_fields:
+        try:
+            locked_user.save(update_fields=[*user_fields, "updated_at"])
+        except IntegrityError as exc:
+            raise ConflictError("Bu telefon raqam allaqachon band.") from exc
 
+    profile_fields: list[str] = []
     for field in ("birth_date", "city", "location", "backup_email", "telegram", "bio", "skills"):
         if field in data:
-            setattr(profile, field, data[field])
-    if "telegram" in data and profile.telegram and not profile.telegram.startswith("@"):
-        profile.telegram = f"@{profile.telegram}"
-    profile.save()
+            val = data[field]
+            if field == "telegram" and val and not str(val).startswith("@"):
+                val = f"@{val}"
+            setattr(profile, field, val)
+            profile_fields.append(field)
+    if profile_fields:
+        profile.save(update_fields=[*profile_fields, "updated_at"])
+    return profile
+
+
+@transaction.atomic
+def update_teacher_profile(*, user: User, data: dict) -> TeacherProfile:
+    locked_user = User.objects.select_for_update().get(pk=user.pk)
+    profile, _ = TeacherProfile.objects.select_for_update().get_or_create(user=locked_user)
+    user_fields = _apply_user_identity_updates(locked_user, data)
+    if user_fields:
+        try:
+            locked_user.save(update_fields=[*user_fields, "updated_at"])
+        except IntegrityError as exc:
+            raise ConflictError("Bu telefon raqam allaqachon band.") from exc
+
+    profile_fields: list[str] = []
+    for field in ("role_title", "specialization", "city", "bio", "telegram", "is_available_for_booking"):
+        if field in data:
+            val = data[field]
+            if field == "telegram" and val and not str(val).startswith("@"):
+                val = f"@{val}"
+            setattr(profile, field, val)
+            profile_fields.append(field)
+    if profile_fields:
+        profile.save(update_fields=[*profile_fields, "updated_at"])
     return profile
 
 

@@ -69,7 +69,7 @@ export const dashboard = {
     },
   },
   welcome: {
-    greeting: "Добро пожаловать, Азизбек Каримов!",
+    greeting: "Добро пожаловать, {{name}}!",
     subtitle: "Общая сводка по всем филиалам PDP Academy",
   },
   stats2: {

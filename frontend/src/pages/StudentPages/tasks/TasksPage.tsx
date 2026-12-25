@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import {
   motion,
   AnimatePresence,
@@ -16,37 +16,9 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
+import { studentApi } from "../../../shared/api/student.api";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
-
-const HOMEWORK_META = [
-  { id: 1, key: "h1", status: "pending" },
-  { id: 2, key: "h2", status: "checked" },
-  { id: 3, key: "h3", status: "pending" },
-] as const;
-
-const PROBLEM_META = [
-  {
-    id: 1,
-    key: "p1",
-    link: "https://leetcode.com/problems/generate-parentheses/description/",
-  },
-  {
-    id: 2,
-    key: "p2",
-    link: "https://leetcode.com/problems/generate-parentheses/description/",
-  },
-  {
-    id: 3,
-    key: "p3",
-    link: "https://leetcode.com/problems/generate-parentheses/description/",
-  },
-  {
-    id: 4,
-    key: "p4",
-    link: "https://leetcode.com/problems/generate-parentheses/description/",
-  },
-] as const;
 
 const stagger: Variants = {
   hidden: {},
@@ -245,36 +217,48 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
 export default function TasksPage() {
   const { t } = useTranslation("studentTasks");
   const [isLoading, setIsLoading] = useState(true);
+  const [apiHomeworks, setApiHomeworks] = useState<Homework[] | null>(null);
+  const [apiProblems, setApiProblems] = useState<
+    Array<{ id: number; key: string; title: string; link: string }> | null
+  >(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    studentApi
+      .getTasks()
+      .then((res) => {
+        if (cancelled) return;
+        setApiHomeworks(
+          res.homeworks.map((hw) => ({
+            id: hw.id,
+            key: `h${hw.id}`,
+            title: hw.title,
+            description: hw.description,
+            deadline: hw.deadline,
+            status: hw.status === "checked" ? "checked" : "pending",
+            score: hw.score || undefined,
+          })),
+        );
+        setApiProblems(
+          res.external_tasks.map((p) => ({
+            id: p.id,
+            key: `p${p.id}`,
+            title: p.title,
+            link: p.link,
+          })),
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const homeworks: Homework[] = useMemo(
-    () =>
-      HOMEWORK_META.map((m) => ({
-        id: m.id,
-        key: m.key,
-        status: m.status,
-        title: t(`homework.${m.key}.title`),
-        description: t(`homework.${m.key}.description`),
-        deadline: t(`homework.${m.key}.deadline`),
-        score: "score" in m ? t(`homework.${m.key}.score`) : undefined,
-      })),
-    [t],
-  );
-
-  const problems = useMemo(
-    () =>
-      PROBLEM_META.map((m) => ({
-        id: m.id,
-        key: m.key,
-        title: t(`problems.${m.key}.title`),
-        link: m.link,
-      })),
-    [t],
-  );
+  const homeworks = apiHomeworks ?? [];
+  const problems = apiProblems ?? [];
 
   return (
     <MotionConfig reducedMotion="user">

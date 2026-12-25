@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
 import { cn } from "../../../shared/utils/cn";
 
 export interface TeacherHeaderProps {
@@ -21,8 +22,6 @@ export interface TeacherHeaderProps {
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 const SOFT_SPRING = { type: "spring", stiffness: 260, damping: 24 } as const;
-
-const TEACHER_GROUPS = ["Frontend N32", "Python Backend #12", "React Pro #5"];
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -42,9 +41,26 @@ export function TeacherHeader({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [groupOpen, setGroupOpen] = useState(false);
-  const [activeGroup, setActiveGroup] = useState<string>(TEACHER_GROUPS[0]);
+  const [groups, setGroups] = useState<string[]>([]);
+  const [activeGroup, setActiveGroup] = useState<string>("");
   const groupRef = useRef<HTMLDivElement>(null);
-  const userName = useAuthStore((s) => s.user?.full_name) ?? "Sardorbek Alimov";
+  const userName = useAuthStore((s) => s.user?.full_name) ?? "";
+
+  useEffect(() => {
+    let cancelled = false;
+    teacherApi
+      .getGroups()
+      .then((list) => {
+        if (cancelled) return;
+        const names = list.map((g) => g.name);
+        setGroups(names);
+        setActiveGroup((prev) => (prev && names.includes(prev) ? prev : names[0] ?? ""));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const initials = useMemo(() => getInitials(userName), [userName]);
 
@@ -297,7 +313,7 @@ export function TeacherHeader({
                 <span className="absolute inset-0 rounded-full bg-[#00B533]/60 animate-ping" />
               </span>
             </span>
-            <span className="max-w-[160px] truncate">{activeGroup}</span>
+            <span className="max-w-[160px] truncate">{activeGroup || "—"}</span>
             <ChevronDown
               className={cn(
                 "h-4 w-4 text-[var(--muted-foreground)] transition-transform duration-200",
@@ -320,7 +336,7 @@ export function TeacherHeader({
                   "shadow-[0_12px_32px_rgba(0,0,0,0.18)]",
                 )}
               >
-                {TEACHER_GROUPS.map((group) => {
+                {groups.map((group) => {
                   const active = group === activeGroup;
                   return (
                     <li key={group} role="option" aria-selected={active}>

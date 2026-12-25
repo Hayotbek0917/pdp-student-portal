@@ -1,8 +1,10 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { HelpCircle, Plus, Play, Code2 } from "lucide-react";
 import { mock } from "./mock";
 import AddTestModal from "./ui/AddTestModal";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import type { TeacherMockModule } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
@@ -17,12 +19,7 @@ const itemVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
 };
 
-type ModuleKey = keyof typeof mock.modules;
-
-const moduleEntries = Object.entries(mock.modules) as [
-  ModuleKey,
-  (typeof mock.modules)[ModuleKey],
-][];
+type ModuleKey = string;
 
 const ModuleCard = memo(function ModuleCard({
   index,
@@ -122,10 +119,39 @@ const ModuleCard = memo(function ModuleCard({
 const TeacherMockExamsPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [modalOpen, setModalOpen] = useState(false);
+  const [apiModules, setApiModules] = useState<TeacherMockModule[]>([]);
+  const [activeKey, setActiveKey] = useState<string>("");
 
-  const [activeKey, setActiveKey] = useState<ModuleKey>("m1");
+  const loadMockModules = async () => {
+    try {
+      const mods = await teacherApi.getMockModules();
+      setApiModules(mods);
+      if (mods.length) {
+        setActiveKey((prev) =>
+          mods.some((m) => String(m.id) === prev || m.key === prev)
+            ? prev
+            : String(mods[0].id),
+        );
+      }
+    } catch {
+      // Keep current state if offline.
+    }
+  };
 
-  const activeModule = mock.modules[activeKey];
+  useEffect(() => {
+    loadMockModules();
+  }, []);
+
+  const displayModules = apiModules.map((m) => ({
+    key: String(m.id),
+    subtitle: m.title,
+    q1: m.questions[0]?.heading || m.subtitle || "Savol qo'shilmagan",
+    code: m.questions[0]?.code_snippet || "",
+    count: m.questions.length,
+  }));
+
+  const activeModule =
+    displayModules.find((m) => m.key === activeKey) ?? displayModules[0] ?? null;
 
   return (
     <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
@@ -225,14 +251,14 @@ const TeacherMockExamsPage = () => {
             animate="show"
             className="flex flex-col gap-2.5"
           >
-            {moduleEntries.map(([key, mod], idx) => (
+            {displayModules.map((mod, idx) => (
               <ModuleCard
-                key={key}
+                key={mod.key}
                 index={idx + 1}
-                moduleKey={key}
+                moduleKey={mod.key as ModuleKey}
                 subtitle={mod.subtitle}
-                active={activeKey === key}
-                onSelect={() => setActiveKey(key)}
+                active={activeModule?.key === mod.key}
+                onSelect={() => setActiveKey(mod.key)}
                 reduce={reduce}
               />
             ))}
@@ -294,7 +320,10 @@ const TeacherMockExamsPage = () => {
                     </h2>
                   </div>
                   <span className="rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[var(--pdp-lib-accent-fg)]">
-                    {mock.questionsCount.replace("{{count}}", "1")}
+                    {mock.questionsCount.replace(
+                      "{{count}}",
+                      String(activeModule?.count ?? 0),
+                    )}
                   </span>
                 </div>
 
@@ -337,7 +366,7 @@ const TeacherMockExamsPage = () => {
 
                 {/* Question text */}
                 <p className="mt-4 text-[13px] sm:text-[14px] leading-relaxed text-[var(--foreground)]">
-                  {activeModule.q1}
+                  {activeModule?.q1 ?? ""}
                 </p>
 
                 {/* Code block */}
@@ -355,7 +384,7 @@ const TeacherMockExamsPage = () => {
                     className="overflow-x-auto p-4 font-mono text-[11.5px] leading-relaxed text-[var(--foreground)]"
                     style={{ borderLeft: "3px solid var(--pdp-lib-accent-fg)" }}
                   >
-                    <code>{activeModule.code}</code>
+                    <code>{activeModule?.code ?? ""}</code>
                   </pre>
                 </div>
               </div>
@@ -366,13 +395,33 @@ const TeacherMockExamsPage = () => {
       <AddTestModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        existingModules={moduleEntries.map(([key, mod]) => ({
-          key,
-          label: mod.subtitle ?? key,
+        existingModules={displayModules.map((mod) => ({
+          key: mod.key,
+          label: mod.subtitle,
         }))}
-        onSave={(data) => {
-          // тут логика сохранения
-          console.log(data);
+        onSave={async (data) => {
+          try {
+            let targetModId: number | null = null;
+            if (data.moduleMode === "existing" && /^\d+$/.test(data.moduleKey)) {
+              targetModId = Number(data.moduleKey);
+            } else {
+              const created = await teacherApi.createMockModule({
+                title: data.moduleTitle || "Yangi modul",
+              });
+              targetModId = created.id;
+            }
+            if (targetModId) {
+              await teacherApi.addMockQuestion(targetModId, {
+                heading: data.question,
+                body: data.question,
+                code_snippet: data.code || "",
+              });
+              await loadMockModules();
+            }
+          } catch {
+            // Transient error ignored.
+          }
+          setModalOpen(false);
         }}
       />
     </main>

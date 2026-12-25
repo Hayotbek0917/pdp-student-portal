@@ -17,7 +17,7 @@ interface TeacherWelcomeHeaderProps {
 
 export const TeacherWelcomeHeader = memo(function TeacherWelcomeHeader({
   teacher,
-  lessonsCount = 2,
+  lessonsCount = 0,
 }: TeacherWelcomeHeaderProps) {
   const reduce = useReducedMotion() ?? false;
 

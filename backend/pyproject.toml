@@ -24,6 +24,7 @@ dependencies = [
     "pytest-django>=4.9.0",
     "pytest-asyncio>=0.24.0",
     "ruff>=0.6.0",
+    "djangorestframework-stubs>=3.18.2",
 ]
 
 [tool.pytest.ini_options]

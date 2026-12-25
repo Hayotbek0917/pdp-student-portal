@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
+import type { TeacherDashboardData } from "../types/teacherDashboard-types";
 import {
   motion,
   useMotionTemplate,
@@ -42,7 +43,7 @@ const stats: StatItem[] = [
   {
     id: "groups",
     label: "Jami guruhlar",
-    value: 3,
+    value: 0,
     suffix: "ta",
     icon: <Layers className="size-5" />,
     iconBg: "rgba(99,102,241,0.15)",
@@ -52,7 +53,7 @@ const stats: StatItem[] = [
   {
     id: "students",
     label: "Jami o'quvchilar",
-    value: 42,
+    value: 0,
     suffix: "nafar",
     icon: <Users className="size-5" />,
     iconBg: "rgba(34,197,94,0.15)",
@@ -62,7 +63,7 @@ const stats: StatItem[] = [
   {
     id: "lessons",
     label: "Dars jadvali",
-    value: 2,
+    value: 0,
     suffix: "ta dars",
     icon: <CalendarDays className="size-5" />,
     iconBg: "rgba(245,158,11,0.15)",
@@ -72,7 +73,7 @@ const stats: StatItem[] = [
   {
     id: "attendance",
     label: "Davomat",
-    value: 92.4,
+    value: 0,
     suffix: "%",
     icon: <UserCheck className="size-5" />,
     iconBg: "rgba(34,197,94,0.15)",
@@ -299,8 +300,21 @@ function StatCard({ item, reduce }: { item: StatItem; reduce: boolean }) {
   );
 }
 
-export const TeacherStatsGrid = memo(function TeacherStatsGrid() {
+export const TeacherStatsGrid = memo(function TeacherStatsGrid({
+  data,
+}: {
+  data?: TeacherDashboardData["stats"];
+} = {}) {
   const reduce = useReducedMotion() ?? false;
+  const resolvedStats = data
+    ? stats.map((item) => {
+        if (item.id === "groups") return { ...item, value: data.groups_count };
+        if (item.id === "students") return { ...item, value: data.students_count };
+        if (item.id === "lessons") return { ...item, value: data.today_lessons_count };
+        if (item.id === "attendance") return { ...item, value: data.avg_attendance_percent };
+        return item;
+      })
+    : stats;
   return (
     <motion.section
       variants={listVariants}
@@ -309,7 +323,7 @@ export const TeacherStatsGrid = memo(function TeacherStatsGrid() {
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
       aria-label="Statistika"
     >
-      {stats.map((item) => (
+      {resolvedStats.map((item) => (
         <StatCard key={item.id} item={item} reduce={reduce} />
       ))}
     </motion.section>

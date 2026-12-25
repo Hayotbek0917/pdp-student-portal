@@ -41,8 +41,10 @@ services:
       - .env
     environment:
       POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       CHANNEL_REDIS_URL: redis://redis:6379/1
+      RUN_SEED: ${RUN_SEED:-true}
     ports:
       - "8000:8000"
     volumes:
@@ -54,7 +56,7 @@ services:
         condition: service_healthy
     command: >
       sh -c "python manage.py migrate &&
-             python manage.py seed_student_portal &&
+             if [ \"$RUN_SEED\" = \"true\" ]; then python manage.py seed_student_portal; fi &&
              daphne -b 0.0.0.0 -p 8000 config.asgi:application"
 
 volumes:

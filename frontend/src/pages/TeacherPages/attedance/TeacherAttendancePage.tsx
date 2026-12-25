@@ -31,6 +31,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import ParentNotificationModal from "./ui/ParentNotificationModal";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import type { TeacherGroupItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 
 type AttendanceStatus = "keldi" | "sababli" | "sababsiz";
 
@@ -43,33 +45,9 @@ interface StudentRow {
   status: AttendanceStatus;
 }
 
-const students: StudentRow[] = (
-  [
-    ["Madina Tursunova", 96, 95, "keldi"],
-    ["Javohir Aliyev", 94, 94, "keldi"],
-    ["Azizbek Karimov", 92, 92, "keldi"],
-    ["Shahnoza Sobirova", 88, 88, "sababli"],
-    ["Bekzod Umarov", 83, 82, "keldi"],
-    ["Diyor Rustamov", 78, 78, "sababsiz"],
-    ["Kamola Nurnatova", 75, 75, "sababli"],
-    ["Sardor To'yayev", 70, 70, "keldi"],
-  ] as const
-).map(([name, attendance, grade, status], i) => ({
-  id: i + 1,
-  name,
-  initial: name[0],
-  attendance,
-  grade,
-  status,
-}));
+const students: StudentRow[] = [];
 
-const GROUPS = [
-  "Frontend N32",
-  "Frontend N31",
-  "Python Backend #12",
-  "Python Backend #11",
-  "SMM Pro",
-];
+const GROUPS: string[] = [];
 const MONTHS = [
   "Yanvar",
   "Fevral",
@@ -367,9 +345,10 @@ function Summary({ rows }: { rows: StudentRow[] }) {
               stroke={STATUS[key].solid}
               initial={{ pathLength: 0, pathOffset: 0, opacity: 0 }}
               animate={{
-                pathLength: count / total,
-                pathOffset:
-                  parts.slice(0, i).reduce((s, p) => s + p.count, 0) / total,
+                pathLength: total ? count / total : 0,
+                pathOffset: total
+                  ? parts.slice(0, i).reduce((s, p) => s + p.count, 0) / total
+                  : 0,
                 opacity: count ? 1 : 0,
               }}
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
@@ -378,7 +357,7 @@ function Summary({ rows }: { rows: StudentRow[] }) {
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
           <p className="text-[26px] font-bold leading-none tabular-nums text-[var(--foreground)]">
-            <Num value={Math.round((present / total) * 100)} suffix="%" />
+            <Num value={total ? Math.round((present / total) * 100) : 0} suffix="%" />
           </p>
           <p className={`mt-1 text-[11px] tabular-nums ${MUTED}`}>
             {present} / {total}
@@ -409,7 +388,7 @@ function Summary({ rows }: { rows: StudentRow[] }) {
                   className="block h-full rounded-full"
                   style={{ backgroundColor: solid }}
                   initial={{ width: 0 }}
-                  animate={{ width: `${(count / total) * 100}%` }}
+                  animate={{ width: `${total ? (count / total) * 100 : 0}%` }}
                   transition={spring}
                 />
               </span>
@@ -559,34 +538,95 @@ const StudentItem = memo(function StudentItem({
 
 const TeacherAttendancePage = () => {
   const [rows, setRows] = useState<StudentRow[]>(students);
-
+  const [studentIdMap, setStudentIdMap] = useState<Record<number, string>>({});
   const [notifyStudent, setNotifyStudent] = useState<StudentRow | null>(null);
+  const [apiGroups, setApiGroups] = useState<TeacherGroupItem[]>([]);
+  const [group, setGroup] = useState(GROUPS[0] ?? "");
+  const [day, setDay] = useState(String(new Date().getDate()).padStart(2, "0"));
+  const [month, setMonth] = useState(MONTHS[new Date().getMonth()]);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
 
-  const [group, setGroup] = useState(GROUPS[0]);
+  const groupNames = apiGroups.length ? apiGroups.map((g) => g.name) : GROUPS;
+  const activeGroupObj = apiGroups.find((g) => g.name === group) || apiGroups[0];
+  const targetDateIso = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day}`;
 
-  const [day, setDay] = useState("31");
+  const loadAttendance = useCallback(async (groupId: number, dateIso: string) => {
+    try {
+      const sheet = await teacherApi.getAttendance(groupId, dateIso);
+      const idMap: Record<number, string> = {};
+      const mapped: StudentRow[] = sheet.students.map((st, idx) => {
+        const numericId = idx + 1;
+        idMap[numericId] = st.student_id;
+        const statusVal: AttendanceStatus =
+          st.status === "Sababli"
+            ? "sababli"
+            : st.status === "Sababsiz"
+              ? "sababsiz"
+              : "keldi";
+        return {
+          id: numericId,
+          name: st.name,
+          initial: st.initial,
+          attendance: st.attendance_percent,
+          grade: st.grade,
+          status: statusVal,
+        };
+      });
+      setStudentIdMap(idMap);
+      setRows(mapped);
+    } catch {
+      // Preserve current state on transient failure.
+    }
+  }, []);
 
-  const [month, setMonth] = useState("Dekabr");
+  useEffect(() => {
+    let cancelled = false;
+    teacherApi
+      .getGroups()
+      .then((grps) => {
+        if (cancelled || !grps.length) return;
+        setApiGroups(grps);
+        setGroup(grps[0].name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const [year, setYear] = useState("2026");
+  useEffect(() => {
+    if (activeGroupObj) {
+      loadAttendance(activeGroupObj.id, targetDateIso);
+    }
+  }, [activeGroupObj, targetDateIso, loadAttendance]);
 
-  const topStudent = rows.reduce((a, b) =>
-    b.attendance > a.attendance ? b : a,
-  );
+  const topStudent = rows.length
+    ? rows.reduce((a, b) => (b.attendance > a.attendance ? b : a))
+    : null;
 
-  const lowStudent = rows.reduce((a, b) =>
-    b.attendance < a.attendance ? b : a,
-  );
+  const lowStudent = rows.length
+    ? rows.reduce((a, b) => (b.attendance < a.attendance ? b : a))
+    : null;
 
-  const avgGrade = Math.round(
-    rows.reduce((s, r) => s + r.grade, 0) / rows.length,
-  );
+  const avgGrade = rows.length
+    ? Math.round(rows.reduce((s, r) => s + r.grade, 0) / rows.length)
+    : 0;
 
   const handleStatusChange = useCallback(
-    (id: number, status: AttendanceStatus) => {
+    async (id: number, status: AttendanceStatus) => {
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      const realStudentId = studentIdMap[id];
+      if (activeGroupObj && realStudentId) {
+        try {
+          await teacherApi.saveAttendance(activeGroupObj.id, targetDateIso, [
+            { student_id: realStudentId, status },
+          ]);
+        } catch {
+          // Silently revert if needed.
+        }
+      }
     },
-    [],
+    [activeGroupObj, studentIdMap, targetDateIso],
   );
 
   const dateColumns = [
@@ -636,7 +676,7 @@ const TeacherAttendancePage = () => {
                     aria-label="Guruhni tanlash"
                     className="max-h-64 overflow-auto"
                   >
-                    {GROUPS.map((g) => (
+                    {groupNames.map((g) => (
                       <li key={g} role="option" aria-selected={g === group}>
                         <Option
                           label={g}
@@ -696,28 +736,28 @@ const TeacherAttendancePage = () => {
             <StatBox
               title="O'rtacha baho"
               value={avgGrade}
-              delta="+ 12.4%"
+              delta=" "
               color={ACCENT}
               deltaColor={ACCENT}
               Icon={TrendingUp}
             />
             <StatBox
               title="Eng yuqori natija"
-              value={topStudent.attendance}
+              value={topStudent?.attendance ?? 0}
               delta=" "
               color="var(--foreground)"
               deltaColor={ACCENT}
               Icon={TrendingUp}
-              name={topStudent.name}
+              name={topStudent?.name ?? ""}
             />
             <StatBox
               title="Eng past natija"
-              value={lowStudent.attendance}
+              value={lowStudent?.attendance ?? 0}
               delta=" "
               color="#ef4444"
               deltaColor="#f87171"
               Icon={TrendingDown}
-              name={lowStudent.name}
+              name={lowStudent?.name ?? ""}
             />
           </motion.section>
 
@@ -774,8 +814,22 @@ const TeacherAttendancePage = () => {
           open={!!notifyStudent}
           student={notifyStudent}
           onClose={() => setNotifyStudent(null)}
-          onSend={(data) => {
-            console.log("notify parent", data);
+          onSend={async (data) => {
+            const realStudentId = notifyStudent
+              ? studentIdMap[notifyStudent.id]
+              : undefined;
+            if (activeGroupObj && realStudentId) {
+              try {
+                await teacherApi.sendParentNotification({
+                  group_id: activeGroupObj.id,
+                  student_id: realStudentId,
+                  template_code: "custom",
+                  message: data.message,
+                });
+              } catch {
+                // Keep modal behavior clean.
+              }
+            }
             setNotifyStudent(null);
           }}
         />

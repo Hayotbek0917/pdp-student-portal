@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button/Button";
+import { api } from "../../shared/api/axiosInstance";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -16,18 +17,26 @@ export function SupportModal({ isOpen, onClose }: SupportModalProps) {
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topic) {
       alert(t("errorNoTopic"));
       return;
     }
 
-    console.log({ topic, message });
-
-    setTopic("");
-    setMessage("");
-    onClose();
+    try {
+      setSubmitting(true);
+      await api.post("/support/tickets/", { topic, message });
+      setTopic("");
+      setMessage("");
+      onClose();
+    } catch {
+      alert("Xatolik yuz berdi. Qaytadan urinib ko'ring.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -166,6 +175,7 @@ export function SupportModal({ isOpen, onClose }: SupportModalProps) {
                   <Button
                     type="submit"
                     variant="primary"
+                    disabled={submitting}
                     className="group gap-2 px-6 py-3 rounded-[16px]
                                shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
                   >

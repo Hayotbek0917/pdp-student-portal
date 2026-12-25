@@ -27,6 +27,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTeacherGroups } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
 
@@ -74,38 +75,7 @@ interface Group {
   progress: number;
 }
 
-const groups: Group[] = [
-  {
-    id: "1",
-    category: "Python & Django",
-    room: "304-xona (IT Lab)",
-    title: "Python Backend #12",
-    days: "Seshanba, Payshanba, Shanba",
-    time: "14:00 - 16:00",
-    students: 14,
-    progress: 68,
-  },
-  {
-    id: "2",
-    category: "Frontend React & Tailwind",
-    room: "201-xona",
-    title: "Web Dasturlash #08",
-    days: "Seshanba, Payshanba, Shanba",
-    time: "16:30 - 18:30",
-    students: 16,
-    progress: 45,
-  },
-  {
-    id: "3",
-    category: "JavaScript & TypeScript",
-    room: "105-xona",
-    title: "Frontend N32",
-    days: "Dushanba, Chorshanba, Juma",
-    time: "10:00 - 12:00",
-    students: 12,
-    progress: 82,
-  },
-];
+const groups: Group[] = [];
 
 const hasDay = (g: Group, name: string) => g.days.split(", ").includes(name);
 
@@ -552,27 +522,42 @@ const GroupCard = memo(function GroupCard({
 const TeacherGroupsPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [filter, setFilter] = useState<FilterId>("all");
+  const { data: apiGroups } = useTeacherGroups();
+  const activeGroups: Group[] = apiGroups
+    ? apiGroups.map((g) => ({
+        id: String(g.id),
+        category: g.category,
+        room: g.room,
+        title: g.name,
+        days: g.days,
+        time: g.time,
+        students: g.students_count,
+        progress: g.progress,
+      }))
+    : groups;
   const now = useRef(new Date()).current;
   const today = DAY_NAMES[now.getDay()];
   const visible =
-    filter === "all" ? groups : groups.filter((g) => hasDay(g, today));
+    filter === "all"
+      ? activeGroups
+      : activeGroups.filter((g) => hasDay(g, today));
 
   const stats = [
     {
       label: "Faol guruhlar",
-      value: groups.length,
+      value: activeGroups.length,
       color: "var(--pdp-lib-accent-fg)",
       Icon: Users,
     },
     {
       label: "Jami o'quvchilar",
-      value: groups.reduce((s, g) => s + g.students, 0),
+      value: activeGroups.reduce((s, g) => s + g.students, 0),
       color: "var(--foreground)",
       Icon: Users,
     },
     {
       label: "Bugungi darslar",
-      value: groups.filter((g) => hasDay(g, today)).length,
+      value: activeGroups.filter((g) => hasDay(g, today)).length,
       color: "var(--pdp-lib-accent-fg)",
       Icon: Clock,
     },

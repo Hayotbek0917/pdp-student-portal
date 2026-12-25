@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from apps.users.models import OTPVerification, Referral, StudentProfile, User, UserSession
+from apps.users.models import (
+    OTPVerification,
+    ParentContact,
+    Referral,
+    StudentProfile,
+    TeacherProfile,
+    User,
+    UserSession,
+)
 
 
 @admin.register(User)
@@ -49,3 +57,19 @@ class ReferralAdmin(admin.ModelAdmin):
     list_display = ("inviter", "first_name", "last_name", "phone", "status", "reward_uzs")
     list_filter = ("status", "direction")
     search_fields = ("inviter__phone", "first_name", "last_name", "phone")
+
+
+@admin.register(TeacherProfile)
+class TeacherProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "branch", "role_title", "specialization", "is_available_for_booking")
+    list_filter = ("branch", "is_available_for_booking")
+    search_fields = ("user__full_name", "user__phone", "specialization")
+    raw_id_fields = ("user",)
+
+
+@admin.register(ParentContact)
+class ParentContactAdmin(admin.ModelAdmin):
+    list_display = ("student", "relation", "full_name", "phone", "is_primary")
+    list_filter = ("relation", "is_primary")
+    search_fields = ("student__full_name", "full_name", "phone")
+    raw_id_fields = ("student",)

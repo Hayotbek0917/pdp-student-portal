@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.core.models import TimeStampedModel, UUIDTimeStampedModel
+from apps.core.validators import upload_to_uuid
 
 
 class ChatRoom(UUIDTimeStampedModel):
@@ -17,6 +18,13 @@ class ChatRoom(UUIDTimeStampedModel):
 
     title = models.CharField(max_length=150)
     room_type = models.CharField(max_length=16, choices=RoomType.choices, default=RoomType.DIRECT)
+    group = models.ForeignKey(
+        "academics.Group",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="chat_rooms",
+    )
     avatar_url = models.URLField(blank=True, default="")
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
@@ -57,7 +65,20 @@ class ChatMessage(UUIDTimeStampedModel):
         on_delete=models.CASCADE,
         related_name="sent_messages",
     )
-    text = models.TextField(max_length=4000)
+    text = models.TextField(max_length=4000, blank=True, default="")
+    attachment = models.FileField(upload_to=upload_to_uuid("chat/attachments"), blank=True, null=True)
+    attachment_name = models.CharField(max_length=255, blank=True, default="")
+    attachment_size = models.PositiveBigIntegerField(default=0)
+    attachment_type = models.CharField(max_length=120, blank=True, default="")
+    is_pinned = models.BooleanField(default=False, db_index=True)
+    pinned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pinned_chat_messages",
+    )
+    edited_at = models.DateTimeField(null=True, blank=True)
     is_read = models.BooleanField(default=False)
 
     class Meta:

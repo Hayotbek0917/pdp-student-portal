@@ -65,7 +65,7 @@ export const dashboard = {
     },
   },
   welcome: {
-    greeting: "Welcome, Azizbek Karimov!",
+    greeting: "Welcome, {{name}}!",
     subtitle: "General overview across all PDP Academy branches",
   },
   stats2: {

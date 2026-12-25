@@ -137,7 +137,7 @@ const AddNewLesson = ({
   open,
   onClose,
   onSave,
-  groups = ["Frontend N32", "Python Backend #12", "Web Dasturlash #08"],
+  groups = [],
 }: AddNewLessonProps) => {
   const reduce = useReducedMotion() ?? false;
   const [day, setDay] = useState<string>(DAYS[0]);
@@ -145,6 +145,12 @@ const AddNewLesson = ({
   const [time, setTime] = useState("18:30 - 20:30");
   const [room, setRoom] = useState("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!group && groups.length > 0) {
+      setGroup(groups[0]);
+    }
+  }, [groups, group]);
 
   useEffect(() => {
     if (!open) return;

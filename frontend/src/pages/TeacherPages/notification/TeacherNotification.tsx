@@ -18,6 +18,8 @@ import {
   FileText,
   Image as ImageIcon,
 } from "lucide-react";
+import { chatApi } from "../../../shared/api/chat.api";
+import { buildWsUrl } from "../../../shared/api/ws";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -63,110 +65,7 @@ type Chat = {
   messages: Message[];
 };
 
-const initialChats: Chat[] = [
-  {
-    id: "p37",
-    name: "P37 (Frontend N32)",
-    avatar: "P3",
-    initial: "P3",
-    online: true,
-    unread: 2,
-    time: "23:51",
-    preview: "Azizbek: Ustoz, 8.3 REST API kodlarini yukl...",
-    messages: [
-      {
-        id: "m1",
-        sender: "them",
-        author: "Madina Tursunova",
-        time: "23:10",
-        text: "Assalomu alaykum ustoz! Bugungi REST API darsi uchun rahmat.",
-      },
-      {
-        id: "m2",
-        sender: "me",
-        author: "Sardorbek Alimov",
-        time: "23:16",
-        text: "Va alaykum assalom! Vazifalarni ertaga 18:00 gacha topshirishingizni unutmang.",
-      },
-      {
-        id: "m3",
-        sender: "them",
-        author: "Azizbek Karimov",
-        time: "23:51",
-        text: "Ustoz, 8.3 REST API kodlarini yukladim, tekshirib bera olasizmi?",
-      },
-    ],
-  },
-  {
-    id: "aziz",
-    name: "Azizbek Karimov",
-    avatar: "A2",
-    initial: "A2",
-    unread: 1,
-    time: "19 Aug",
-    preview: "Kodni tekshirdim, hammasi joyida",
-    messages: [
-      {
-        id: "a1",
-        sender: "them",
-        author: "Azizbek Karimov",
-        time: "19 Aug",
-        text: "Kodni tekshirdim, hammasi joyida.",
-      },
-    ],
-  },
-  {
-    id: "madina",
-    name: "Madina Tursunova",
-    avatar: "MA",
-    initial: "MA",
-    time: "16 Dek",
-    preview: "PostgreSQL indeks natijasi 1.8ms ga tushdi!",
-    messages: [
-      {
-        id: "md1",
-        sender: "them",
-        author: "Madina Tursunova",
-        time: "16 Dek",
-        text: "PostgreSQL indeks natijasi 1.8ms ga tushdi!",
-      },
-    ],
-  },
-  {
-    id: "support",
-    name: "Academic Support",
-    avatar: "AC",
-    initial: "AC",
-    time: "20 Aug",
-    preview: "304-xona (IT Lab) dars uchun tayyor",
-    messages: [
-      {
-        id: "s1",
-        sender: "them",
-        author: "Academic Support",
-        time: "20 Aug",
-        text: "304-xona (IT Lab) dars uchun tayyor.",
-      },
-    ],
-  },
-  {
-    id: "admin",
-    name: "Administrator",
-    avatar: "AD",
-    initial: "AD",
-    time: "15 Okt",
-    preview: "Oktyabr oyi hisoboti tasdiqlandi",
-    messages: [
-      {
-        id: "ad1",
-        sender: "them",
-        author: "Administrator",
-        time: "15 Okt",
-        text: "Oktyabr oyi hisoboti tasdiqlandi.",
-      },
-    ],
-  },
-];
+const initialChats: Chat[] = [];
 
 const ChatListItem = memo(function ChatListItem({
   chat,
@@ -433,10 +332,11 @@ const MessageBubble = memo(function MessageBubble({
 const TeacherNotification = () => {
   const reduce = useReducedMotion() ?? false;
   const [chats, setChats] = useState<Chat[]>(initialChats);
-  const [activeId, setActiveId] = useState<string>("p37");
+  const [activeId, setActiveId] = useState<string>("");
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [pendingFile, setPendingFile] = useState<Attachment | null>(null);
+  const [pendingRawFile, setPendingRawFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const createdUrlsRef = useRef<string[]>([]);
@@ -448,7 +348,147 @@ const TeacherNotification = () => {
     };
   }, []);
 
-  const activeChat = chats.find((c) => c.id === activeId) ?? chats[0];
+  useEffect(() => {
+    let cancelled = false;
+    chatApi
+      .getRooms()
+      .then((rooms) => {
+        if (cancelled) return;
+        const mapped: Chat[] = rooms.map((r) => ({
+          id: r.id,
+          name: r.name,
+          avatar: r.name.slice(0, 2).toUpperCase(),
+          initial: r.name.slice(0, 2).toUpperCase(),
+          online: r.is_online,
+          unread: r.unread,
+          time: r.time,
+          preview: r.subtitle,
+          messages: [],
+        }));
+        setChats(mapped);
+        setActiveId(mapped[0]?.id ?? "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isUuid = /^[0-9a-f-]{36}$/i.test(activeId);
+
+  useEffect(() => {
+    if (!isUuid) return;
+    let cancelled = false;
+    chatApi
+      .getMessages(activeId)
+      .then((msgs) => {
+        if (cancelled) return;
+        const mapped: Message[] = msgs.map((m) => ({
+          id: m.id,
+          sender: m.sender,
+          author: m.sender_name,
+          time: m.time,
+          text: m.text,
+          pinned: m.is_pinned,
+          attachment: m.attachment
+            ? {
+                name: m.attachment.name,
+                size: m.attachment.size,
+                type: m.attachment.type,
+                url: m.attachment.url,
+                isImage: m.attachment.is_image,
+              }
+            : undefined,
+        }));
+        setChats((prev) =>
+          prev.map((c) =>
+            c.id === activeId ? { ...c, unread: 0, messages: mapped } : c,
+          ),
+        );
+      })
+      .catch(() => {});
+
+    const wsUrl = buildWsUrl(`/ws/chat/${activeId}/`);
+    const ws = wsUrl ? new WebSocket(wsUrl) : null;
+    if (ws) {
+      ws.onmessage = (evt) => {
+        try {
+          const data = JSON.parse(evt.data);
+          if (data.type === "message.new" && data.message) {
+            const m = data.message;
+            const incoming: Message = {
+              id: m.id,
+              sender: m.sender,
+              author: m.sender_name,
+              time: m.time,
+              text: m.text,
+              pinned: m.is_pinned,
+              attachment: m.attachment
+                ? {
+                    name: m.attachment.name,
+                    size: m.attachment.size,
+                    type: m.attachment.type,
+                    url: m.attachment.url,
+                    isImage: m.attachment.is_image,
+                  }
+                : undefined,
+            };
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === activeId && !c.messages.some((x) => x.id === m.id)
+                  ? {
+                      ...c,
+                      messages: [...c.messages, incoming],
+                      preview: incoming.text,
+                      time: incoming.time,
+                    }
+                  : c,
+              ),
+            );
+          } else if (data.type === "message.edit" && data.message) {
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === activeId
+                  ? {
+                      ...c,
+                      messages: c.messages.map((x) =>
+                        x.id === data.message.id
+                          ? { ...x, text: data.message.text }
+                          : x,
+                      ),
+                    }
+                  : c,
+              ),
+            );
+          } else if (data.type === "message.pin") {
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === activeId
+                  ? {
+                      ...c,
+                      messages: c.messages.map((x) =>
+                        x.id === data.message_id
+                          ? { ...x, pinned: Boolean(data.is_pinned) }
+                          : x,
+                      ),
+                    }
+                  : c,
+              ),
+            );
+          }
+        } catch {
+          // Ignore malformed frame.
+        }
+      };
+    }
+    return () => {
+      cancelled = true;
+      ws?.close();
+    };
+  }, [activeId, isUuid]);
+
+  const activeChat = chats.find((c) => c.id === activeId) ?? chats[0] ?? null;
+  const totalUnread = chats.reduce((n, c) => n + (c.unread ?? 0), 0);
 
   const filteredChats = chats.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()),
@@ -471,6 +511,7 @@ const TeacherNotification = () => {
     setFileError(null);
     const url = URL.createObjectURL(file);
     createdUrlsRef.current.push(url);
+    setPendingRawFile(file);
     setPendingFile({
       name: file.name,
       size: file.size,
@@ -481,14 +522,59 @@ const TeacherNotification = () => {
     e.target.value = "";
   };
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     const text = draft.trim();
     if (!text && !pendingFile) return;
+
+    if (isUuid) {
+      const fileToSend = pendingRawFile;
+      setDraft("");
+      setPendingFile(null);
+      setPendingRawFile(null);
+      setFileError(null);
+      try {
+        const sent = await chatApi.sendMessage(activeId, {
+          text,
+          attachment: fileToSend,
+        });
+        updateChat(activeId, (c) =>
+          c.messages.some((x) => x.id === sent.id)
+            ? c
+            : {
+                ...c,
+                messages: [
+                  ...c.messages,
+                  {
+                    id: sent.id,
+                    sender: "me",
+                    author: sent.sender_name,
+                    time: sent.time,
+                    text: sent.text,
+                    attachment: sent.attachment
+                      ? {
+                          name: sent.attachment.name,
+                          size: sent.attachment.size,
+                          type: sent.attachment.type,
+                          url: sent.attachment.url,
+                          isImage: sent.attachment.is_image,
+                        }
+                      : undefined,
+                  },
+                ],
+                preview: sent.text || "Fayl yuborildi",
+                time: sent.time,
+              },
+        );
+      } catch {
+        // Ignore transient failure.
+      }
+      return;
+    }
 
     const newMsg: Message = {
       id: `m-${Date.now()}`,
       sender: "me",
-      author: "Sardorbek Alimov",
+      author: "",
       time: new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -506,6 +592,7 @@ const TeacherNotification = () => {
 
     setDraft("");
     setPendingFile(null);
+    setPendingRawFile(null);
     setFileError(null);
   };
 
@@ -516,23 +603,37 @@ const TeacherNotification = () => {
     }
   };
 
-  const editMessage = (msgId: string, text: string) => {
+  const editMessage = async (msgId: string, text: string) => {
     updateChat(activeId, (c) => ({
       ...c,
       messages: c.messages.map((m) => (m.id === msgId ? { ...m, text } : m)),
     }));
+    if (/^[0-9a-f-]{36}$/i.test(msgId)) {
+      try {
+        await chatApi.editMessage(msgId, text);
+      } catch {
+        // Ignore.
+      }
+    }
   };
 
-  const togglePin = (msgId: string) => {
+  const togglePin = async (msgId: string) => {
     updateChat(activeId, (c) => ({
       ...c,
       messages: c.messages.map((m) =>
         m.id === msgId ? { ...m, pinned: !m.pinned } : m,
       ),
     }));
+    if (/^[0-9a-f-]{36}$/i.test(msgId)) {
+      try {
+        await chatApi.togglePinMessage(msgId);
+      } catch {
+        // Ignore.
+      }
+    }
   };
 
-  const pinnedMessage = activeChat.messages.find((m) => m.pinned);
+  const pinnedMessage = activeChat?.messages.find((m) => m.pinned);
 
   return (
     <main className="pdp-app-bg min-h-screen w-full px-3 py-4 sm:px-5 sm:py-6">
@@ -564,7 +665,7 @@ const TeacherNotification = () => {
                   color: "#4ade80",
                 }}
               >
-                3 yangi
+                {totalUnread} yangi
               </span>
             </div>
 
@@ -623,18 +724,18 @@ const TeacherNotification = () => {
                   color: "#4ade80",
                 }}
               >
-                {activeChat.initial}
+                {activeChat?.initial ?? ""}
               </span>
               <div>
                 <p
                   className="text-[13px] font-semibold"
                   style={{ color: "var(--foreground)" }}
                 >
-                  {activeChat.name}
+                  {activeChat?.name ?? ""}
                 </p>
                 <p className="flex items-center gap-1 text-[10px] text-[#4ade80]">
                   <span className="size-1.5 rounded-full bg-[#22c55e]" />
-                  {activeChat.online ? "Onlayn" : "Oflayn"}
+                  {activeChat?.online ? "Onlayn" : "Oflayn"}
                 </p>
               </div>
             </div>
@@ -661,7 +762,7 @@ const TeacherNotification = () => {
 
             {/* Messages */}
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-              {activeChat.messages.map((msg) => (
+              {(activeChat?.messages ?? []).map((msg) => (
                 <MessageBubble
                   key={msg.id}
                   msg={msg}

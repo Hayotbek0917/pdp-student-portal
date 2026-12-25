@@ -34,6 +34,7 @@ import {
   User,
 } from "lucide-react";
 import { authApi } from "../../../features/auth/api/auth.api";
+import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
 
@@ -409,11 +410,11 @@ const TeacherSettings = () => {
   const [activeTab, setActiveTab] = useState<Tab>("profile");
 
   // Profile state
-  const [fullName, setFullName] = useState("Sardorbek Alimov");
-  const [role, setRole] = useState("Senior Frontend & Backend Mentor");
-  const [city, setCity] = useState("Toshkent, Chilonzor");
-  const [phone, setPhone] = useState("+998 90 987 65 43");
-  const [email, setEmail] = useState("sardorbek.alimov@pdp.uz");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState("");
+  const [city, setCity] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [saved, setSaved] = useState(false);
 
   // Password state
@@ -421,9 +422,55 @@ const TeacherSettings = () => {
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  useEffect(() => {
+    let cancelled = false;
+    teacherApi
+      .getProfile()
+      .then((prof) => {
+        if (cancelled) return;
+        setFullName(prof.full_name || "");
+        setRole(prof.role_title || "");
+        setCity(prof.city || "");
+        setPhone(prof.phone || "");
+        setEmail(prof.email || "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      await teacherApi.updateProfile({
+        full_name: fullName,
+        role_title: role,
+        city,
+        email,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {
+      // Preserve UI cleanly on failure.
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPwd || !newPwd || newPwd !== confirmPwd) return;
+    try {
+      await authApi.changePassword({
+        current_password: currentPwd,
+        new_password: newPwd,
+        confirm_password: confirmPwd,
+      });
+      setCurrentPwd("");
+      setNewPwd("");
+      setConfirmPwd("");
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {
+      // Keep UI unchanged.
+    }
   };
 
   const handleLogout = async () => {
@@ -637,11 +684,17 @@ const TeacherSettings = () => {
                         transition={spring}
                         className="grid size-14 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] text-[15px] font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
                       >
-                        SA
+                        {fullName
+                          .split(" ")
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((p) => p[0])
+                          .join("")
+                          .toUpperCase()}
                       </motion.span>
                       <div className="min-w-0 flex-1">
                         <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[19px]">
-                          Sardorbek Alimov
+                          {fullName}
                         </h2>
                         <p className={`text-[11px] sm:text-[12px] ${MUTED}`}>
                           Shaxsiy hisob ma'lumotlari
@@ -790,6 +843,7 @@ const TeacherSettings = () => {
 
                       <motion.button
                         type="button"
+                        onClick={handleChangePassword}
                         whileHover={reduce ? undefined : { y: -1, scale: 1.02 }}
                         whileTap={reduce ? undefined : { scale: 0.98 }}
                         transition={spring}

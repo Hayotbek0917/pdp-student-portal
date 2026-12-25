@@ -20,8 +20,13 @@ from apps.users.selectors import get_student_profile
 
 
 def get_student_rank(profile: StudentProfile) -> int:
-    higher = StudentProfile.objects.filter(points__gt=profile.points).count()
-    return higher + 1
+    """Compute global rank using dense ranking consistent with `get_leaderboard`."""
+    higher_tiers = (
+        StudentProfile.objects.filter(user__is_active=True, points__gt=profile.points)
+        .aggregate(tiers=Count("points", distinct=True))["tiers"]
+        or 0
+    )
+    return higher_tiers + 1
 
 
 def get_coins_and_games_overview(user: User) -> dict:

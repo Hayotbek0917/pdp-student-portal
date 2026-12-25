@@ -1,38 +1,29 @@
 import { api, tokenStorage } from "../../../shared/api/axiosInstance";
+import { queryClient } from "../../../app/providers/QueryProvider";
 import {
   useAuthStore,
   type UserRole,
 } from "../../../shared/store/auth/useAuthStore";
 import type { LoginResponse, UserSessionItem } from "../types/auth.types";
 
-const MOCK_TEACHER_PHONES = ["+998901111111", "+998902222222"];
 const MOCK_DIRECTOR_PHONES = ["+998903333333"];
+
+function normalizePortalRole(rawRole?: string): UserRole {
+  if (
+    rawRole === "teacher" ||
+    rawRole === "main_teacher" ||
+    rawRole === "support_teacher"
+  ) {
+    return "teacher";
+  }
+  if (rawRole === "director" || rawRole === "admin") {
+    return "director";
+  }
+  return "student";
+}
 
 export const authApi = {
   login: async (phone: string, password: string): Promise<LoginResponse> => {
-    if (MOCK_TEACHER_PHONES.includes(phone)) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      const mockResponse = {
-        access: "mock-teacher-access-token",
-        refresh: "mock-teacher-refresh-token",
-        role: "teacher" as UserRole,
-        user: {
-          full_name: "Sardorbek Alimov",
-          phone,
-          role: "teacher" as UserRole,
-        },
-      } as unknown as LoginResponse;
-
-      tokenStorage.setTokens(mockResponse.access, mockResponse.refresh);
-      useAuthStore.getState().setUserRole("teacher", {
-        full_name: "Sardorbek Alimov",
-        phone,
-      });
-
-      return mockResponse;
-    }
-
     if (MOCK_DIRECTOR_PHONES.includes(phone)) {
       await new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -58,20 +49,21 @@ export const authApi = {
 
     const { data } = await api.post<
       LoginResponse & {
-        role?: UserRole;
-        user?: { role?: UserRole; full_name?: string };
+        role?: string;
+        user?: { id?: string; role?: string; full_name?: string; phone?: string };
       }
     >("/auth/login/", {
       phone,
       password,
     });
 
+    queryClient.clear();
     tokenStorage.setTokens(data.access, data.refresh);
-    const detectedRole: UserRole = data.role || data.user?.role || "student";
+    const detectedRole = normalizePortalRole(data.role || data.user?.role);
 
     useAuthStore.getState().setUserRole(detectedRole, {
       full_name: data.user?.full_name,
-      phone,
+      phone: data.user?.phone || phone,
     });
 
     return data;
@@ -80,14 +72,13 @@ export const authApi = {
   logout: async () => {
     const refresh = tokenStorage.getRefresh();
     try {
-      if (
-        refresh &&
-        refresh !== "mock-teacher-refresh-token" &&
-        refresh !== "mock-director-refresh-token"
-      ) {
+      if (refresh && refresh !== "mock-director-refresh-token") {
         await api.post("/auth/logout/", { refresh });
       }
+    } catch {
+      // Ensure local session always clears even if backend is unreachable.
     } finally {
+      queryClient.clear();
       tokenStorage.clear();
       useAuthStore.getState().clearAuth();
     }

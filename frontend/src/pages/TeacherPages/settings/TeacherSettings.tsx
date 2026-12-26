@@ -1,12 +1,13 @@
 // src/pages/teacher/TeacherSettings.tsx
 import {
   memo,
+  useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { isAxiosError } from "axios";
 import {
   AnimatePresence,
   MotionConfig,
@@ -16,7 +17,6 @@ import {
   useReducedMotion,
   type Variants,
 } from "motion/react";
-import NumberFlow from "@number-flow/react";
 import {
   Briefcase,
   Check,
@@ -30,7 +30,6 @@ import {
   MapPin,
   Phone,
   Shield,
-  ShieldCheck,
   User,
 } from "lucide-react";
 import { authApi } from "../../../features/auth/api/auth.api";
@@ -61,17 +60,6 @@ const rise: Variants = {
   hidden: { opacity: 0, y: 18, scale: 0.98 },
   show: { opacity: 1, y: 0, scale: 1, transition: spring },
 };
-
-/* ───────────── NumberFlow ───────────── */
-
-function Num({ value, suffix }: { value: number; suffix?: string }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setShown(value));
-    return () => cancelAnimationFrame(id);
-  }, [value]);
-  return <NumberFlow value={shown} suffix={suffix} />;
-}
 
 /* ───────────── Popover ───────────── */
 
@@ -180,63 +168,6 @@ function Option({
       <span className="truncate">{label}</span>
       {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
     </motion.button>
-  );
-}
-
-/* ───────────── Ring ───────────── */
-
-function Ring({
-  value,
-  label,
-  reduce,
-  size = 68,
-}: {
-  value: number;
-  label: string;
-  reduce: boolean;
-  size?: number;
-}) {
-  return (
-    <div
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={value}
-    >
-      <svg
-        viewBox="0 0 68 68"
-        className="absolute inset-0 -rotate-90 overflow-visible"
-        aria-hidden="true"
-      >
-        <circle
-          cx="34"
-          cy="34"
-          r="29"
-          fill="none"
-          strokeWidth="6"
-          stroke="var(--pdp-hw-track)"
-        />
-        <motion.circle
-          cx="34"
-          cy="34"
-          r="29"
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap="round"
-          stroke="var(--pdp-lib-accent-fg)"
-          style={{ filter: "drop-shadow(0 0 5px var(--pdp-lib-accent-fg))" }}
-          initial={reduce ? false : { pathLength: 0 }}
-          animate={{ pathLength: value / 100 }}
-          transition={{ duration: 1.3, ease: EASE, delay: 0.25 }}
-        />
-      </svg>
-      <span className="text-[14px] font-bold tabular-nums text-[var(--foreground)]">
-        <Num value={value} suffix="%" />
-      </span>
-    </div>
   );
 }
 
@@ -416,29 +347,39 @@ const TeacherSettings = () => {
   const updateProfileMutation = useUpdateTeacherProfileMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
-  // Profile state (hydrated from cached query)
-  const [fullName, setFullName] = useState("");
-  const [role, setRole] = useState("");
-  const [city, setCity] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  // Profile draft overrides (avoids synchronous setState inside useEffect)
+  const [profileDraft, setProfileDraft] = useState<{
+    fullName?: string;
+    role?: string;
+    city?: string;
+    phone?: string;
+    email?: string;
+  }>({});
+  const fullName = profileDraft.fullName ?? prof?.full_name ?? "";
+  const role = profileDraft.role ?? prof?.role_title ?? "";
+  const city = profileDraft.city ?? prof?.city ?? "";
+  const phone = profileDraft.phone ?? prof?.phone ?? "";
+  const email = profileDraft.email ?? prof?.email ?? "";
+
+  const setFullName = (v: string) =>
+    setProfileDraft((p) => ({ ...p, fullName: v }));
+  const setRole = (v: string) => setProfileDraft((p) => ({ ...p, role: v }));
+  const setCity = (v: string) => setProfileDraft((p) => ({ ...p, city: v }));
+  const setPhone = (v: string) => setProfileDraft((p) => ({ ...p, phone: v }));
+  const setEmail = (v: string) => setProfileDraft((p) => ({ ...p, email: v }));
+
   const [saved, setSaved] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   // Password state
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
+  const [pwdError, setPwdError] = useState<string | null>(null);
+  const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!prof) return;
-    setFullName(prof.full_name || "");
-    setRole(prof.role_title || "");
-    setCity(prof.city || "");
-    setPhone(prof.phone || "");
-    setEmail(prof.email || "");
-  }, [prof]);
-
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
+    setProfileError(null);
     try {
       await updateProfileMutation.mutateAsync({
         full_name: fullName,
@@ -446,17 +387,38 @@ const TeacherSettings = () => {
         city,
         email,
       });
+      setProfileDraft({});
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch {
-      // Preserve UI cleanly on failure.
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
+        err,
+      )
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setProfileError(msg || "Ma'lumotlarni saqlashda xatolik yuz berdi.");
     }
-  };
+  }, [fullName, role, city, email, updateProfileMutation]);
 
   const handleChangePassword = async () => {
-    if (!currentPwd || !newPwd || newPwd !== confirmPwd) return;
+    setPwdError(null);
+    setPwdSuccess(null);
+
+    if (!currentPwd) {
+      setPwdError("Joriy parolni kiriting.");
+      return;
+    }
+    if (newPwd.length < 8) {
+      setPwdError("Yangi parol kamida 8 ta belgidan iborat bo'lishi kerak.");
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      setPwdError("Yangi parollar bir xil emas.");
+      return;
+    }
+
     try {
-      await changePasswordMutation.mutateAsync({
+      const res = await changePasswordMutation.mutateAsync({
         current_password: currentPwd,
         new_password: newPwd,
         confirm_password: confirmPwd,
@@ -464,10 +426,14 @@ const TeacherSettings = () => {
       setCurrentPwd("");
       setNewPwd("");
       setConfirmPwd("");
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch {
-      // Keep UI unchanged.
+      setPwdSuccess(res.detail || "Parol muvaffaqiyatli yangilandi.");
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
+        err,
+      )
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setPwdError(msg || "Parolni o'zgartirishda xatolik yuz berdi.");
     }
   };
 
@@ -486,7 +452,7 @@ const TeacherSettings = () => {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [handleSave]);
 
   const tabs: { id: Tab; label: string; Icon: typeof User }[] = [
     { id: "profile", label: "Shaxsiy ma'lumotlar", Icon: User },
@@ -495,13 +461,6 @@ const TeacherSettings = () => {
 
   const activeLabel =
     tabs.find((t) => t.id === activeTab)?.label ?? "Shaxsiy ma'lumotlar";
-
-  const completeness = useMemo(() => {
-    const filled = [fullName, role, city, phone, email].filter(
-      (v) => v.trim().length > 0,
-    ).length;
-    return Math.round((filled / 5) * 100);
-  }, [fullName, role, city, phone, email]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -762,6 +721,15 @@ const TeacherSettings = () => {
                       />
                     </div>
 
+                    {profileError && (
+                      <p
+                        className="mt-3 text-[12px] font-medium text-red-500"
+                        role="alert"
+                      >
+                        {profileError}
+                      </p>
+                    )}
+
                     <div className="mt-5 flex justify-end">
                       <motion.button
                         type="button"
@@ -838,6 +806,23 @@ const TeacherSettings = () => {
                         reduce={reduce}
                         revealable
                       />
+
+                      {pwdError && (
+                        <p
+                          className="text-[12px] font-medium text-red-500"
+                          role="alert"
+                        >
+                          {pwdError}
+                        </p>
+                      )}
+                      {pwdSuccess && (
+                        <p
+                          className="text-[12px] font-medium text-[#22c55e]"
+                          role="status"
+                        >
+                          {pwdSuccess}
+                        </p>
+                      )}
 
                       <motion.button
                         type="button"

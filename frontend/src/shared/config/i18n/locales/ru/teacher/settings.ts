@@ -1,22 +1,23 @@
+// locales/ru/teacher/settings.ts
 export const settings = {
-  navLabel: "Sozlamalar bo'limlari",
-  title: "Sozlamalar",
+  navLabel: "Разделы настроек",
+  title: "Настройки",
   tabs: {
-    personal: "Shaxsiy ma'lumotlar",
-    security: "Xavfsizlik",
+    personal: "Личные данные",
+    security: "Безопасность",
   },
-  personalSubtitle: "Shaxsiy hisob ma'lumotlari",
+  personalSubtitle: "Данные личного аккаунта",
   fields: {
-    fullName: "F.I.SH",
-    role: "Lavozim",
-    city: "Shahar",
-    phone: "Telefon raqam",
+    fullName: "Ф.И.О.",
+    role: "Должность",
+    city: "Город",
+    phone: "Номер телефона",
     email: "Email",
   },
-  contactTitle: "Kontakt ma'lumotlari",
-  saved: "Saqlandi",
-  save: "Saqlash",
-  securityTitle: "Xavfsizlik",
+  contactTitle: "Контактные данные",
+  saved: "Сохранено",
+  save: "Сохранить",
+  securityTitle: "Безопасность",
   securityHint:
-    "Parolni o'zgartirish va ikki bosqichli autentifikatsiya sozlamalari tez orada qo'shiladi.",
+    "Смена пароля и настройки двухфакторной аутентификации скоро будут добавлены.",
 } as const;

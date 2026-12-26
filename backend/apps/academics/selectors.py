@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from django.db.models import Avg, Count, Min, OuterRef, Q, Subquery
+from django.db.models import Avg, Count, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from apps.academics.models import (

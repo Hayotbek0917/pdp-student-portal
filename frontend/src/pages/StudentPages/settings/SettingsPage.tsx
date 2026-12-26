@@ -2,6 +2,7 @@
 import {
   useState,
   useId,
+  useMemo,
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
@@ -44,17 +45,33 @@ import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
 import { useTranslation } from "react-i18next";
 
+import {
+  maskUzPhone,
+  normalizeUzPhoneDigits,
+  toE164UzPhone,
+  uzPhoneDigitsSchema,
+} from "../../../shared/utils/phoneValidator";
+import {
+  formatDateMask,
+  toISODate,
+  dateSchema,
+} from "../../../shared/utils/dateValidator";
+import {
+  emailSchema,
+  normalizeEmail,
+} from "../../../shared/utils/emailValidator";
+import {
+  maskName,
+  nameSchema,
+  normalizeName,
+} from "../../../shared/utils/nameValidator";
+import {
+  maskTelegram,
+  normalizeTelegram,
+  telegramSchema,
+} from "../../../shared/utils/telegramValidator";
+
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
-
-const UZ_PHONE_RE = /^998\d{9}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TELEGRAM_RE = /^[a-zA-Z0-9_]{3,32}$/;
-
-function normalizeUzDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length === 9) return `998${digits}`;
-  return digits;
-}
 
 const ACTIVE_SESSIONS = [
   {
@@ -162,6 +179,7 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   icon?: LucideIcon;
   prefix?: string;
+  error?: string | null;
 };
 
 function Field({
@@ -169,6 +187,7 @@ function Field({
   icon: Icon,
   prefix,
   className = "",
+  error,
   ...props
 }: FieldProps) {
   const id = useId();
@@ -191,15 +210,23 @@ function Field({
         <input
           id={id}
           {...props}
+          aria-invalid={error ? true : undefined}
           className={`w-full rounded-[14px]
                       border border-[var(--settings-border)]
                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
                       bg-[var(--settings-bg)] py-3.5 pr-4 text-base
                       transition-colors focus:border-[#00b533] focus:outline-none sm:text-sm
+                      ${error ? "border-red-500/50" : ""}
                       ${Icon || prefix ? "pl-10" : "pl-4"}`}
         />
       </div>
+      {error && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-500">
+          <AlertCircle className="size-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -225,82 +252,88 @@ const SettingsSkeleton = () => (
   </SkeletonTheme>
 );
 
+type ProfileFormState = {
+  fullName: string;
+  birthDate: string;
+  city: string;
+  phoneDigits: string;
+  backupEmail: string;
+  telegram: string;
+};
+
+type ProfileFormErrors = Partial<Record<keyof ProfileFormState, string>>;
+
 function ProfileTab() {
   const { t } = useTranslation("studentSettings");
   const authUser = useAuthStore((s) => s.user);
   const { data: profile = null, isLoading } = useStudentProfileQuery();
   const updateSettingsMutation = useUpdateStudentSettingsMutation();
 
-  const [draft, setDraft] = useState<{
-    fullName?: string;
-    birthDate?: string;
-    city?: string;
-    phone?: string;
-    backupEmail?: string;
-    telegram?: string;
-  }>({});
+  const [draft, setDraft] = useState<Partial<ProfileFormState>>({});
+  const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-
-  if (isLoading) return <SettingsSkeleton />;
 
   const displayName = profile?.name || authUser?.full_name || "";
   const displayPhone = profile?.phone || authUser?.phone || "";
   const displayEmail = profile?.backup_email || profile?.email || "";
   const displayCity = profile?.city || profile?.location || "";
   const displayBirthDate = profile?.birth_date || "";
-  const displayTelegram = (profile?.telegram || "").replace(/^@/, "");
+  const displayTelegram = normalizeTelegram(profile?.telegram || "");
 
   const fullName = draft.fullName ?? displayName;
   const birthDate = draft.birthDate ?? displayBirthDate;
   const city = draft.city ?? displayCity;
-  const phone = draft.phone ?? displayPhone;
+  const phoneDigits = draft.phoneDigits ?? normalizeUzPhoneDigits(displayPhone);
   const backupEmail = draft.backupEmail ?? displayEmail;
   const telegram = draft.telegram ?? displayTelegram;
 
-  const setField = (
-    key: keyof typeof draft,
-    value: string,
+  const phoneMasked = useMemo(() => maskUzPhone(phoneDigits), [phoneDigits]);
+
+  if (isLoading) return <SettingsSkeleton />;
+
+  const setField = <K extends keyof ProfileFormState>(
+    key: K,
+    value: ProfileFormState[K],
   ) => {
     setErrorMsg(null);
     setSuccessMsg(null);
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
     setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const validate = (): ProfileFormErrors => {
+    const next: ProfileFormErrors = {};
+
+    if (!nameSchema.safeParse(fullName).success)
+      next.fullName = t("profile.errors.nameInvalid");
+
+    if (birthDate && !dateSchema.safeParse(birthDate).success)
+      next.birthDate = t("profile.errors.dateInvalid");
+
+    if (!uzPhoneDigitsSchema.safeParse(phoneDigits).success)
+      next.phoneDigits = t("profile.errors.phoneInvalid");
+
+    if (backupEmail && !emailSchema.safeParse(backupEmail).success)
+      next.backupEmail = t("profile.errors.emailInvalid");
+
+    if (telegram && !telegramSchema.safeParse(telegram).success)
+      next.telegram = t("profile.errors.telegramInvalid");
+
+    return next;
   };
 
   const handleSave = async () => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const trimmedName = fullName.trim();
-    if (!trimmedName) {
-      setErrorMsg("Ism-familiya bo'sh bo'lishi mumkin emas.");
-      return;
-    }
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
-    const trimmedBirthDate = birthDate.trim();
-    if (trimmedBirthDate && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedBirthDate)) {
-      setErrorMsg("Tug'ilgan sana YYYY-MM-DD formatida bo'lishi kerak.");
-      return;
-    }
-
-    const trimmedEmail = backupEmail.trim();
-    if (trimmedEmail && !EMAIL_RE.test(trimmedEmail)) {
-      setErrorMsg("Email manzil noto'g'ri kiritilgan.");
-      return;
-    }
-
-    const cleanTelegram = telegram.trim().replace(/^@/, "");
-    if (cleanTelegram && !TELEGRAM_RE.test(cleanTelegram)) {
-      setErrorMsg("Telegram username noto'g'ri (3–32 ta harf, raqam yoki _).");
-      return;
-    }
-
-    const currentDigits = normalizeUzDigits(displayPhone);
-    const nextDigits = normalizeUzDigits(phone);
-    if (phone.trim() && !UZ_PHONE_RE.test(nextDigits)) {
-      setErrorMsg("Telefon raqam +998 XX XXX XX XX formatida bo'lishi kerak.");
-      return;
-    }
+    const normalizedEmail = backupEmail ? normalizeEmail(backupEmail) : "";
+    const normalizedTg = normalizeTelegram(maskTelegram(telegram));
+    const currentDigits = normalizeUzPhoneDigits(displayPhone);
 
     const payload: {
       full_name: string;
@@ -312,22 +345,23 @@ function ProfileTab() {
       telegram: string;
       phone?: string;
     } = {
-      full_name: trimmedName,
-      birth_date: trimmedBirthDate || null,
+      full_name: normalizeName(maskName(fullName)),
+      birth_date: birthDate ? toISODate(birthDate) : null,
       city: city.trim(),
       location: city.trim(),
-      email: trimmedEmail,
-      backup_email: trimmedEmail,
-      telegram: cleanTelegram ? `@${cleanTelegram}` : "",
+      email: normalizedEmail,
+      backup_email: normalizedEmail,
+      telegram: normalizedTg ? `@${normalizedTg}` : "",
     };
 
-    if (nextDigits !== currentDigits) {
-      payload.phone = `+${nextDigits}`;
+    if (phoneDigits !== currentDigits) {
+      payload.phone = toE164UzPhone(phoneDigits);
     }
 
     try {
       await updateSettingsMutation.mutateAsync(payload);
       setDraft({});
+      setErrors({});
       setSuccessMsg(t("profile.saved"));
     } catch (err: unknown) {
       const msg = isAxiosError<{
@@ -377,21 +411,26 @@ function ProfileTab() {
             label={t("profile.fullName")}
             icon={User}
             value={fullName}
-            onChange={(e) => setField("fullName", e.target.value)}
-            maxLength={150}
+            error={errors.fullName}
+            onChange={(e) => setField("fullName", maskName(e.target.value))}
             className="sm:col-span-2"
           />
           <Field
             label={t("profile.birthDate")}
             icon={Calendar}
-            type="date"
             value={birthDate}
-            onChange={(e) => setField("birthDate", e.target.value)}
+            error={errors.birthDate}
+            placeholder="YYYY-MM-DD"
+            inputMode="numeric"
+            onChange={(e) =>
+              setField("birthDate", formatDateMask(e.target.value))
+            }
           />
           <Field
             label={t("profile.city")}
             icon={MapPin}
             value={city}
+            error={errors.city}
             onChange={(e) => setField("city", e.target.value)}
             maxLength={100}
           />
@@ -407,21 +446,27 @@ function ProfileTab() {
             label={t("profile.phone")}
             icon={Smartphone}
             type="tel"
-            value={phone}
-            onChange={(e) => setField("phone", e.target.value)}
+            inputMode="numeric"
+            value={phoneMasked}
+            error={errors.phoneDigits}
+            onChange={(e) =>
+              setField("phoneDigits", normalizeUzPhoneDigits(e.target.value))
+            }
           />
           <Field
             label={t("profile.backupEmail")}
             icon={Mail}
             type="email"
             value={backupEmail}
+            error={errors.backupEmail}
             onChange={(e) => setField("backupEmail", e.target.value)}
           />
           <Field
             label={t("profile.telegram")}
             prefix="@"
             value={telegram}
-            onChange={(e) => setField("telegram", e.target.value)}
+            error={errors.telegram}
+            onChange={(e) => setField("telegram", maskTelegram(e.target.value))}
             className="sm:col-span-2"
           />
         </div>
@@ -454,7 +499,7 @@ function ProfileTab() {
         <motion.div
           whileTap={{ scale: 0.97 }}
           transition={SPRING}
-          className="mt-6 flex justify-end"
+          className="mt-6 flex flex-col items-end gap-3"
         >
           <Button
             type="button"
@@ -544,7 +589,10 @@ function SecurityTab() {
       setPassword("");
       setConfirmPassword("");
     } catch (err: unknown) {
-      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+      const msg = isAxiosError<{
+        error?: { message?: string };
+        detail?: string;
+      }>(err)
         ? err.response?.data?.error?.message || err.response?.data?.detail
         : undefined;
       setErrorMsg(msg || t("security.errors.failed"));

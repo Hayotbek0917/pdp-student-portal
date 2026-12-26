@@ -7,7 +7,7 @@ export const sidebar = {
     tasks: "Задания",
     attendance: "Посещаемость",
     mockExams: "Пробные экзамены",
-    notifications: "Уведомления",
+    chat: "Чат",
     settings: "Настройки",
   },
   navAria: "Основная навигация",

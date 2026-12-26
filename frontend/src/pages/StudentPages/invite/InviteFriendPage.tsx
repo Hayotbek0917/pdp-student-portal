@@ -1,6 +1,8 @@
+// InviteFriendPage.tsx
 import {
   useState,
   useId,
+  useMemo,
   type FormEvent,
   type InputHTMLAttributes,
 } from "react";
@@ -26,6 +28,18 @@ import {
 } from "../../../shared/api/queries/student.queries";
 import type { ReferralTierDto } from "../../../shared/api/student.api";
 
+import {
+  maskUzPhone,
+  normalizeUzPhoneDigits,
+  toE164UzPhone,
+  uzPhoneDigitsSchema,
+} from "../../../shared/utils/phoneValidator";
+import {
+  maskName,
+  nameSchema,
+  normalizeName,
+} from "../../../shared/utils/nameValidator";
+
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 const DEFAULT_REWARD_TIERS: ReferralTierDto[] = [
@@ -35,13 +49,6 @@ const DEFAULT_REWARD_TIERS: ReferralTierDto[] = [
   { id: 4, count: 4, reward_amount: 400000, reward: "400 000", is_completed: false },
   { id: 5, count: 5, reward_amount: 500000, reward: "500 000", is_completed: false },
 ];
-
-function normalizeUzPhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length === 9) return `+998${digits}`;
-  if (digits.length === 12 && digits.startsWith("998")) return `+${digits}`;
-  return null;
-}
 
 const stagger: Variants = {
   hidden: {},
@@ -70,8 +77,12 @@ const celebrate = async () => {
 function Field({
   label,
   className = "",
+  error,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string | null;
+}) {
   const id = useId();
   return (
     <div className={`group min-w-0 ${className}`}>
@@ -85,14 +96,19 @@ function Field({
       <input
         id={id}
         {...props}
-        className="w-full rounded-[14px] border border-[var(--settings-border)]
+        aria-invalid={error ? true : undefined}
+        className={`w-full rounded-[14px] border border-[var(--settings-border)]
                    ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                    shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
                    bg-[var(--settings-bg)] px-4 py-3 text-base
                    outline-none transition-all
                    focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15
-                   sm:text-sm"
+                   sm:text-sm
+                   ${error ? "border-red-500/50" : ""}`}
       />
+      {error && (
+        <p className="mt-1.5 text-xs font-medium text-red-500">{error}</p>
+      )}
     </div>
   );
 }
@@ -189,9 +205,27 @@ export default function InviteFriendPage() {
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [phone, setPhone] = useState("+998 ");
+  const [phoneDigits, setPhoneDigits] = useState("");
+  const [errors, setErrors] = useState<{
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+  }>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const phoneMasked = useMemo(() => maskUzPhone(phoneDigits), [phoneDigits]);
+
+  const validate = () => {
+    const next: typeof errors = {};
+    if (!nameSchema.safeParse(firstName).success)
+      next.firstName = "Ism noto'g'ri";
+    if (!nameSchema.safeParse(lastName).success)
+      next.lastName = "Familiya noto'g'ri";
+    if (!uzPhoneDigitsSchema.safeParse(phoneDigits).success)
+      next.phone = "Telefon raqami noto'g'ri";
+    return next;
+  };
 
   const tiers = overview?.tiers?.length ? overview.tiers : DEFAULT_REWARD_TIERS;
   const invitedFriends = overview?.invited_friends ?? [];
@@ -202,30 +236,20 @@ export default function InviteFriendPage() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const trimmedFirst = firstName.trim();
-    const trimmedLast = lastName.trim();
-    if (!trimmedFirst || !trimmedLast) {
-      setErrorMsg("Do'stingizning ism va familiyasini kiriting.");
-      return;
-    }
-
-    const normalizedPhone = normalizeUzPhone(phone);
-    if (!normalizedPhone) {
-      setErrorMsg(
-        "Telefon raqam noto'g'ri. +998 XX XXX XX XX formatida kiriting.",
-      );
-      return;
-    }
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     try {
       await createReferralMutation.mutateAsync({
-        first_name: trimmedFirst,
-        last_name: trimmedLast,
-        phone: normalizedPhone,
+        first_name: normalizeName(maskName(firstName)),
+        last_name: normalizeName(maskName(lastName)),
+        phone: toE164UzPhone(phoneDigits),
       });
       setFirstName("");
       setLastName("");
-      setPhone("+998 ");
+      setPhoneDigits("");
+      setErrors({});
       setSuccessMsg("Taklif muvaffaqiyatli yuborildi!");
       void celebrate();
     } catch (err: unknown) {
@@ -360,7 +384,11 @@ export default function InviteFriendPage() {
                     required
                     autoComplete="off"
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    error={errors.firstName}
+                    onChange={(e) => {
+                      setFirstName(maskName(e.target.value));
+                      setErrors((p) => ({ ...p, firstName: undefined }));
+                    }}
                     placeholder="Abbos"
                   />
                   <Field
@@ -368,23 +396,29 @@ export default function InviteFriendPage() {
                     required
                     autoComplete="off"
                     value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    error={errors.lastName}
+                    onChange={(e) => {
+                      setLastName(maskName(e.target.value));
+                      setErrors((p) => ({ ...p, lastName: undefined }));
+                    }}
                     placeholder="Rahimov"
                   />
                 </div>
                 <Field
                   label="Telefon raqami"
                   type="tel"
-                  inputMode="tel"
+                  inputMode="numeric"
                   required
                   autoComplete="off"
-                  placeholder="+998 90 123 45 67"
-                  value={phone}
+                  value={phoneMasked}
+                  error={errors.phone}
                   onChange={(e) => {
                     setErrorMsg(null);
                     setSuccessMsg(null);
-                    setPhone(e.target.value);
+                    setPhoneDigits(normalizeUzPhoneDigits(e.target.value));
+                    setErrors((p) => ({ ...p, phone: undefined }));
                   }}
+                  placeholder="+998 90 123 45 67"
                 />
                 {errorMsg && (
                   <p

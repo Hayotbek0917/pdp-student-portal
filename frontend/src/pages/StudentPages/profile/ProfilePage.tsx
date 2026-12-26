@@ -466,9 +466,7 @@ function CertificatesSection({ studentName }: { studentName: string }) {
         <p className="mt-4 text-2xl font-bold tracking-[-0.02em]">
           {selected?.title}
         </p>
-        <p className="mt-2 text-[var(--settings-text-muted)]">
-          {studentName}
-        </p>
+        <p className="mt-2 text-[var(--settings-text-muted)]">{studentName}</p>
       </dialog>
     </Card>
   );

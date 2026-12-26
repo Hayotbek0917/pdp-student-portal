@@ -3,6 +3,8 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -45,6 +47,22 @@ import {
   useUpdateTeacherProfileMutation,
   useUploadTeacherAvatarMutation,
 } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
+
+import {
+  maskUzPhone,
+  normalizeUzPhoneDigits,
+  toE164UzPhone,
+  uzPhoneDigitsSchema,
+} from "../../../shared/utils/phoneValidator";
+import {
+  emailSchema,
+  normalizeEmail,
+} from "../../../shared/utils/emailValidator";
+import {
+  maskName,
+  nameSchema,
+  normalizeName,
+} from "../../../shared/utils/nameValidator";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
 
@@ -178,7 +196,7 @@ function Option({
   );
 }
 
-/* ───────────── GlassPanel (без variants — чтобы не «проявлялась» при смене таба) ───────────── */
+/* ───────────── GlassPanel ───────────── */
 
 const GlassPanel = memo(function GlassPanel({
   children,
@@ -276,6 +294,7 @@ function GlassInput({
   placeholder,
   reduce,
   revealable = false,
+  error,
 }: {
   label?: string;
   icon?: ReactNode;
@@ -285,36 +304,43 @@ function GlassInput({
   placeholder?: string;
   reduce: boolean;
   revealable?: boolean;
+  error?: string | null;
 }) {
+  const id = useId();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
   const inputType = revealable && revealed ? "text" : type;
 
   return (
-    <label className="block">
+    <div className="block">
       {label && (
-        <span
+        <label
+          htmlFor={id}
           className={`mb-1.5 block text-[11px] font-semibold tracking-wide ${MUTED}`}
         >
           {label}
-        </span>
+        </label>
       )}
       <span
         className={`relative flex items-center gap-2 rounded-[12px] border bg-[var(--pdp-stat-bg)] px-3.5 py-2.5 ring-1 ring-inset ring-white/10 transition-[border-color,box-shadow] duration-300 dark:ring-white/[0.06] ${
           focused
             ? "border-[var(--pdp-lib-accent-fg)]/50 shadow-[0_0_0_3px_var(--pdp-lib-accent-soft)]"
-            : "border-[var(--pdp-card-border)]"
+            : error
+              ? "border-red-500/50"
+              : "border-[var(--pdp-card-border)]"
         }`}
       >
         {icon && <span className={`shrink-0 ${MUTED}`}>{icon}</span>}
         <input
+          id={id}
           type={inputType}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
+          aria-invalid={error ? true : undefined}
           className={`w-full bg-transparent text-[12.5px] text-[var(--foreground)] outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 ${FOCUS}`}
         />
         {revealable && (
@@ -333,7 +359,12 @@ function GlassInput({
           </button>
         )}
       </span>
-      {!reduce && focused && (
+      {error && (
+        <p className="mt-1.5 text-[11px] font-medium text-red-500" role="alert">
+          {error}
+        </p>
+      )}
+      {!reduce && focused && !error && (
         <motion.span
           initial={{ scaleX: 0, opacity: 0 }}
           animate={{ scaleX: 1, opacity: 1 }}
@@ -341,7 +372,7 @@ function GlassInput({
           className="mt-1 block h-px origin-left bg-gradient-to-r from-[var(--pdp-lib-accent-fg)] to-transparent"
         />
       )}
-    </label>
+    </div>
   );
 }
 
@@ -361,27 +392,36 @@ const TeacherSettings = () => {
   const isAvatarBusy =
     uploadAvatarMutation.isPending || deleteAvatarMutation.isPending;
 
-  // Profile draft overrides (avoids synchronous setState inside useEffect)
+  // Profile draft overrides
   const [profileDraft, setProfileDraft] = useState<{
     fullName?: string;
     role?: string;
     city?: string;
-    phone?: string;
+    phoneDigits?: string;
     email?: string;
   }>({});
   const fullName = profileDraft.fullName ?? prof?.full_name ?? "";
   const role = profileDraft.role ?? prof?.role_title ?? "";
   const city = profileDraft.city ?? prof?.city ?? "";
-  const phone = profileDraft.phone ?? prof?.phone ?? "";
+  const phoneDigits =
+    profileDraft.phoneDigits ?? normalizeUzPhoneDigits(prof?.phone ?? "");
   const email = profileDraft.email ?? prof?.email ?? "";
 
   const setFullName = (v: string) =>
     setProfileDraft((p) => ({ ...p, fullName: v }));
   const setRole = (v: string) => setProfileDraft((p) => ({ ...p, role: v }));
   const setCity = (v: string) => setProfileDraft((p) => ({ ...p, city: v }));
-  const setPhone = (v: string) => setProfileDraft((p) => ({ ...p, phone: v }));
+  const setPhoneDigits = (v: string) =>
+    setProfileDraft((p) => ({ ...p, phoneDigits: v }));
   const setEmail = (v: string) => setProfileDraft((p) => ({ ...p, email: v }));
 
+  const phoneMasked = useMemo(() => maskUzPhone(phoneDigits), [phoneDigits]);
+
+  const [errors, setErrors] = useState<{
+    fullName?: string;
+    phone?: string;
+    email?: string;
+  }>({});
   const [saved, setSaved] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -394,12 +434,23 @@ const TeacherSettings = () => {
 
   const handleSave = useCallback(async () => {
     setProfileError(null);
+    const nextErrors: { fullName?: string; phone?: string; email?: string } = {};
+    if (!nameSchema.safeParse(fullName).success)
+      nextErrors.fullName = "F.I.SH noto'g'ri";
+    if (!uzPhoneDigitsSchema.safeParse(phoneDigits).success)
+      nextErrors.phone = "Telefon raqami noto'g'ri";
+    if (email && !emailSchema.safeParse(email).success)
+      nextErrors.email = "Email noto'g'ri";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     try {
       const updated = await updateProfileMutation.mutateAsync({
-        full_name: fullName,
-        role_title: role,
-        city,
-        email,
+        full_name: normalizeName(maskName(fullName)),
+        role_title: role.trim(),
+        city: city.trim(),
+        email: email ? normalizeEmail(email) : "",
+        phone: toE164UzPhone(phoneDigits),
       });
       const currentAuth = useAuthStore.getState();
       if (currentAuth.role) {
@@ -412,14 +463,15 @@ const TeacherSettings = () => {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err: unknown) {
-      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
-        err,
-      )
+      const msg = isAxiosError<{
+        error?: { message?: string };
+        detail?: string;
+      }>(err)
         ? err.response?.data?.error?.message || err.response?.data?.detail
         : undefined;
       setProfileError(msg || "Ma'lumotlarni saqlashda xatolik yuz berdi.");
     }
-  }, [fullName, role, city, email, updateProfileMutation]);
+  }, [fullName, role, city, email, phoneDigits, updateProfileMutation]);
 
   const handleChangePassword = async () => {
     setPwdError(null);
@@ -449,9 +501,10 @@ const TeacherSettings = () => {
       setConfirmPwd("");
       setPwdSuccess(res.detail || "Parol muvaffaqiyatli yangilandi.");
     } catch (err: unknown) {
-      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
-        err,
-      )
+      const msg = isAxiosError<{
+        error?: { message?: string };
+        detail?: string;
+      }>(err)
         ? err.response?.data?.error?.message || err.response?.data?.detail
         : undefined;
       setPwdError(msg || "Parolni o'zgartirishda xatolik yuz berdi.");
@@ -681,7 +734,7 @@ const TeacherSettings = () => {
               </nav>
             </motion.aside>
 
-            {/* ── RIGHT: Content — БЕЗ АНИМАЦИИ ПЕРЕКЛЮЧЕНИЯ ── */}
+            {/* ── RIGHT: Content ── */}
             <section className="@container flex min-w-0 flex-col gap-4 sm:gap-5">
               {activeTab === "profile" ? (
                 <>
@@ -799,7 +852,11 @@ const TeacherSettings = () => {
                         label="F.I.SH"
                         icon={<User className="size-4" aria-hidden="true" />}
                         value={fullName}
-                        onChange={setFullName}
+                        onChange={(v) => {
+                          setFullName(maskName(v));
+                          setErrors((p) => ({ ...p, fullName: undefined }));
+                        }}
+                        error={errors.fullName}
                         reduce={reduce}
                       />
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -840,8 +897,12 @@ const TeacherSettings = () => {
                       <GlassInput
                         label="Telefon raqam"
                         icon={<Phone className="size-4" aria-hidden="true" />}
-                        value={phone}
-                        onChange={setPhone}
+                        value={phoneMasked}
+                        onChange={(v) => {
+                          setPhoneDigits(normalizeUzPhoneDigits(v));
+                          setErrors((p) => ({ ...p, phone: undefined }));
+                        }}
+                        error={errors.phone}
                         reduce={reduce}
                         revealable
                       />
@@ -850,7 +911,11 @@ const TeacherSettings = () => {
                         type="email"
                         icon={<Mail className="size-4" aria-hidden="true" />}
                         value={email}
-                        onChange={setEmail}
+                        onChange={(v) => {
+                          setEmail(v);
+                          setErrors((p) => ({ ...p, email: undefined }));
+                        }}
+                        error={errors.email}
                         reduce={reduce}
                         revealable
                       />

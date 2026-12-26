@@ -1,4 +1,3 @@
-// locales/en/student/settings.ts
 export const settings = {
   page: {
     title: "Settings",

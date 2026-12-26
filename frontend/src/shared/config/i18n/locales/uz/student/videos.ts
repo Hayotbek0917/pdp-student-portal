@@ -1,18 +1,17 @@
-// locales/en/student/videos.ts
+// locales/uz/student/videos.ts
 export const videos = {
   page: {
-    title:
-      "The latest and most useful videos on the PDP Academy YouTube channel",
+    title: "PDP Academy YouTube kanalidagi eng so'nggi va eng foydali videolar",
   },
   search: {
-    placeholder: "Search videos...",
-    ariaLabel: "Search videos",
-    clear: "Clear",
+    placeholder: "Videolarni qidirish...",
+    ariaLabel: "Videolarni qidirish",
+    clear: "Tozalash",
   },
   states: {
-    empty: "Nothing found.",
+    empty: "Hech narsa topilmadi.",
   },
   card: {
-    openAria: "{{title}} — open on YouTube",
+    openAria: "{{title}} — YouTube'da ochish",
   },
 } as const;

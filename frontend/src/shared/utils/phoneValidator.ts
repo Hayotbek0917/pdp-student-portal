@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const UZ_PHONE_DIGITS = /^\d{9}$/;
+
 export function normalizeUzPhoneDigits(input: string): string {
   const digits = input.replace(/\D/g, "");
   if (digits.startsWith("998")) return digits.slice(3, 12);
@@ -20,6 +21,12 @@ export function formatUzPhone(digits: string): string {
 
 export function toE164UzPhone(digits: string): string {
   return `+998${normalizeUzPhoneDigits(digits)}`;
+}
+
+export function maskUzPhone(input: string): string {
+  const digits = normalizeUzPhoneDigits(input);
+  const formatted = formatUzPhone(digits);
+  return formatted ? `+998 ${formatted}` : "+998 ";
 }
 
 export const uzPhoneDigitsSchema = z

@@ -17,6 +17,13 @@ export const settings = {
     save: "Save",
     saved: "Saved",
     subtitle: "Personal account information",
+    errors: {
+      nameInvalid: "Invalid full name.",
+      dateInvalid: "Invalid date (YYYY-MM-DD).",
+      phoneInvalid: "Invalid phone number.",
+      emailInvalid: "Invalid email address.",
+      telegramInvalid: "Invalid Telegram username.",
+    },
   },
   security: {
     changePassword: "Change password",

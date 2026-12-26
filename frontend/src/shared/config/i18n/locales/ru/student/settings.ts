@@ -18,6 +18,13 @@ export const settings = {
     save: "Сохранить",
     saved: "Сохранено",
     subtitle: "Данные личного аккаунта",
+    errors: {
+      nameInvalid: "Некорректное Ф.И.О.",
+      dateInvalid: "Некорректная дата (YYYY-MM-DD).",
+      phoneInvalid: "Некорректный номер телефона.",
+      emailInvalid: "Некорректный email адрес.",
+      telegramInvalid: "Некорректный Telegram username.",
+    },
   },
   security: {
     changePassword: "Смена пароля",

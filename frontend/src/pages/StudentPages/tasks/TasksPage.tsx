@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   motion,
   AnimatePresence,
@@ -16,7 +16,7 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
-import { studentApi } from "../../../shared/api/student.api";
+import { useStudentTasksQuery } from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -216,49 +216,32 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
 
 export default function TasksPage() {
   const { t } = useTranslation("studentTasks");
-  const [isLoading, setIsLoading] = useState(true);
-  const [apiHomeworks, setApiHomeworks] = useState<Homework[] | null>(null);
-  const [apiProblems, setApiProblems] = useState<
-    Array<{ id: number; key: string; title: string; link: string }> | null
-  >(null);
+  const { data: res, isLoading } = useStudentTasksQuery();
 
-  useEffect(() => {
-    let cancelled = false;
-    studentApi
-      .getTasks()
-      .then((res) => {
-        if (cancelled) return;
-        setApiHomeworks(
-          res.homeworks.map((hw) => ({
-            id: hw.id,
-            key: `h${hw.id}`,
-            title: hw.title,
-            description: hw.description,
-            deadline: hw.deadline,
-            status: hw.status === "checked" ? "checked" : "pending",
-            score: hw.score || undefined,
-          })),
-        );
-        setApiProblems(
-          res.external_tasks.map((p) => ({
-            id: p.id,
-            key: `p${p.id}`,
-            title: p.title,
-            link: p.link,
-          })),
-        );
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const homeworks = useMemo<Homework[]>(
+    () =>
+      (res?.homeworks ?? []).map((hw) => ({
+        id: hw.id,
+        key: `h${hw.id}`,
+        title: hw.title,
+        description: hw.description,
+        deadline: hw.deadline,
+        status: hw.status === "checked" ? "checked" : "pending",
+        score: hw.score || undefined,
+      })),
+    [res],
+  );
 
-  const homeworks = apiHomeworks ?? [];
-  const problems = apiProblems ?? [];
+  const problems = useMemo(
+    () =>
+      (res?.external_tasks ?? []).map((p) => ({
+        id: p.id,
+        key: `p${p.id}`,
+        title: p.title,
+        link: p.link,
+      })),
+    [res],
+  );
 
   return (
     <MotionConfig reducedMotion="user">

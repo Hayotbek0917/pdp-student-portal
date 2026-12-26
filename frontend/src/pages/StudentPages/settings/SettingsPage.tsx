@@ -32,8 +32,12 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
-import { authApi } from "../../../features/auth/api/auth.api";
-import { api } from "../../../shared/api/axiosInstance";
+import {
+  useChangePasswordMutation,
+  useRevokeSessionMutation,
+  useSessionsQuery,
+} from "../../../features/auth/model/auth.queries";
+import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
 import { useTranslation } from "react-i18next";
@@ -222,22 +226,7 @@ const SettingsSkeleton = () => (
 function ProfileTab() {
   const { t } = useTranslation("studentSettings");
   const authUser = useAuthStore((s) => s.user);
-  const [profile, setProfile] = useState<LiveStudentSettingsProfile | null>(
-    null,
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<LiveStudentSettingsProfile>("/profile/")
-      .then((res) => {
-        if (!cancelled) setProfile(res.data);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [authUser?.phone]);
+  const { data: profile = null } = useStudentProfileQuery();
 
   const displayName = profile?.name || authUser?.full_name || "";
   const displayPhone = profile?.phone || authUser?.phone || "";
@@ -348,40 +337,29 @@ function SecurityTab() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const [sessions, setSessions] = useState<UserSessionItem[]>([]);
-  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const {
+    data: fetchedSessions,
+    isLoading: sessionsLoading,
+    isError: sessionsError,
+  } = useSessionsQuery();
+  const changePasswordMutation = useChangePasswordMutation();
+  const revokeSessionMutation = useRevokeSessionMutation();
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
-  const reduce = useReducedMotion() ?? false;
+  const sessions: UserSessionItem[] = fetchedSessions
+    ? fetchedSessions
+    : sessionsError
+      ? ACTIVE_SESSIONS.map((s) => ({
+          id: String(s.id),
+          device: s.device,
+          location: s.location,
+          ip_address: null,
+          last_active: s.lastActive,
+          is_current: s.isCurrent,
+        }))
+      : [];
 
-  useEffect(() => {
-    let active = true;
-    authApi
-      .getSessions()
-      .then((list) => {
-        if (active) setSessions(list);
-      })
-      .catch(() => {
-        if (active) {
-          setSessions(
-            ACTIVE_SESSIONS.map((s) => ({
-              id: String(s.id),
-              device: s.device,
-              location: s.location,
-              ip_address: null,
-              last_active: s.lastActive,
-              is_current: s.isCurrent,
-            })),
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setSessionsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const reduce = useReducedMotion() ?? false;
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -404,7 +382,7 @@ function SecurityTab() {
 
     setSubmitting(true);
     try {
-      const res = await authApi.changePassword({
+      const res = await changePasswordMutation.mutateAsync({
         current_password: currentPassword,
         new_password: password,
         confirm_password: confirmPassword,
@@ -427,8 +405,7 @@ function SecurityTab() {
     if (revokingId) return;
     setRevokingId(sessionId);
     try {
-      await authApi.revokeSession(sessionId);
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      await revokeSessionMutation.mutateAsync(sessionId);
     } catch {
       // keep state unchanged on failure
     } finally {

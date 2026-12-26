@@ -26,7 +26,15 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { studentApi } from "../../../shared/api/student.api";
+import {
+  useFinishMockAttemptMutation,
+  useStartMockAttemptMutation,
+  useStudentMockModulesQuery,
+} from "../../../shared/api/queries/student.queries";
+import { queryKeys } from "../../../shared/api/queryKeys";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
 type Exam = { id: number; title: string };
 
@@ -637,36 +645,26 @@ function QuestionCard({
 export default function MockPage() {
   const { t } = useTranslation("studentMock");
   const reduce = useReducedMotion() ?? false;
-  const [isLoading, setIsLoading] = useState(true);
+  const qc = useQueryClient();
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  const { data: mods, isLoading } = useStudentMockModulesQuery();
+  const startAttemptMutation = useStartMockAttemptMutation();
+  const finishAttemptMutation = useFinishMockAttemptMutation();
   const [isLocked, setIsLocked] = useState(true);
   const [activeExam, setActiveExam] = useState<number | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [apiExams, setApiExams] = useState<Exam[] | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
-  const [liveQuestions, setLiveQuestions] = useState<Question[] | undefined>(undefined);
+  const [liveQuestions, setLiveQuestions] = useState<Question[] | undefined>(
+    undefined,
+  );
   const [liveTotal, setLiveTotal] = useState<number>(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    studentApi
-      .getMockModules()
-      .then((mods) => {
-        if (!cancelled) {
-          setApiExams(mods.map((m) => ({ id: m.id, title: m.title })));
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const exams: Exam[] = apiExams ?? [];
+  const exams: Exam[] = useMemo(
+    () => (mods ?? []).map((m) => ({ id: m.id, title: m.title })),
+    [mods],
+  );
 
   const handleStart = async (examId: number) => {
     setActiveExam(examId);
@@ -674,26 +672,27 @@ export default function MockPage() {
     setCurrentIndex(0);
     setIsFinished(false);
     setConfirmOpen(false);
-    if (apiExams) {
-      try {
-        const [qData, attempt] = await Promise.all([
-          studentApi.getMockQuestions(examId),
-          studentApi.startMockAttempt(examId),
-        ]);
-        setLiveQuestions(
-          qData.questions.map((q) => ({
-            id: q.id,
-            heading: q.heading,
-            subtitle: q.subtitle,
-            body: q.code_snippet ? `${q.body}\n\n${q.code_snippet}` : q.body,
-          })),
-        );
-        setLiveTotal(qData.questions.length);
-        setAttemptId(attempt.id);
-      } catch {
-        setLiveQuestions([]);
-        setLiveTotal(0);
-      }
+    try {
+      const [qData, attempt] = await Promise.all([
+        qc.fetchQuery({
+          queryKey: queryKeys.student.mockQuestions(examId, userKey),
+          queryFn: () => studentApi.getMockQuestions(examId),
+        }),
+        startAttemptMutation.mutateAsync(examId),
+      ]);
+      setLiveQuestions(
+        qData.questions.map((q) => ({
+          id: q.id,
+          heading: q.heading,
+          subtitle: q.subtitle,
+          body: q.code_snippet ? `${q.body}\n\n${q.code_snippet}` : q.body,
+        })),
+      );
+      setLiveTotal(qData.questions.length);
+      setAttemptId(attempt.id);
+    } catch {
+      setLiveQuestions([]);
+      setLiveTotal(0);
     }
   };
 
@@ -713,7 +712,7 @@ export default function MockPage() {
     setCurrentIndex(0);
     if (attemptId) {
       try {
-        await studentApi.finishMockAttempt(attemptId, {});
+        await finishAttemptMutation.mutateAsync({ attemptId, answers: {} });
         setAttemptId(null);
       } catch {
         // Ignore transient failure.

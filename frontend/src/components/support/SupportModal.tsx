@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button/Button";
-import { api } from "../../shared/api/axiosInstance";
+import { useSubmitSupportTicketMutation } from "../../shared/api/queries/support.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -17,7 +17,8 @@ export function SupportModal({ isOpen, onClose }: SupportModalProps) {
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
 
-  const [submitting, setSubmitting] = useState(false);
+  const supportMutation = useSubmitSupportTicketMutation();
+  const submitting = supportMutation.isPending;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,15 +28,12 @@ export function SupportModal({ isOpen, onClose }: SupportModalProps) {
     }
 
     try {
-      setSubmitting(true);
-      await api.post("/support/tickets/", { topic, message });
+      await supportMutation.mutateAsync({ topic, message });
       setTopic("");
       setMessage("");
       onClose();
     } catch {
       alert("Xatolik yuz berdi. Qaytadan urinib ko'ring.");
-    } finally {
-      setSubmitting(false);
     }
   };
 

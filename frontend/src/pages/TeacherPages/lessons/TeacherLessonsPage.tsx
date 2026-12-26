@@ -29,7 +29,12 @@ import {
   Users,
 } from "lucide-react";
 import AddNewMaterail from "./ui/AddNewMaterail";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import {
+  useCreateTeacherLessonMutation,
+  useTeacherGroupLessons,
+  useTeacherGroups,
+  useUpdateTeacherLessonMutation,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 import type { TeacherLessonItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
@@ -452,80 +457,70 @@ const LessonRow = memo(function LessonRow({
 
 const TeacherLessonsPage = () => {
   const reduce = useReducedMotion() ?? false;
-  const [groupTabs, setGroupTabs] = useState<GroupTab[]>(GROUPS);
-  const [activeGroup, setActiveGroup] = useState<string>("");
-  const [lessons, setLessons] = useState<LessonItem[]>(initialLessons);
-  const [rawLessons, setRawLessons] = useState<TeacherLessonItem[]>([]);
+  const { data: apiGroups = [] } = useTeacherGroups();
+  const [selectedGroup, setActiveGroup] = useState<string>("");
+  const activeGroup =
+    selectedGroup && apiGroups.some((g) => String(g.id) === selectedGroup)
+      ? selectedGroup
+      : apiGroups[0]
+        ? String(apiGroups[0].id)
+        : "";
+  const activeGroupId =
+    activeGroup && !Number.isNaN(Number(activeGroup)) && Number(activeGroup) > 0
+      ? Number(activeGroup)
+      : null;
+  const { data: lessonPayload } = useTeacherGroupLessons(activeGroupId);
+  const createLessonMutation = useCreateTeacherLessonMutation();
+  const updateLessonMutation = useUpdateTeacherLessonMutation();
   const [materialOpen, setMaterialOpen] = useState(false);
 
-  const mapLessonItems = (items: TeacherLessonItem[]): LessonItem[] =>
-    items.map((item, idx) => ({
-      id: String(item.id),
-      index: String(idx + 1).padStart(2, "0"),
-      title: item.title,
-      meta: [
-        item.subtitle || "Nazariya • Amaliyot",
-        `${item.duration_minutes} daqiqa`,
-        item.video_file_url || item.video_url ? "Video mavjud" : null,
-      ]
-        .filter(Boolean)
-        .join(" • "),
-      status: item.status,
-    }));
+  const rawLessons = useMemo<TeacherLessonItem[]>(
+    () => lessonPayload?.lessons ?? [],
+    [lessonPayload],
+  );
 
-  const loadGroupLessons = async (groupIdNum: number) => {
-    try {
-      const payload = await teacherApi.getGroupLessons(groupIdNum);
-      setRawLessons(payload.lessons);
-      setLessons(mapLessonItems(payload.lessons));
-      setGroupTabs((prev) =>
-        prev.map((g) =>
-          g.id === String(payload.group_id)
-            ? {
-                ...g,
-                progress: payload.progress_percent,
-                mentor: payload.mentor_name,
-                modulesInfo: `${payload.modules_count} modul • ${payload.total_lessons} dars`,
-                progressNote: `Keyingi dars: ${payload.next_lesson_title || "—"}`,
-              }
-            : g,
-        ),
-      );
-    } catch {
-      // Keep current display on transient error.
-    }
-  };
+  const lessons = useMemo<LessonItem[]>(
+    () =>
+      rawLessons.map((item, idx) => ({
+        id: String(item.id),
+        index: String(idx + 1).padStart(2, "0"),
+        title: item.title,
+        meta: [
+          item.subtitle || "Nazariya • Amaliyot",
+          `${item.duration_minutes} daqiqa`,
+          item.video_file_url || item.video_url ? "Video mavjud" : null,
+        ]
+          .filter(Boolean)
+          .join(" • "),
+        status: item.status,
+      })),
+    [rawLessons],
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-    teacherApi
-      .getGroups()
-      .then((apiGroups) => {
-        if (cancelled || !apiGroups.length) return;
-        const mapped: GroupTab[] = apiGroups.map((g) => ({
+  const groupTabs = useMemo<GroupTab[]>(
+    () =>
+      apiGroups.map((g) => {
+        if (lessonPayload && lessonPayload.group_id === g.id) {
+          return {
+            id: String(g.id),
+            label: g.name,
+            progress: lessonPayload.progress_percent,
+            mentor: lessonPayload.mentor_name,
+            modulesInfo: `${lessonPayload.modules_count} modul • ${lessonPayload.total_lessons} dars`,
+            progressNote: `Keyingi dars: ${lessonPayload.next_lesson_title || "—"}`,
+          };
+        }
+        return {
           id: String(g.id),
           label: g.name,
           progress: g.progress,
           mentor: g.main_teacher_name || g.support_teacher_name || "Mentor",
           modulesInfo: g.category,
           progressNote: `Keyingi dars: ${g.next_lesson_title || "—"}`,
-        }));
-        setGroupTabs(mapped);
-        setActiveGroup(mapped[0].id);
-        loadGroupLessons(apiGroups[0].id);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const numericId = Number(activeGroup);
-    if (!Number.isNaN(numericId) && numericId > 0) {
-      loadGroupLessons(numericId);
-    }
-  }, [activeGroup]);
+        };
+      }),
+    [apiGroups, lessonPayload],
+  );
 
   const currentGroup = useMemo(
     () =>
@@ -545,21 +540,15 @@ const TeacherLessonsPage = () => {
     const existing = lessons.find((l) => l.id === id);
     if (!existing) return;
     const next = nextStatus(existing.status);
-    setLessons((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, status: next } : l)),
-    );
     const numericId = Number(id);
     if (!Number.isNaN(numericId) && numericId > 0) {
       try {
-        await teacherApi.updateLesson(numericId, { status: next });
-        const groupIdNum = Number(activeGroup);
-        if (!Number.isNaN(groupIdNum) && groupIdNum > 0) {
-          await loadGroupLessons(groupIdNum);
-        }
+        await updateLessonMutation.mutateAsync({
+          lessonId: numericId,
+          payload: { status: next },
+        });
       } catch {
-        setLessons((prev) =>
-          prev.map((l) => (l.id === id ? { ...l, status: existing.status } : l)),
-        );
+        // Error surfaced cleanly via query state.
       }
     }
   };
@@ -823,16 +812,17 @@ const TeacherLessonsPage = () => {
           onClose={() => setMaterialOpen(false)}
           nextIndex={`8.${lessons.length + 1}`}
           onSave={async (data) => {
-            const groupIdNum = Number(activeGroup);
-            if (!Number.isNaN(groupIdNum) && groupIdNum > 0) {
+            if (activeGroupId) {
               try {
-                await teacherApi.createLesson(groupIdNum, {
-                  lesson_number: data.index,
-                  title: data.topic,
-                  video_file: data.video,
-                  status: "current",
+                await createLessonMutation.mutateAsync({
+                  groupId: activeGroupId,
+                  payload: {
+                    lesson_number: data.index,
+                    title: data.topic,
+                    video_file: data.video,
+                    status: "current",
+                  },
                 });
-                await loadGroupLessons(groupIdNum);
               } catch {
                 // Error surfaced silently without altering layout.
               }

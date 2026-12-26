@@ -37,7 +37,7 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { authApi } from "../../../features/auth/api/auth.api";
-import { api } from "../../../shared/api/axiosInstance";
+import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { useTranslation } from "react-i18next";
 
@@ -655,24 +655,7 @@ const ProfileSkeleton = () => (
 export default function ProfilePage() {
   const { t } = useTranslation("studentProfile");
   const authUser = useAuthStore((s) => s.user);
-  const [isLoading, setIsLoading] = useState(true);
-  const [profile, setProfile] = useState<LiveProfile | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<LiveProfile>("/profile/")
-      .then((res) => {
-        if (!cancelled) setProfile(res.data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authUser?.phone]);
+  const { data: profile = null, isLoading } = useStudentProfileQuery();
 
   return (
     <MotionConfig reducedMotion="user">

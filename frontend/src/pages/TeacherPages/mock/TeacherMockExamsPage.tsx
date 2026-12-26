@@ -1,10 +1,13 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { HelpCircle, Plus, Play, Code2 } from "lucide-react";
 import { mock } from "./mock";
 import AddTestModal from "./ui/AddTestModal";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
-import type { TeacherMockModule } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
+import {
+  useAddMockQuestionMutation,
+  useCreateMockModuleMutation,
+  useTeacherMockModulesQuery,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
@@ -119,28 +122,10 @@ const ModuleCard = memo(function ModuleCard({
 const TeacherMockExamsPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [modalOpen, setModalOpen] = useState(false);
-  const [apiModules, setApiModules] = useState<TeacherMockModule[]>([]);
-  const [activeKey, setActiveKey] = useState<string>("");
-
-  const loadMockModules = async () => {
-    try {
-      const mods = await teacherApi.getMockModules();
-      setApiModules(mods);
-      if (mods.length) {
-        setActiveKey((prev) =>
-          mods.some((m) => String(m.id) === prev || m.key === prev)
-            ? prev
-            : String(mods[0].id),
-        );
-      }
-    } catch {
-      // Keep current state if offline.
-    }
-  };
-
-  useEffect(() => {
-    loadMockModules();
-  }, []);
+  const { data: apiModules = [] } = useTeacherMockModulesQuery();
+  const createModuleMutation = useCreateMockModuleMutation();
+  const addQuestionMutation = useAddMockQuestionMutation();
+  const [selectedKey, setActiveKey] = useState<string>("");
 
   const displayModules = apiModules.map((m) => ({
     key: String(m.id),
@@ -151,7 +136,9 @@ const TeacherMockExamsPage = () => {
   }));
 
   const activeModule =
-    displayModules.find((m) => m.key === activeKey) ?? displayModules[0] ?? null;
+    displayModules.find((m) => m.key === selectedKey) ??
+    displayModules[0] ??
+    null;
 
   return (
     <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
@@ -405,18 +392,20 @@ const TeacherMockExamsPage = () => {
             if (data.moduleMode === "existing" && /^\d+$/.test(data.moduleKey)) {
               targetModId = Number(data.moduleKey);
             } else {
-              const created = await teacherApi.createMockModule({
+              const created = await createModuleMutation.mutateAsync({
                 title: data.moduleTitle || "Yangi modul",
               });
               targetModId = created.id;
             }
             if (targetModId) {
-              await teacherApi.addMockQuestion(targetModId, {
-                heading: data.question,
-                body: data.question,
-                code_snippet: data.code || "",
+              await addQuestionMutation.mutateAsync({
+                moduleId: targetModId,
+                payload: {
+                  heading: data.question,
+                  body: data.question,
+                  code_snippet: data.code || "",
+                },
               });
-              await loadMockModules();
             }
           } catch {
             // Transient error ignored.

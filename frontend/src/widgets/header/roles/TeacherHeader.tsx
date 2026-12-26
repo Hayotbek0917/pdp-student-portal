@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import { useTeacherGroups } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 import { cn } from "../../../shared/utils/cn";
 
 export interface TeacherHeaderProps {
@@ -41,26 +41,18 @@ export function TeacherHeader({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [groupOpen, setGroupOpen] = useState(false);
-  const [groups, setGroups] = useState<string[]>([]);
-  const [activeGroup, setActiveGroup] = useState<string>("");
+  const { data: apiGroups } = useTeacherGroups();
+  const groups = useMemo(
+    () => (apiGroups ?? []).map((g) => g.name),
+    [apiGroups],
+  );
+  const [selectedGroup, setActiveGroup] = useState<string>("");
+  const activeGroup =
+    selectedGroup && groups.includes(selectedGroup)
+      ? selectedGroup
+      : (groups[0] ?? "");
   const groupRef = useRef<HTMLDivElement>(null);
   const userName = useAuthStore((s) => s.user?.full_name) ?? "";
-
-  useEffect(() => {
-    let cancelled = false;
-    teacherApi
-      .getGroups()
-      .then((list) => {
-        if (cancelled) return;
-        const names = list.map((g) => g.name);
-        setGroups(names);
-        setActiveGroup((prev) => (prev && names.includes(prev) ? prev : names[0] ?? ""));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const initials = useMemo(() => getInitials(userName), [userName]);
 

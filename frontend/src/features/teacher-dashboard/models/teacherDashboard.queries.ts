@@ -1,30 +1,277 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { teacherApi } from "../api/teacherDashboard.api";
+import type { TeacherProfileData } from "../types/teacherDashboard-types";
+import { queryKeys } from "../../../shared/api/queryKeys";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
 export const useTeacherDashboard = () => {
-  const userPhone = useAuthStore((s) => s.user?.phone ?? "");
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
   return useQuery({
-    queryKey: ["teacher", "dashboard", userPhone],
+    queryKey: queryKeys.teacher.dashboard(userKey),
     queryFn: () => teacherApi.getDashboard(),
-    staleTime: 30_000,
   });
 };
 
-export const useTeacherGroups = (day?: "all" | "today") => {
-  const userPhone = useAuthStore((s) => s.user?.phone ?? "");
+export const useTeacherGroups = (
+  dayOrParams?: "all" | "today" | { day?: "all" | "today"; search?: string },
+) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  const params =
+    typeof dayOrParams === "string" ? { day: dayOrParams } : dayOrParams;
   return useQuery({
-    queryKey: ["teacher", "groups", day ?? "all", userPhone],
-    queryFn: () => teacherApi.getGroups(day ? { day } : undefined),
-    staleTime: 30_000,
+    queryKey: queryKeys.teacher.groups(params, userKey),
+    queryFn: () => teacherApi.getGroups(params),
   });
 };
 
 export const useTeacherGroupLessons = (groupId: number | null) => {
-  const userPhone = useAuthStore((s) => s.user?.phone ?? "");
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
   return useQuery({
-    queryKey: ["teacher", "lessons", groupId, userPhone],
+    queryKey: queryKeys.teacher.groupLessons(groupId, userKey),
     queryFn: () => teacherApi.getGroupLessons(groupId!),
     enabled: Boolean(groupId),
+  });
+};
+
+export const useCreateTeacherLessonMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      groupId,
+      payload,
+    }: {
+      groupId: number;
+      payload: {
+        title: string;
+        lesson_number?: string;
+        subtitle?: string;
+        video_url?: string;
+        video_file?: File | null;
+        duration_minutes?: number;
+        status?: "done" | "current" | "upcoming";
+      };
+    }) => teacherApi.createLesson(groupId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "group-lessons"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "groups"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "lessons"] });
+    },
+  });
+};
+
+export const useUpdateTeacherLessonMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      lessonId,
+      payload,
+    }: {
+      lessonId: number;
+      payload: {
+        title?: string;
+        status?: "done" | "current" | "upcoming";
+        video_url?: string;
+        is_published?: boolean;
+      };
+    }) => teacherApi.updateLesson(lessonId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "group-lessons"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "groups"] });
+      qc.invalidateQueries({ queryKey: ["student", "lessons"] });
+    },
+  });
+};
+
+export const useTeacherScheduleQuery = (params?: {
+  weekday?: number;
+  group_id?: number;
+}) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.schedule(params, userKey),
+    queryFn: () => teacherApi.getSchedule(params),
+  });
+};
+
+export const useCreateScheduleSlotMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      group_id: number;
+      weekday: number;
+      start_time: string;
+      end_time: string;
+      room?: string;
+    }) => teacherApi.createScheduleSlot(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "schedule"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "groups"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+    },
+  });
+};
+
+export const useTeacherHomeworksQuery = (groupId?: number) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.homeworks(groupId, userKey),
+    queryFn: () => teacherApi.getHomeworks(groupId),
+  });
+};
+
+export const useCreateHomeworkMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      group_id: number;
+      title: string;
+      description: string;
+      subject?: string;
+      deadline: string;
+      max_score?: number;
+    }) => teacherApi.createHomework(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "homeworks"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "tasks"] });
+    },
+  });
+};
+
+export const useTeacherProblemsQuery = () => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.problems(userKey),
+    queryFn: () => teacherApi.getProblems(),
+  });
+};
+
+export const useCreateProblemMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      group_id?: number;
+      title: string;
+      platform: "leetcode" | "kep" | "custom";
+      difficulty: string;
+      link: string;
+      coin_reward?: number;
+    }) => teacherApi.createProblem(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "problems"] });
+      qc.invalidateQueries({ queryKey: ["student", "tasks"] });
+    },
+  });
+};
+
+export const useTeacherAttendanceQuery = (
+  groupId: number | null,
+  dateIso: string,
+) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.attendance(groupId, dateIso, userKey),
+    queryFn: () => teacherApi.getAttendance(groupId!, dateIso),
+    enabled: Boolean(groupId) && Boolean(dateIso),
+  });
+};
+
+export const useSaveAttendanceMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      groupId,
+      dateIso,
+      records,
+    }: {
+      groupId: number;
+      dateIso: string;
+      records: Array<{ student_id: string; status: string; note?: string }>;
+    }) => teacherApi.saveAttendance(groupId, dateIso, records),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "attendance"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "grades"] });
+    },
+  });
+};
+
+export const useSendParentNotificationMutation = () =>
+  useMutation({
+    mutationFn: (payload: {
+      group_id: number;
+      student_id: string;
+      parent_id?: number | null;
+      template_code: string;
+      message: string;
+    }) => teacherApi.sendParentNotification(payload),
+  });
+
+export const useTeacherMockModulesQuery = () => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.mockModules(userKey),
+    queryFn: () => teacherApi.getMockModules(),
+  });
+};
+
+export const useCreateMockModuleMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      title: string;
+      subtitle?: string;
+      group_id?: number;
+    }) => teacherApi.createMockModule(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "mock-modules"] });
+      qc.invalidateQueries({ queryKey: ["student", "mock-modules"] });
+    },
+  });
+};
+
+export const useAddMockQuestionMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      moduleId,
+      payload,
+    }: {
+      moduleId: number;
+      payload: {
+        heading: string;
+        subtitle?: string;
+        body: string;
+        code_snippet?: string;
+      };
+    }) => teacherApi.addMockQuestion(moduleId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "mock-modules"] });
+      qc.invalidateQueries({ queryKey: ["student", "mock-modules"] });
+      qc.invalidateQueries({ queryKey: ["student", "mock-questions"] });
+    },
+  });
+};
+
+export const useTeacherProfileQuery = () => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.profile(userKey),
+    queryFn: () => teacherApi.getProfile(),
+  });
+};
+
+export const useUpdateTeacherProfileMutation = () => {
+  const qc = useQueryClient();
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useMutation({
+    mutationFn: (
+      payload: Partial<TeacherProfileData> & { current_password?: string },
+    ) => teacherApi.updateProfile(payload),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.teacher.profile(userKey), updated);
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+    },
   });
 };

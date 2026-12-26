@@ -38,6 +38,7 @@ export const authApi = {
         },
       } as unknown as LoginResponse;
 
+      queryClient.clear();
       tokenStorage.setTokens(mockResponse.access, mockResponse.refresh);
       useAuthStore.getState().setUserRole("director", {
         full_name: "Dilshod Karimov",

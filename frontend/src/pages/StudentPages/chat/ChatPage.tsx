@@ -27,7 +27,16 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import choco from "../../../shared/assets/images/asd123.jpg";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
-import { chatApi } from "../../../shared/api/chat.api";
+import { useQueryClient } from "@tanstack/react-query";
+import { chatApi, type ChatMessageItem } from "../../../shared/api/chat.api";
+import {
+  useChatRoomsQuery,
+  useEditChatMessageMutation,
+  useSendChatMessageMutation,
+  useTogglePinChatMessageMutation,
+} from "../../../shared/api/queries/chat.queries";
+import { queryKeys } from "../../../shared/api/queryKeys";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { buildWsUrl } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
@@ -419,7 +428,12 @@ function MessageBubble({
 export default function ChatPage() {
   const { t, ready } = useLazyTranslation("studentChat");
   const reduce = useReducedMotion() ?? false;
-  const [isLoading, setIsLoading] = useState(true);
+  const qc = useQueryClient();
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  const { data: apiRooms, isLoading } = useChatRoomsQuery();
+  const sendMsgMutation = useSendChatMessageMutation();
+  const editMsgMutation = useEditChatMessageMutation();
+  const pinMsgMutation = useTogglePinChatMessageMutation();
   const [activeChatId, setActiveChatId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [newMessage, setNewMessage] = useState("");
@@ -456,37 +470,30 @@ export default function ChatPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    chatApi
-      .getRooms()
-      .then((rooms) => {
-        if (cancelled) return;
-        const mapped: Chat[] = rooms.map((r) => {
-          const nid = hashId(r.id);
-          roomIdMapRef.current[nid] = r.id;
-          return {
-            id: nid,
-            name: r.name,
-            subtitle: r.subtitle,
-            time: r.time,
-            date: r.date,
-            avatar: r.avatar || choco,
-            unread: r.unread,
-            isRead: r.isRead,
-            pinnedMessageId: null,
-            messages: [],
-          };
-        });
-        setChats(mapped);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!apiRooms) return;
+    const mapped: Chat[] = apiRooms.map((r) => {
+      const nid = hashId(r.id);
+      roomIdMapRef.current[nid] = r.id;
+      return {
+        id: nid,
+        name: r.name,
+        subtitle: r.subtitle,
+        time: r.time,
+        date: r.date,
+        avatar: r.avatar || choco,
+        unread: r.unread,
+        isRead: r.isRead,
+        pinnedMessageId: null,
+        messages: [],
+      };
+    });
+    setChats((prev) =>
+      mapped.map((m) => {
+        const existing = prev.find((c) => c.id === m.id);
+        return existing ? { ...m, messages: existing.messages, pinnedMessageId: existing.pinnedMessageId } : m;
+      }),
+    );
+  }, [apiRooms]);
 
   useEffect(() => {
     if (!activeChatId) return;
@@ -494,8 +501,10 @@ export default function ChatPage() {
     if (!realRoomId) return;
 
     let cancelled = false;
-    chatApi
-      .getMessages(realRoomId)
+    qc.fetchQuery({
+      queryKey: queryKeys.chat.messages(realRoomId, 200, userKey),
+      queryFn: () => chatApi.getMessages(realRoomId),
+    })
       .then((msgs) => {
         if (cancelled) return;
         let pinnedNumId: number | null = null;
@@ -555,6 +564,11 @@ export default function ChatPage() {
                   }
                 : undefined,
             };
+            qc.setQueryData<ChatMessageItem[]>(
+              queryKeys.chat.messages(realRoomId, 200, userKey),
+              (prev) =>
+                prev && !prev.some((x) => x.id === m.id) ? [...prev, m] : prev,
+            );
             setChats((prev) =>
               prev.map((c) =>
                 c.id === activeChatId && !c.messages.some((x) => x.id === mid)
@@ -697,9 +711,12 @@ export default function ChatPage() {
       setNewMessage("");
       clearAttachment();
       try {
-        const sent = await chatApi.sendMessage(realRoomId, {
-          text: textToSend,
-          attachment: fileToSend,
+        const sent = await sendMsgMutation.mutateAsync({
+          roomId: realRoomId,
+          payload: {
+            text: textToSend,
+            attachment: fileToSend,
+          },
         });
         const mid = hashId(sent.id);
         msgIdMapRef.current[mid] = sent.id;
@@ -797,7 +814,7 @@ export default function ChatPage() {
     const realMsgId = msgIdMapRef.current[msgId];
     if (realMsgId) {
       try {
-        await chatApi.togglePinMessage(realMsgId);
+        await pinMsgMutation.mutateAsync(realMsgId);
       } catch {
         // Ignore transient failure.
       }
@@ -824,7 +841,7 @@ export default function ChatPage() {
     const realMsgId = msgIdMapRef.current[msgId];
     if (realMsgId) {
       try {
-        await chatApi.editMessage(realMsgId, newText);
+        await editMsgMutation.mutateAsync({ messageId: realMsgId, text: newText });
       } catch {
         // Ignore transient failure.
       }

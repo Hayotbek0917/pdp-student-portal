@@ -3,6 +3,7 @@ import {
   memo,
   useState,
   useEffect,
+  useMemo,
   useRef,
   useCallback,
   type ReactNode,
@@ -31,8 +32,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import ParentNotificationModal from "./ui/ParentNotificationModal";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
-import type { TeacherGroupItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
+import {
+  useSaveAttendanceMutation,
+  useSendParentNotificationMutation,
+  useTeacherAttendanceQuery,
+  useTeacherGroups,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
 type AttendanceStatus = "keldi" | "sababli" | "sababsiz";
 
@@ -537,68 +542,48 @@ const StudentItem = memo(function StudentItem({
 });
 
 const TeacherAttendancePage = () => {
-  const [rows, setRows] = useState<StudentRow[]>(students);
-  const [studentIdMap, setStudentIdMap] = useState<Record<number, string>>({});
   const [notifyStudent, setNotifyStudent] = useState<StudentRow | null>(null);
-  const [apiGroups, setApiGroups] = useState<TeacherGroupItem[]>([]);
-  const [group, setGroup] = useState(GROUPS[0] ?? "");
+  const { data: apiGroups = [] } = useTeacherGroups();
+  const [selectedGroup, setGroup] = useState(GROUPS[0] ?? "");
   const [day, setDay] = useState(String(new Date().getDate()).padStart(2, "0"));
   const [month, setMonth] = useState(MONTHS[new Date().getMonth()]);
   const [year, setYear] = useState(String(new Date().getFullYear()));
 
   const groupNames = apiGroups.length ? apiGroups.map((g) => g.name) : GROUPS;
-  const activeGroupObj = apiGroups.find((g) => g.name === group) || apiGroups[0];
+  const activeGroupObj =
+    apiGroups.find((g) => g.name === selectedGroup) || apiGroups[0];
+  const group = activeGroupObj?.name ?? selectedGroup;
   const targetDateIso = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day}`;
 
-  const loadAttendance = useCallback(async (groupId: number, dateIso: string) => {
-    try {
-      const sheet = await teacherApi.getAttendance(groupId, dateIso);
-      const idMap: Record<number, string> = {};
-      const mapped: StudentRow[] = sheet.students.map((st, idx) => {
-        const numericId = idx + 1;
-        idMap[numericId] = st.student_id;
-        const statusVal: AttendanceStatus =
-          st.status === "Sababli"
-            ? "sababli"
-            : st.status === "Sababsiz"
-              ? "sababsiz"
-              : "keldi";
-        return {
-          id: numericId,
-          name: st.name,
-          initial: st.initial,
-          attendance: st.attendance_percent,
-          grade: st.grade,
-          status: statusVal,
-        };
-      });
-      setStudentIdMap(idMap);
-      setRows(mapped);
-    } catch {
-      // Preserve current state on transient failure.
-    }
-  }, []);
+  const { data: sheet } = useTeacherAttendanceQuery(
+    activeGroupObj?.id ?? null,
+    targetDateIso,
+  );
+  const saveAttendanceMutation = useSaveAttendanceMutation();
+  const sendParentNotifMutation = useSendParentNotificationMutation();
 
-  useEffect(() => {
-    let cancelled = false;
-    teacherApi
-      .getGroups()
-      .then((grps) => {
-        if (cancelled || !grps.length) return;
-        setApiGroups(grps);
-        setGroup(grps[0].name);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (activeGroupObj) {
-      loadAttendance(activeGroupObj.id, targetDateIso);
-    }
-  }, [activeGroupObj, targetDateIso, loadAttendance]);
+  const { rows, studentIdMap } = useMemo(() => {
+    const idMap: Record<number, string> = {};
+    const mapped: StudentRow[] = (sheet?.students ?? []).map((st, idx) => {
+      const numericId = idx + 1;
+      idMap[numericId] = st.student_id;
+      const statusVal: AttendanceStatus =
+        st.status === "Sababli"
+          ? "sababli"
+          : st.status === "Sababsiz"
+            ? "sababsiz"
+            : "keldi";
+      return {
+        id: numericId,
+        name: st.name,
+        initial: st.initial,
+        attendance: st.attendance_percent,
+        grade: st.grade,
+        status: statusVal,
+      };
+    });
+    return { rows: mapped, studentIdMap: idMap };
+  }, [sheet]);
 
   const topStudent = rows.length
     ? rows.reduce((a, b) => (b.attendance > a.attendance ? b : a))
@@ -614,19 +599,20 @@ const TeacherAttendancePage = () => {
 
   const handleStatusChange = useCallback(
     async (id: number, status: AttendanceStatus) => {
-      setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
       const realStudentId = studentIdMap[id];
       if (activeGroupObj && realStudentId) {
         try {
-          await teacherApi.saveAttendance(activeGroupObj.id, targetDateIso, [
-            { student_id: realStudentId, status },
-          ]);
+          await saveAttendanceMutation.mutateAsync({
+            groupId: activeGroupObj.id,
+            dateIso: targetDateIso,
+            records: [{ student_id: realStudentId, status }],
+          });
         } catch {
-          // Silently revert if needed.
+          // Handled cleanly via mutation state.
         }
       }
     },
-    [activeGroupObj, studentIdMap, targetDateIso],
+    [activeGroupObj, studentIdMap, targetDateIso, saveAttendanceMutation],
   );
 
   const dateColumns = [
@@ -820,7 +806,7 @@ const TeacherAttendancePage = () => {
               : undefined;
             if (activeGroupObj && realStudentId) {
               try {
-                await teacherApi.sendParentNotification({
+                await sendParentNotifMutation.mutateAsync({
                   group_id: activeGroupObj.id,
                   student_id: realStudentId,
                   template_code: "custom",

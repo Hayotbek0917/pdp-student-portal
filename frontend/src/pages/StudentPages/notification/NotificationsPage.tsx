@@ -1,11 +1,20 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { CheckCheck, Bell, ArrowBigLeft, Inbox, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { studentApi } from "../../../shared/api/student.api";
+import type { NotificationItem } from "../../../shared/api/student.api";
+import {
+  useDeleteNotificationMutation,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  useStudentNotificationsQuery,
+} from "../../../shared/api/queries/student.queries";
+import { queryKeys } from "../../../shared/api/queryKeys";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { buildWsUrl } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
@@ -103,33 +112,16 @@ export default function NotificationsPage() {
   const { t } = useTranslation("notifications");
   const navigate = useNavigate();
   const reduce = useReducedMotion() ?? false;
+  const qc = useQueryClient();
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
 
-  const [notifications, setNotifications] = useState<NotifItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: notifications = [], isLoading } =
+    useStudentNotificationsQuery();
+  const markReadMutation = useMarkNotificationReadMutation();
+  const markAllReadMutation = useMarkAllNotificationsReadMutation();
+  const deleteMutation = useDeleteNotificationMutation();
 
   useEffect(() => {
-    let cancelled = false;
-    studentApi
-      .getNotifications()
-      .then((res) => {
-        if (!cancelled) {
-          setNotifications(
-            res.map((n) => ({
-              id: n.id,
-              title: n.title,
-              description: n.description,
-              time: n.time,
-              isRead: n.isRead,
-              type: n.type,
-            })),
-          );
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
     const wsUrl = buildWsUrl("/ws/notifications/");
     const ws = wsUrl ? new WebSocket(wsUrl) : null;
     if (ws) {
@@ -137,18 +129,14 @@ export default function NotificationsPage() {
         try {
           const payload = JSON.parse(event.data);
           if (payload.type === "notification.new" && payload.notification) {
-            const n = payload.notification;
-            setNotifications((prev) => [
-              {
-                id: n.id,
-                title: n.title,
-                description: n.description,
-                time: n.time,
-                isRead: n.isRead,
-                type: n.type,
-              },
-              ...prev.filter((item) => item.id !== n.id),
-            ]);
+            const n = payload.notification as NotificationItem;
+            qc.setQueryData<NotificationItem[]>(
+              queryKeys.student.notifications(userKey),
+              (prev) => [
+                n,
+                ...(prev ?? []).filter((item) => item.id !== n.id),
+              ],
+            );
           }
         } catch {
           // Ignore malformed frame.
@@ -157,27 +145,22 @@ export default function NotificationsPage() {
     }
 
     return () => {
-      cancelled = true;
       ws?.close();
     };
-  }, []);
+  }, [qc, userKey]);
 
   const markAllRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
-      await studentApi.markAllNotificationsRead();
+      await markAllReadMutation.mutateAsync();
     } catch {
       // Ignore transient error.
     }
   };
 
   const markAsRead = async (id: number | string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
-    );
     if (typeof id === "string") {
       try {
-        await studentApi.markNotificationRead(id);
+        await markReadMutation.mutateAsync(id);
       } catch {
         // Ignore transient error.
       }
@@ -189,10 +172,9 @@ export default function NotificationsPage() {
     id: number | string,
   ) => {
     e.stopPropagation();
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
     if (typeof id === "string") {
       try {
-        await studentApi.deleteNotification(id);
+        await deleteMutation.mutateAsync(id);
       } catch {
         // Ignore transient error.
       }

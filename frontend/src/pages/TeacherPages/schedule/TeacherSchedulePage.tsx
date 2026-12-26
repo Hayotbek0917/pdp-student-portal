@@ -23,8 +23,11 @@ import {
   Users,
 } from "lucide-react";
 import AddNewLesson from "./ui/AddNewLesson";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
-import type { TeacherGroupItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
+import {
+  useCreateScheduleSlotMutation,
+  useTeacherGroups,
+  useTeacherScheduleQuery,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SMOOTH = { duration: 0.7, ease: EASE } as const;
@@ -248,45 +251,46 @@ const TeacherSchedulePage = () => {
   const [selected, setSelected] = useState<number | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [ready, setReady] = useState(false);
-  const [liveDays, setLiveDays] = useState<Day[]>(schedule);
-  const [groupsList, setGroupsList] = useState<TeacherGroupItem[]>([]);
-  const [summaryStats, setSummaryStats] = useState(STATS);
+  const { data: schedData } = useTeacherScheduleQuery();
+  const { data: groupsList = [] } = useTeacherGroups();
+  const createSlotMutation = useCreateScheduleSlotMutation();
 
-  const loadSchedule = async () => {
-    try {
-      const [schedData, grpData] = await Promise.all([
-        teacherApi.getSchedule(),
-        teacherApi.getGroups(),
-      ]);
-      setGroupsList(grpData);
-      if (schedData.days.length) {
-        setLiveDays(
-          schedData.days.map((d) => ({
-            day: d.day,
-            short: d.short,
-            items: d.items.map((item) => ({
-              time: item.time_range,
-              title: item.group_name,
-              meta: item.course_title,
-              room: item.room,
-              students: item.students_count,
-            })),
-          })),
-        );
-        setSummaryStats([
-          { label: "Haftalik darslar", value: schedData.summary.weekly_lessons_count, Icon: BookOpen },
-          { label: "Guruhlar", value: schedData.summary.groups_count, Icon: Layers },
-          { label: "O'quvchilar", value: schedData.summary.students_count, Icon: Users },
-        ]);
-      }
-    } catch {
-      // Keep fallback state.
-    }
-  };
+  const liveDays: Day[] = schedData?.days?.length
+    ? schedData.days.map((d) => ({
+        day: d.day,
+        short: d.short,
+        items: d.items.map((item) => ({
+          time: item.time_range,
+          title: item.group_name,
+          meta: item.course_title,
+          room: item.room,
+          students: item.students_count,
+        })),
+      }))
+    : schedule;
+
+  const summaryStats = schedData?.days?.length
+    ? [
+        {
+          label: "Haftalik darslar",
+          value: schedData.summary.weekly_lessons_count,
+          Icon: BookOpen,
+        },
+        {
+          label: "Guruhlar",
+          value: schedData.summary.groups_count,
+          Icon: Layers,
+        },
+        {
+          label: "O'quvchilar",
+          value: schedData.summary.students_count,
+          Icon: Users,
+        },
+      ]
+    : STATS;
 
   useEffect(() => {
     setReady(true);
-    loadSchedule();
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
@@ -467,14 +471,13 @@ const TeacherSchedulePage = () => {
               .map((s) => s.trim());
             if (targetGroup && startRaw && endRaw) {
               try {
-                await teacherApi.createScheduleSlot({
+                await createSlotMutation.mutateAsync({
                   group_id: targetGroup.id,
                   weekday: weekdayMap[data.day] ?? 0,
                   start_time: startRaw,
                   end_time: endRaw,
                   room: data.room,
                 });
-                await loadSchedule();
               } catch {
                 // Keep UI unchanged on conflict/error.
               }

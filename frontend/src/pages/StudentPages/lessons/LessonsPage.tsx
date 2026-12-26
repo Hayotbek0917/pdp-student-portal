@@ -21,7 +21,7 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../shared/ui/Button/Button";
-import { studentApi } from "../../../shared/api/student.api";
+import { useStudentLessonsQuery } from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -494,47 +494,26 @@ function LessonRow({
 
 export default function LessonsPage() {
   const { t } = useTranslation("studentLessons");
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: res, isLoading } = useStudentLessonsQuery();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [apiLessons, setApiLessons] = useState<Lesson[] | null>(null);
-  const [apiStudentInfo, setApiStudentInfo] = useState<{
-    name: string;
-    role: string;
-    progress: string;
-    percent: number;
-  } | null>(null);
   const reduce = useReducedMotion() ?? false;
 
-  useEffect(() => {
-    let cancelled = false;
-    studentApi
-      .getLessons()
-      .then((res) => {
-        if (cancelled) return;
-        setApiStudentInfo(res.student_info);
-        setApiLessons(
-          res.lessons.map((l) => ({
-            id: l.id,
-            key: `l${l.id}`,
-            title: l.title,
-            sub: l.sub,
-            status: l.status,
-            videoId: l.youtube_id || "",
-            videoFileUrl: l.video_file_url,
-            materialUrl: l.material_url || l.materials[0]?.file_url || l.materials[0]?.url || "",
-          })),
-        );
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const lessons = apiLessons ?? [];
+  const lessons = useMemo<Lesson[]>(
+    () =>
+      (res?.lessons ?? []).map((l) => ({
+        id: l.id,
+        key: `l${l.id}`,
+        title: l.title,
+        sub: l.sub,
+        status: l.status,
+        videoId: l.youtube_id || "",
+        videoFileUrl: l.video_file_url,
+        materialUrl:
+          l.material_url || l.materials[0]?.file_url || l.materials[0]?.url || "",
+      })),
+    [res],
+  );
+  const apiStudentInfo = res?.student_info ?? null;
   const studentName = apiStudentInfo?.name ?? "";
   const studentRole = apiStudentInfo?.role ?? "";
   const studentPercentStr = apiStudentInfo

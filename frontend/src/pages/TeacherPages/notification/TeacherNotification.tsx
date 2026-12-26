@@ -18,7 +18,16 @@ import {
   FileText,
   Image as ImageIcon,
 } from "lucide-react";
-import { chatApi } from "../../../shared/api/chat.api";
+import { useQueryClient } from "@tanstack/react-query";
+import { chatApi, type ChatMessageItem } from "../../../shared/api/chat.api";
+import {
+  useChatRoomsQuery,
+  useEditChatMessageMutation,
+  useSendChatMessageMutation,
+  useTogglePinChatMessageMutation,
+} from "../../../shared/api/queries/chat.queries";
+import { queryKeys } from "../../../shared/api/queryKeys";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { buildWsUrl } from "../../../shared/api/ws";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -331,6 +340,12 @@ const MessageBubble = memo(function MessageBubble({
 
 const TeacherNotification = () => {
   const reduce = useReducedMotion() ?? false;
+  const qc = useQueryClient();
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  const { data: apiRooms } = useChatRoomsQuery();
+  const sendMsgMutation = useSendChatMessageMutation();
+  const editMsgMutation = useEditChatMessageMutation();
+  const pinMsgMutation = useTogglePinChatMessageMutation();
   const [chats, setChats] = useState<Chat[]>(initialChats);
   const [activeId, setActiveId] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -349,38 +364,38 @@ const TeacherNotification = () => {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    chatApi
-      .getRooms()
-      .then((rooms) => {
-        if (cancelled) return;
-        const mapped: Chat[] = rooms.map((r) => ({
-          id: r.id,
-          name: r.name,
-          avatar: r.name.slice(0, 2).toUpperCase(),
-          initial: r.name.slice(0, 2).toUpperCase(),
-          online: r.is_online,
-          unread: r.unread,
-          time: r.time,
-          preview: r.subtitle,
-          messages: [],
-        }));
-        setChats(mapped);
-        setActiveId(mapped[0]?.id ?? "");
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!apiRooms) return;
+    const mapped: Chat[] = apiRooms.map((r) => ({
+      id: r.id,
+      name: r.name,
+      avatar: r.name.slice(0, 2).toUpperCase(),
+      initial: r.name.slice(0, 2).toUpperCase(),
+      online: r.is_online,
+      unread: r.unread,
+      time: r.time,
+      preview: r.subtitle,
+      messages: [],
+    }));
+    setChats((prev) =>
+      mapped.map((m) => {
+        const existing = prev.find((c) => c.id === m.id);
+        return existing ? { ...m, messages: existing.messages } : m;
+      }),
+    );
+    setActiveId((prev) =>
+      prev && mapped.some((c) => c.id === prev) ? prev : (mapped[0]?.id ?? ""),
+    );
+  }, [apiRooms]);
 
   const isUuid = /^[0-9a-f-]{36}$/i.test(activeId);
 
   useEffect(() => {
     if (!isUuid) return;
     let cancelled = false;
-    chatApi
-      .getMessages(activeId)
+    qc.fetchQuery({
+      queryKey: queryKeys.chat.messages(activeId, 200, userKey),
+      queryFn: () => chatApi.getMessages(activeId),
+    })
       .then((msgs) => {
         if (cancelled) return;
         const mapped: Message[] = msgs.map((m) => ({
@@ -433,6 +448,11 @@ const TeacherNotification = () => {
                   }
                 : undefined,
             };
+            qc.setQueryData<ChatMessageItem[]>(
+              queryKeys.chat.messages(activeId, 200, userKey),
+              (prev) =>
+                prev && !prev.some((x) => x.id === m.id) ? [...prev, m] : prev,
+            );
             setChats((prev) =>
               prev.map((c) =>
                 c.id === activeId && !c.messages.some((x) => x.id === m.id)
@@ -533,9 +553,12 @@ const TeacherNotification = () => {
       setPendingRawFile(null);
       setFileError(null);
       try {
-        const sent = await chatApi.sendMessage(activeId, {
-          text,
-          attachment: fileToSend,
+        const sent = await sendMsgMutation.mutateAsync({
+          roomId: activeId,
+          payload: {
+            text,
+            attachment: fileToSend,
+          },
         });
         updateChat(activeId, (c) =>
           c.messages.some((x) => x.id === sent.id)
@@ -610,7 +633,7 @@ const TeacherNotification = () => {
     }));
     if (/^[0-9a-f-]{36}$/i.test(msgId)) {
       try {
-        await chatApi.editMessage(msgId, text);
+        await editMsgMutation.mutateAsync({ messageId: msgId, text });
       } catch {
         // Ignore.
       }
@@ -626,7 +649,7 @@ const TeacherNotification = () => {
     }));
     if (/^[0-9a-f-]{36}$/i.test(msgId)) {
       try {
-        await chatApi.togglePinMessage(msgId);
+        await pinMsgMutation.mutateAsync(msgId);
       } catch {
         // Ignore.
       }

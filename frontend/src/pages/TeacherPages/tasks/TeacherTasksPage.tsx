@@ -21,8 +21,13 @@ import {
 
 import AddNewTask from "./ui/AddNewTask";
 import AddLogicTasks from "./ui/AddLogicTasks";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
-import type { TeacherGroupItem } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
+import {
+  useCreateHomeworkMutation,
+  useCreateProblemMutation,
+  useTeacherGroups,
+  useTeacherHomeworksQuery,
+  useTeacherProblemsQuery,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
 
@@ -653,61 +658,44 @@ const TeacherTasksPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [logicModalOpen, setLogicModalOpen] = useState(false);
-  const [groupsList, setGroupsList] = useState<TeacherGroupItem[]>([]);
-  const [homeworkList, setHomeworkList] = useState<HomeworkItem[]>(homeworks);
-  const [problemList, setProblemList] = useState<ProblemItem[]>(problems);
+  const { data: groupsList = [] } = useTeacherGroups();
+  const { data: hwData = [] } = useTeacherHomeworksQuery();
+  const { data: probData = [] } = useTeacherProblemsQuery();
+  const createHomeworkMutation = useCreateHomeworkMutation();
+  const createProblemMutation = useCreateProblemMutation();
 
-  const loadTasks = async () => {
-    try {
-      const [hwData, probData, grpData] = await Promise.all([
-        teacherApi.getHomeworks(),
-        teacherApi.getProblems(),
-        teacherApi.getGroups(),
-      ]);
-      setGroupsList(grpData);
-      setHomeworkList(
-        hwData.map((h) => ({
-          id: String(h.id),
-          title: h.title,
-          group: h.group_name,
-          description: h.description,
-          deadline: new Date(h.deadline).toLocaleString("ru-RU", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          maxScore: h.max_score,
-          completed: h.completed_count,
-          total: h.total_students || 1,
-          status: h.status === "closed" ? "open" : h.status,
-        })),
-      );
-      setProblemList(
-        probData.map((p) => ({
-          id: String(p.id),
-          title: p.title,
-          difficulty:
-            p.difficulty === "Easy"
-              ? "Oson"
-              : p.difficulty === "Hard"
-                ? "Qiyin"
-                : "O'rta",
-          points: p.coin_reward,
-          solved: p.solved_count,
-          total: p.total_students || 1,
-          url: p.link.replace(/^https?:\/\//, ""),
-        })),
-      );
-    } catch {
-      // Keep fallback state on transient failure.
-    }
-  };
+  const homeworkList: HomeworkItem[] = hwData.map((h) => ({
+    id: String(h.id),
+    title: h.title,
+    group: h.group_name,
+    description: h.description,
+    deadline: new Date(h.deadline).toLocaleString("ru-RU", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    maxScore: h.max_score,
+    completed: h.completed_count,
+    total: h.total_students || 1,
+    status: h.status === "closed" ? "open" : h.status,
+  }));
 
-  useEffect(() => {
-    loadTasks();
-  }, []);
+  const problemList: ProblemItem[] = probData.map((p) => ({
+    id: String(p.id),
+    title: p.title,
+    difficulty:
+      p.difficulty === "Easy"
+        ? "Oson"
+        : p.difficulty === "Hard"
+          ? "Qiyin"
+          : "O'rta",
+    points: p.coin_reward,
+    solved: p.solved_count,
+    total: p.total_students || 1,
+    url: p.link.replace(/^https?:\/\//, ""),
+  }));
 
   return (
     <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
@@ -900,7 +888,7 @@ const TeacherTasksPage = () => {
             groupsList.find((g) => g.name === data.group) || groupsList[0];
           if (targetGroup) {
             try {
-              await teacherApi.createHomework({
+              await createHomeworkMutation.mutateAsync({
                 group_id: targetGroup.id,
                 title: data.title,
                 description: data.description,
@@ -908,7 +896,6 @@ const TeacherTasksPage = () => {
                   Date.now() + 3 * 24 * 60 * 60 * 1000,
                 ).toISOString(),
               });
-              await loadTasks();
             } catch {
               // Transient error ignored without altering UI.
             }
@@ -925,7 +912,7 @@ const TeacherTasksPage = () => {
             const normalizedUrl = /^https?:\/\//i.test(rawUrl)
               ? rawUrl
               : `https://${rawUrl}`;
-            await teacherApi.createProblem({
+            await createProblemMutation.mutateAsync({
               group_id: groupsList[0]?.id,
               title: data.title,
               platform: (["leetcode", "kep", "custom"].includes(data.platform)
@@ -935,7 +922,6 @@ const TeacherTasksPage = () => {
               link: normalizedUrl,
               coin_reward: data.points,
             });
-            await loadTasks();
           } catch {
             // Transient error ignored without altering UI.
           }

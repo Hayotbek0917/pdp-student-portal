@@ -1,55 +1,55 @@
 import { useQuery } from "@tanstack/react-query";
 import { directorApi } from "../api/director.api";
 import type { DirectorDashboardFilters } from "../types/director.types";
+import { queryKeys } from "../../../shared/api/queryKeys";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
-export const directorKeys = {
-  all: ["director"] as const,
-  stats: (f?: DirectorDashboardFilters) =>
-    [...directorKeys.all, "stats", f] as const,
-  branchAttendance: (f?: DirectorDashboardFilters) =>
-    [...directorKeys.all, "branch-attendance", f] as const,
-  courseDistribution: (f?: DirectorDashboardFilters) =>
-    [...directorKeys.all, "course-distribution", f] as const,
-  monthlyRevenue: (f?: DirectorDashboardFilters) =>
-    [...directorKeys.all, "monthly-revenue", f] as const,
-  studentsByBranch: (f?: DirectorDashboardFilters) =>
-    [...directorKeys.all, "students-by-branch", f] as const,
-  income: (f?: DirectorDashboardFilters) =>
-    [...directorKeys.all, "income", f] as const,
-};
+export const directorKeys = queryKeys.director;
 
-export const useDirectorStats = (filters?: DirectorDashboardFilters) =>
-  useQuery({
-    queryKey: directorKeys.stats(filters),
+export const useDirectorStats = (filters?: DirectorDashboardFilters) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.director.stats(filters, userKey),
     queryFn: () => directorApi.getStats(filters),
   });
+};
 
-export const useBranchAttendance = (filters?: DirectorDashboardFilters) =>
-  useQuery({
-    queryKey: directorKeys.branchAttendance(filters),
+export const useBranchAttendance = (filters?: DirectorDashboardFilters) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.director.branchAttendance(filters, userKey),
     queryFn: () => directorApi.getBranchAttendance(filters),
   });
+};
 
-export const useCourseDistribution = (filters?: DirectorDashboardFilters) =>
-  useQuery({
-    queryKey: directorKeys.courseDistribution(filters),
+export const useCourseDistribution = (filters?: DirectorDashboardFilters) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.director.courseDistribution(filters, userKey),
     queryFn: () => directorApi.getCourseDistribution(filters),
   });
+};
 
-export const useMonthlyRevenue = (filters?: DirectorDashboardFilters) =>
-  useQuery({
-    queryKey: directorKeys.monthlyRevenue(filters),
+export const useMonthlyRevenue = (filters?: DirectorDashboardFilters) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.director.monthlyRevenue(filters, userKey),
     queryFn: () => directorApi.getMonthlyRevenue(filters),
   });
+};
 
-export const useStudentsByBranch = (filters?: DirectorDashboardFilters) =>
-  useQuery({
-    queryKey: directorKeys.studentsByBranch(filters),
+export const useStudentsByBranch = (filters?: DirectorDashboardFilters) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.director.studentsByBranch(filters, userKey),
     queryFn: () => directorApi.getStudentsByBranch(filters),
   });
+};
 
-export const useDirectorIncome = (filters?: DirectorDashboardFilters) =>
-  useQuery({
-    queryKey: directorKeys.income(filters),
+export const useDirectorIncome = (filters?: DirectorDashboardFilters) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.director.income(filters, userKey),
     queryFn: () => directorApi.getIncome(filters),
   });
+};

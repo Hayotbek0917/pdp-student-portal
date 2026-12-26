@@ -34,7 +34,11 @@ import {
   User,
 } from "lucide-react";
 import { authApi } from "../../../features/auth/api/auth.api";
-import { teacherApi } from "../../../features/teacher-dashboard/api/teacherDashboard.api";
+import { useChangePasswordMutation } from "../../../features/auth/model/auth.queries";
+import {
+  useTeacherProfileQuery,
+  useUpdateTeacherProfileMutation,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
 
@@ -408,8 +412,11 @@ function GlassInput({
 const TeacherSettings = () => {
   const reduce = useReducedMotion() ?? false;
   const [activeTab, setActiveTab] = useState<Tab>("profile");
+  const { data: prof } = useTeacherProfileQuery();
+  const updateProfileMutation = useUpdateTeacherProfileMutation();
+  const changePasswordMutation = useChangePasswordMutation();
 
-  // Profile state
+  // Profile state (hydrated from cached query)
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState("");
   const [city, setCity] = useState("");
@@ -423,26 +430,17 @@ const TeacherSettings = () => {
   const [confirmPwd, setConfirmPwd] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-    teacherApi
-      .getProfile()
-      .then((prof) => {
-        if (cancelled) return;
-        setFullName(prof.full_name || "");
-        setRole(prof.role_title || "");
-        setCity(prof.city || "");
-        setPhone(prof.phone || "");
-        setEmail(prof.email || "");
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!prof) return;
+    setFullName(prof.full_name || "");
+    setRole(prof.role_title || "");
+    setCity(prof.city || "");
+    setPhone(prof.phone || "");
+    setEmail(prof.email || "");
+  }, [prof]);
 
   const handleSave = async () => {
     try {
-      await teacherApi.updateProfile({
+      await updateProfileMutation.mutateAsync({
         full_name: fullName,
         role_title: role,
         city,
@@ -458,7 +456,7 @@ const TeacherSettings = () => {
   const handleChangePassword = async () => {
     if (!currentPwd || !newPwd || newPwd !== confirmPwd) return;
     try {
-      await authApi.changePassword({
+      await changePasswordMutation.mutateAsync({
         current_password: currentPwd,
         new_password: newPwd,
         confirm_password: confirmPwd,

@@ -24,10 +24,7 @@ import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
 
 import GradesTable from "../../../shared/ui/Table/GradesTable";
-import {
-  studentApi,
-  type StudentGradesOverview,
-} from "../../../shared/api/student.api";
+import { useStudentGradesQuery } from "../../../shared/api/queries/student.queries";
 
 type StatusKey = "present" | "excused" | "absent";
 
@@ -603,32 +600,15 @@ const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export default function GradesPage() {
   const { t } = useTranslation("studentGrades");
-  const [isLoading, setIsLoading] = useState(true);
   const [month, setMonth] = useState<Month>({
     month: new Date().getMonth(),
     year: new Date().getFullYear(),
   });
   const [filter, setFilter] = useState<StatusKey | null>(null);
-  const [apiGrades, setApiGrades] = useState<StudentGradesOverview | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    studentApi
-      .getGrades({
-        month: month.month + 1,
-        year: month.year,
-      })
-      .then((res) => {
-        if (!cancelled) setApiGrades(res);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [month.month, month.year]);
+  const { data: apiGrades, isLoading } = useStudentGradesQuery({
+    month: month.month + 1,
+    year: month.year,
+  });
 
   // Считаем лучший и худший результат + средний по студентам
   const stats = useMemo<Stat[]>(() => {

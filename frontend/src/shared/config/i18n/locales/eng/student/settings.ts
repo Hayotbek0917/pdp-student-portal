@@ -1,4 +1,3 @@
-// locales/en/student/settings.ts
 export const settings = {
   page: {
     title: "Settings",
@@ -16,6 +15,7 @@ export const settings = {
     backupEmail: "Backup Email",
     telegram: "Telegram",
     save: "Save",
+    saved: "Seved",
     subtitle: "Personal account information",
   },
   security: {

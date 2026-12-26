@@ -19,7 +19,6 @@ import {
   Edit3,
   Camera,
   Briefcase,
-  CheckCircle2,
   Lock,
   Eye,
   X,
@@ -222,13 +221,16 @@ function HeroCard({ profile }: { profile: LiveProfile | null }) {
           </h2>
           <p className="font-semibold text-[#00b533]">{displayRole}</p>
         </div>
-        <Button
-          variant="secondary"
-          className="shrink-0 gap-2 rounded-[14px] px-4 py-2.5
+
+        <Link to="/settings">
+          <Button
+            variant="secondary"
+            className="shrink-0 gap-2 rounded-[14px] px-4 py-2.5
                      shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
-        >
-          <Edit3 className="size-4" /> {t("hero.edit")}
-        </Button>
+          >
+            <Edit3 className="size-4" /> {t("hero.edit")}
+          </Button>
+        </Link>
       </div>
 
       <p
@@ -375,9 +377,7 @@ function CertificatesSection({ studentName }: { studentName: string }) {
         <p className="mt-4 text-2xl font-bold tracking-[-0.02em]">
           {selected?.title}
         </p>
-        <p className="mt-2 text-[var(--settings-text-muted)]">
-          {studentName}
-        </p>
+        <p className="mt-2 text-[var(--settings-text-muted)]">{studentName}</p>
       </dialog>
     </Card>
   );

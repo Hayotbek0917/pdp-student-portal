@@ -3,6 +3,7 @@ import {
   useState,
   useEffect,
   useId,
+  useMemo,
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
@@ -41,6 +42,33 @@ import { useStudentProfileQuery } from "../../../shared/api/queries/student.quer
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
 import { useTranslation } from "react-i18next";
+
+import {
+  formatUzPhone,
+  maskUzPhone,
+  normalizeUzPhoneDigits,
+  toE164UzPhone,
+  uzPhoneDigitsSchema,
+} from "../../../shared/utils/phoneValidator";
+import {
+  formatDateMask,
+  toISODate,
+  dateSchema,
+} from "../../../shared/utils/dateValidator";
+import {
+  emailSchema,
+  normalizeEmail,
+} from "../../../shared/utils/emailValidator";
+import {
+  maskName,
+  nameSchema,
+  normalizeName,
+} from "../../../shared/utils/nameValidator";
+import {
+  maskTelegram,
+  normalizeTelegram,
+  telegramSchema,
+} from "../../../shared/utils/telegramValidator";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -160,6 +188,7 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   icon?: LucideIcon;
   prefix?: string;
+  error?: string | null;
 };
 
 function Field({
@@ -167,6 +196,7 @@ function Field({
   icon: Icon,
   prefix,
   className = "",
+  error,
   ...props
 }: FieldProps) {
   const id = useId();
@@ -189,15 +219,23 @@ function Field({
         <input
           id={id}
           {...props}
+          aria-invalid={error ? true : undefined}
           className={`w-full rounded-[14px]
                       border border-[var(--settings-border)]
                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]
                       bg-[var(--settings-bg)] py-3.5 pr-4 text-base
                       transition-colors focus:border-[#00b533] focus:outline-none sm:text-sm
+                      ${error ? "border-red-500/50" : ""}
                       ${Icon || prefix ? "pl-10" : "pl-4"}`}
         />
       </div>
+      {error && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-500">
+          <AlertCircle className="size-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -223,6 +261,17 @@ const SettingsSkeleton = () => (
   </SkeletonTheme>
 );
 
+type ProfileFormState = {
+  fullName: string;
+  birthDate: string;
+  city: string;
+  phoneDigits: string;
+  backupEmail: string;
+  telegram: string;
+};
+
+type ProfileFormErrors = Partial<Record<keyof ProfileFormState, string>>;
+
 function ProfileTab() {
   const { t } = useTranslation("studentSettings");
   const authUser = useAuthStore((s) => s.user);
@@ -233,7 +282,95 @@ function ProfileTab() {
   const displayEmail = profile?.backup_email || profile?.email || "";
   const displayCity = profile?.city || "";
   const displayBirthDate = profile?.birth_date || "";
-  const displayTelegram = (profile?.telegram || "").replace("@", "");
+  const displayTelegram = normalizeTelegram(profile?.telegram || "");
+
+  const [form, setForm] = useState<ProfileFormState>({
+    fullName: displayName,
+    birthDate: displayBirthDate,
+    city: displayCity,
+    phoneDigits: normalizeUzPhoneDigits(displayPhone),
+    backupEmail: displayEmail,
+    telegram: displayTelegram,
+  });
+  const [errors, setErrors] = useState<ProfileFormErrors>({});
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setForm({
+      fullName: displayName,
+      birthDate: displayBirthDate,
+      city: displayCity,
+      phoneDigits: normalizeUzPhoneDigits(displayPhone),
+      backupEmail: displayEmail,
+      telegram: displayTelegram,
+    });
+    setErrors({});
+    setSaved(false);
+  }, [
+    displayName,
+    displayBirthDate,
+    displayCity,
+    displayPhone,
+    displayEmail,
+    displayTelegram,
+  ]);
+
+  const setField = <K extends keyof ProfileFormState>(
+    key: K,
+    value: ProfileFormState[K],
+  ) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setSaved(false);
+  };
+
+  const phoneMasked = useMemo(
+    () => maskUzPhone(form.phoneDigits),
+    [form.phoneDigits],
+  );
+
+  const validate = (): ProfileFormErrors => {
+    const next: ProfileFormErrors = {};
+
+    const nameRes = nameSchema.safeParse(form.fullName);
+    if (!nameRes.success) next.fullName = t("profile.errors.nameInvalid");
+
+    if (form.birthDate) {
+      const dateRes = dateSchema.safeParse(form.birthDate);
+      if (!dateRes.success) next.birthDate = t("profile.errors.dateInvalid");
+    }
+
+    const phoneRes = uzPhoneDigitsSchema.safeParse(form.phoneDigits);
+    if (!phoneRes.success) next.phoneDigits = t("profile.errors.phoneInvalid");
+
+    if (form.backupEmail) {
+      const emailRes = emailSchema.safeParse(form.backupEmail);
+      if (!emailRes.success)
+        next.backupEmail = t("profile.errors.emailInvalid");
+    }
+
+    const tgRes = telegramSchema.safeParse(form.telegram);
+    if (!tgRes.success) next.telegram = t("profile.errors.telegramInvalid");
+
+    return next;
+  };
+
+  const handleSave = () => {
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    const payload = {
+      name: normalizeName(maskName(form.fullName)),
+      birth_date: form.birthDate ? toISODate(form.birthDate) : null,
+      city: form.city.trim(),
+      phone: toE164UzPhone(form.phoneDigits),
+      backup_email: form.backupEmail ? normalizeEmail(form.backupEmail) : "",
+      telegram: normalizeTelegram(maskTelegram(form.telegram)),
+    };
+    console.log("profile payload", payload);
+    setSaved(true);
+  };
 
   return (
     <>
@@ -252,32 +389,39 @@ function ProfileTab() {
           </div>
           <div className="min-w-0">
             <h2 className="break-words text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-              {displayName}
+              {form.fullName || displayName}
             </h2>
             <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
               {t("profile.subtitle")}
             </p>
           </div>
         </div>
-        <div
-          key={`${displayName}-${displayPhone}-${displayEmail}`}
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
-        >
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
             label={t("profile.fullName")}
             icon={User}
-            defaultValue={displayName}
+            value={form.fullName}
+            error={errors.fullName}
+            onChange={(e) => setField("fullName", maskName(e.target.value))}
             className="sm:col-span-2"
           />
           <Field
             label={t("profile.birthDate")}
             icon={Calendar}
-            defaultValue={displayBirthDate}
+            value={form.birthDate}
+            error={errors.birthDate}
+            placeholder="YYYY-MM-DD"
+            inputMode="numeric"
+            onChange={(e) =>
+              setField("birthDate", formatDateMask(e.target.value))
+            }
           />
           <Field
             label={t("profile.city")}
             icon={MapPin}
-            defaultValue={displayCity}
+            value={form.city}
+            error={errors.city}
+            onChange={(e) => setField("city", e.target.value)}
           />
         </div>
       </Panel>
@@ -286,36 +430,54 @@ function ProfileTab() {
         <h3 className="mb-6 text-lg font-bold tracking-[-0.01em]">
           {t("profile.contactTitle")}
         </h3>
-        <div
-          key={`contact-${displayPhone}-${displayEmail}-${displayTelegram}`}
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
-        >
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
             label={t("profile.phone")}
             icon={Smartphone}
             type="tel"
-            defaultValue={displayPhone}
+            inputMode="numeric"
+            value={phoneMasked}
+            error={errors.phoneDigits}
+            onChange={(e) =>
+              setField("phoneDigits", normalizeUzPhoneDigits(e.target.value))
+            }
           />
           <Field
             label={t("profile.backupEmail")}
             icon={Mail}
             type="email"
-            defaultValue={displayEmail}
+            value={form.backupEmail}
+            error={errors.backupEmail}
+            onChange={(e) => setField("backupEmail", e.target.value)}
           />
           <Field
             label={t("profile.telegram")}
             prefix="@"
-            defaultValue={displayTelegram}
+            value={form.telegram}
+            error={errors.telegram}
+            onChange={(e) => setField("telegram", maskTelegram(e.target.value))}
             className="sm:col-span-2"
           />
         </div>
         <motion.div
           whileTap={{ scale: 0.97 }}
           transition={SPRING}
-          className="mt-6 flex justify-end"
+          className="mt-6 flex flex-col items-end gap-3"
         >
+          {saved && (
+            <p
+              className="flex items-center gap-2 rounded-[14px]
+                          border border-[#00b533]/30 bg-[#00b533]/10 px-3.5 py-2.5
+                          text-xs font-medium text-[#00b533]
+                          shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+            >
+              <CheckCircle2 className="size-4 shrink-0" />
+              {t("profile.saved")}
+            </p>
+          )}
           <Button
             variant="primary"
+            onClick={handleSave}
             className="w-full rounded-[14px] px-6 py-3 sm:w-auto
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
           >
@@ -392,7 +554,10 @@ function SecurityTab() {
       setPassword("");
       setConfirmPassword("");
     } catch (err: unknown) {
-      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+      const msg = isAxiosError<{
+        error?: { message?: string };
+        detail?: string;
+      }>(err)
         ? err.response?.data?.error?.message || err.response?.data?.detail
         : undefined;
       setErrorMsg(msg || t("security.errors.failed"));

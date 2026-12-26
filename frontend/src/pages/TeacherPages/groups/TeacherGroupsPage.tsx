@@ -522,7 +522,7 @@ const GroupCard = memo(function GroupCard({
 const TeacherGroupsPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [filter, setFilter] = useState<FilterId>("all");
-  const { data: apiGroups } = useTeacherGroups();
+  const { data: apiGroups, isError: groupsError } = useTeacherGroups();
   const activeGroups: Group[] = apiGroups
     ? apiGroups.map((g) => ({
         id: String(g.id),
@@ -710,6 +710,15 @@ const TeacherGroupsPage = () => {
                   Siz dars berayotgan barcha faol guruhlar ro'yxati
                 </p>
               </div>
+
+              {groupsError && (
+                <p
+                  role="alert"
+                  className="relative z-10 mx-4 mb-3 rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500 sm:mx-5"
+                >
+                  Guruhlarni yuklab bo'lmadi (server/API xatosi). Backend yangilanganini (`git pull` + `migrate`) va port `8000` da ishlayotganini tekshiring.
+                </p>
+              )}
 
               {/* ── СЕТКА: AnimatePresence на контейнере с key={filter} ── */}
               <div className="relative z-10 px-4 pb-4 sm:px-5 sm:pb-5">

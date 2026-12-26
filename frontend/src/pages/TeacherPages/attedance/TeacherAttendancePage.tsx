@@ -50,8 +50,6 @@ interface StudentRow {
   status: AttendanceStatus;
 }
 
-const students: StudentRow[] = [];
-
 const GROUPS: string[] = [];
 const MONTHS = [
   "Yanvar",
@@ -543,8 +541,9 @@ const StudentItem = memo(function StudentItem({
 
 const TeacherAttendancePage = () => {
   const [notifyStudent, setNotifyStudent] = useState<StudentRow | null>(null);
-  const { data: apiGroups = [] } = useTeacherGroups();
+  const { data: apiGroups = [], isError: groupsError } = useTeacherGroups();
   const [selectedGroup, setGroup] = useState(GROUPS[0] ?? "");
+  const [actionError, setActionError] = useState<string | null>(null);
   const [day, setDay] = useState(String(new Date().getDate()).padStart(2, "0"));
   const [month, setMonth] = useState(MONTHS[new Date().getMonth()]);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -555,7 +554,7 @@ const TeacherAttendancePage = () => {
   const group = activeGroupObj?.name ?? selectedGroup;
   const targetDateIso = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day}`;
 
-  const { data: sheet } = useTeacherAttendanceQuery(
+  const { data: sheet, isError: attendanceError } = useTeacherAttendanceQuery(
     activeGroupObj?.id ?? null,
     targetDateIso,
   );
@@ -599,6 +598,7 @@ const TeacherAttendancePage = () => {
 
   const handleStatusChange = useCallback(
     async (id: number, status: AttendanceStatus) => {
+      setActionError(null);
       const realStudentId = studentIdMap[id];
       if (activeGroupObj && realStudentId) {
         try {
@@ -608,7 +608,7 @@ const TeacherAttendancePage = () => {
             records: [{ student_id: realStudentId, status }],
           });
         } catch {
-          // Handled cleanly via mutation state.
+          setActionError("Davomatni saqlashda xatolik yuz berdi.");
         }
       }
     },
@@ -715,6 +715,15 @@ const TeacherAttendancePage = () => {
               </Popover>
             </div>
           </motion.header>
+          {(groupsError || attendanceError || actionError) && (
+            <p
+              role="alert"
+              className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+            >
+              {actionError ||
+                "Davomat ma'lumotlarini yuklab bo'lmadi (server/API xatosi)."}
+            </p>
+          )}
           <motion.section
             variants={stagger}
             className="grid grid-cols-1 gap-3 sm:grid-cols-3"
@@ -801,6 +810,7 @@ const TeacherAttendancePage = () => {
           student={notifyStudent}
           onClose={() => setNotifyStudent(null)}
           onSend={async (data) => {
+            setActionError(null);
             const realStudentId = notifyStudent
               ? studentIdMap[notifyStudent.id]
               : undefined;
@@ -813,7 +823,7 @@ const TeacherAttendancePage = () => {
                   message: data.message,
                 });
               } catch {
-                // Keep modal behavior clean.
+                setActionError("Ota-onaga xabar yuborishda xatolik yuz berdi.");
               }
             }
             setNotifyStudent(null);

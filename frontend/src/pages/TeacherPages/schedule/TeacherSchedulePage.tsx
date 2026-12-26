@@ -251,9 +251,10 @@ const TeacherSchedulePage = () => {
   const [selected, setSelected] = useState<number | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [ready, setReady] = useState(false);
-  const { data: schedData } = useTeacherScheduleQuery();
-  const { data: groupsList = [] } = useTeacherGroups();
+  const { data: schedData, isError: schedError } = useTeacherScheduleQuery();
+  const { data: groupsList = [], isError: groupsError } = useTeacherGroups();
   const createSlotMutation = useCreateScheduleSlotMutation();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const liveDays: Day[] = schedData?.days?.length
     ? schedData.days.map((d) => ({
@@ -290,9 +291,12 @@ const TeacherSchedulePage = () => {
     : STATS;
 
   useEffect(() => {
-    setReady(true);
+    const raf = window.requestAnimationFrame(() => setReady(true));
     const id = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearInterval(id);
+    };
   }, []);
 
   const todayIndex = now.getDay() - 1; // воскресенье = -1
@@ -393,6 +397,16 @@ const TeacherSchedulePage = () => {
             ))}
           </section>
 
+          {(schedError || groupsError || actionError) && (
+            <p
+              role="alert"
+              className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+            >
+              {actionError ||
+                "Jadvalni yuklab bo'lmadi (server/API xatosi). Backend ishlayotganini tekshiring."}
+            </p>
+          )}
+
           {/* выбор дня */}
           <nav
             aria-label="Hafta kunlari"
@@ -456,6 +470,7 @@ const TeacherSchedulePage = () => {
           groups={groupsList.map((g) => g.name)}
           onClose={() => setLessonModalOpen(false)}
           onSave={async (data) => {
+            setActionError(null);
             const weekdayMap: Record<string, number> = {
               Dushanba: 0,
               Seshanba: 1,
@@ -469,18 +484,25 @@ const TeacherSchedulePage = () => {
             const [startRaw, endRaw] = data.time
               .split("-")
               .map((s) => s.trim());
-            if (targetGroup && startRaw && endRaw) {
-              try {
-                await createSlotMutation.mutateAsync({
-                  group_id: targetGroup.id,
-                  weekday: weekdayMap[data.day] ?? 0,
-                  start_time: startRaw,
-                  end_time: endRaw,
-                  room: data.room,
-                });
-              } catch {
-                // Keep UI unchanged on conflict/error.
-              }
+            if (!targetGroup || !startRaw || !endRaw) {
+              setActionError(
+                "Jadvalga dars qo'shish uchun guruh va vaqt oralig'i (masalan, 10:00 - 12:00) kerak.",
+              );
+              setLessonModalOpen(false);
+              return;
+            }
+            try {
+              await createSlotMutation.mutateAsync({
+                group_id: targetGroup.id,
+                weekday: weekdayMap[data.day] ?? 0,
+                start_time: startRaw,
+                end_time: endRaw,
+                room: data.room,
+              });
+            } catch {
+              setActionError(
+                "Dars jadvaliga qo'shishda xatolik yuz berdi (vaqt to'qnashuvi yoki server xatosi).",
+              );
             }
             setLessonModalOpen(false);
           }}

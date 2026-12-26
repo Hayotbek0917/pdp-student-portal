@@ -1,5 +1,5 @@
 import { api, tokenStorage } from "../../../shared/api/axiosInstance";
-import { queryClient } from "../../../app/providers/QueryProvider";
+import { queryClient } from "../../../app/providers/queryClient";
 import {
   useAuthStore,
   type UserRole,

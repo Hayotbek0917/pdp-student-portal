@@ -55,7 +55,8 @@ const GAME_VISUALS: Record<string, GameVisual> = {
   "2": {
     photo: kahoot,
     title: "Tezkor Savol",
-    href: "/kahoot",
+    subtitle: "Tez kunda",
+    href: "",
   },
   "3": {
     photo: bugdetective,
@@ -83,20 +84,23 @@ function getGameVisual(game: MiniGame): GameVisual {
 
 function GameCard({
   game,
-  index,
   reduce,
 }: {
   game: MiniGame;
-  index: number;
   reduce: boolean;
 }) {
   const visual = getGameVisual(game);
   const [imgFailed, setImgFailed] = useState(false);
   const showPhoto = Boolean(visual.photo) && !imgFailed;
+  const isDisabled = !visual.href;
 
   return (
     <MotionLink
-      to={visual.href}
+      to={visual.href || "#"}
+      onClick={(e) => {
+        if (isDisabled) e.preventDefault();
+      }}
+      aria-disabled={isDisabled || undefined}
       variants={cardVariants}
       whileHover={reduce ? undefined : { y: -2 }}
       whileTap={reduce ? undefined : { scale: 0.98 }}
@@ -210,8 +214,8 @@ function MiniGamesListBase({ games }: MiniGamesListProps) {
       animate="show"
       className="grid grid-cols-1 gap-4 sm:gap-5 lg:gap-6 w-full min-w-0"
     >
-      {items.map((game, i) => (
-        <GameCard key={game.id} game={game} index={i} reduce={reduce} />
+      {items.map((game) => (
+        <GameCard key={game.id} game={game} reduce={reduce} />
       ))}
     </motion.div>
   );

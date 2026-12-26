@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type MouseEvent as ReactMouseEvent,
 } from "react";
 import {
   AnimatePresence,
@@ -79,10 +78,6 @@ interface GroupTab {
   modulesInfo: string;
   progressNote: string;
 }
-
-const GROUPS: GroupTab[] = [];
-
-const initialLessons: LessonItem[] = [];
 
 const nextStatus = (s: LessonStatus): LessonStatus =>
   s === "upcoming" ? "current" : s === "current" ? "done" : "upcoming";

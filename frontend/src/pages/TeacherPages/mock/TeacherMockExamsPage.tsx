@@ -122,10 +122,12 @@ const ModuleCard = memo(function ModuleCard({
 const TeacherMockExamsPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [modalOpen, setModalOpen] = useState(false);
-  const { data: apiModules = [] } = useTeacherMockModulesQuery();
+  const { data: apiModules = [], isError: modulesError } =
+    useTeacherMockModulesQuery();
   const createModuleMutation = useCreateMockModuleMutation();
   const addQuestionMutation = useAddMockQuestionMutation();
   const [selectedKey, setActiveKey] = useState<string>("");
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const displayModules = apiModules.map((m) => ({
     key: String(m.id),
@@ -228,6 +230,16 @@ const TeacherMockExamsPage = () => {
             {mock.addQuestion}
           </motion.button>
         </motion.header>
+
+        {(modulesError || actionError) && (
+          <p
+            role="alert"
+            className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+          >
+            {actionError ||
+              "Mock imtihon modullarini yuklab bo'lmadi (server/API xatosi)."}
+          </p>
+        )}
 
         {/* Content grid */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-5">
@@ -387,6 +399,7 @@ const TeacherMockExamsPage = () => {
           label: mod.subtitle,
         }))}
         onSave={async (data) => {
+          setActionError(null);
           try {
             let targetModId: number | null = null;
             if (data.moduleMode === "existing" && /^\d+$/.test(data.moduleKey)) {
@@ -408,7 +421,7 @@ const TeacherMockExamsPage = () => {
               });
             }
           } catch {
-            // Transient error ignored.
+            setActionError("Savol qo'shishda xatolik yuz berdi.");
           }
           setModalOpen(false);
         }}

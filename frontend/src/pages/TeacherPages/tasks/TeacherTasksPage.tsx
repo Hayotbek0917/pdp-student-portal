@@ -58,8 +58,6 @@ interface HomeworkItem {
   status: "open" | "active" | "upcoming";
 }
 
-const homeworks: HomeworkItem[] = [];
-
 interface ProblemItem {
   id: string;
   title: string;
@@ -69,8 +67,6 @@ interface ProblemItem {
   total: number;
   url: string;
 }
-
-const problems: ProblemItem[] = [];
 
 /* Стеклянная панель с conic-рамкой, spotlight, бликом и 3D-наклоном */
 const GlassPanel = memo(function GlassPanel({
@@ -658,11 +654,12 @@ const TeacherTasksPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [logicModalOpen, setLogicModalOpen] = useState(false);
-  const { data: groupsList = [] } = useTeacherGroups();
-  const { data: hwData = [] } = useTeacherHomeworksQuery();
-  const { data: probData = [] } = useTeacherProblemsQuery();
+  const { data: groupsList = [], isError: groupsError } = useTeacherGroups();
+  const { data: hwData = [], isError: hwError } = useTeacherHomeworksQuery();
+  const { data: probData = [], isError: probError } = useTeacherProblemsQuery();
   const createHomeworkMutation = useCreateHomeworkMutation();
   const createProblemMutation = useCreateProblemMutation();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const homeworkList: HomeworkItem[] = hwData.map((h) => ({
     id: String(h.id),
@@ -806,6 +803,16 @@ const TeacherTasksPage = () => {
         </motion.header>
 
         {/* Two columns */}
+        {(groupsError || hwError || probError || actionError) && (
+          <p
+            role="alert"
+            className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+          >
+            {actionError ||
+              "Vazifalarni yuklab bo'lmadi (server/API xatosi). Backend ishlayotganini tekshiring."}
+          </p>
+        )}
+
         <motion.div
           variants={listVariants}
           initial={reduce ? false : "hidden"}
@@ -884,21 +891,27 @@ const TeacherTasksPage = () => {
         groups={groupsList.map((g) => g.name)}
         onClose={() => setTaskModalOpen(false)}
         onSave={async (data) => {
+          setActionError(null);
           const targetGroup =
             groupsList.find((g) => g.name === data.group) || groupsList[0];
-          if (targetGroup) {
-            try {
-              await createHomeworkMutation.mutateAsync({
-                group_id: targetGroup.id,
-                title: data.title,
-                description: data.description,
-                deadline: new Date(
-                  Date.now() + 3 * 24 * 60 * 60 * 1000,
-                ).toISOString(),
-              });
-            } catch {
-              // Transient error ignored without altering UI.
-            }
+          if (!targetGroup) {
+            setActionError(
+              "Vazifa qo'shish uchun guruh topilmadi. Avval guruhlar yuklanganini tekshiring.",
+            );
+            setTaskModalOpen(false);
+            return;
+          }
+          try {
+            await createHomeworkMutation.mutateAsync({
+              group_id: targetGroup.id,
+              title: data.title,
+              description: data.description,
+              deadline: new Date(
+                Date.now() + 3 * 24 * 60 * 60 * 1000,
+              ).toISOString(),
+            });
+          } catch {
+            setActionError("Uyga vazifani yaratishda xatolik yuz berdi.");
           }
           setTaskModalOpen(false);
         }}
@@ -907,6 +920,7 @@ const TeacherTasksPage = () => {
         open={logicModalOpen}
         onClose={() => setLogicModalOpen(false)}
         onSave={async (data) => {
+          setActionError(null);
           try {
             const rawUrl = data.url.trim();
             const normalizedUrl = /^https?:\/\//i.test(rawUrl)
@@ -923,7 +937,7 @@ const TeacherTasksPage = () => {
               coin_reward: data.points,
             });
           } catch {
-            // Transient error ignored without altering UI.
+            setActionError("Masalani yaratishda xatolik yuz berdi.");
           }
           setLogicModalOpen(false);
         }}

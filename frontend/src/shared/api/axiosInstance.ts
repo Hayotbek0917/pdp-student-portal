@@ -1,6 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "../store/auth/useAuthStore";
-import { clearAllQueries } from "../../app/providers/QueryProvider";
+import { clearAllQueries } from "../../app/providers/queryClient";
 
 const ACCESS_KEY = "pdp_access_token";
 const REFRESH_KEY = "pdp_refresh_token";

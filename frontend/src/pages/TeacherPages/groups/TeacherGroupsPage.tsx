@@ -535,7 +535,7 @@ const TeacherGroupsPage = () => {
         progress: g.progress,
       }))
     : groups;
-  const now = useRef(new Date()).current;
+  const [now] = useState(() => new Date());
   const today = DAY_NAMES[now.getDay()];
   const visible =
     filter === "all"

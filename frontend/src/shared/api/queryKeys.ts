@@ -1,0 +1,81 @@
+import type { DirectorDashboardFilters } from "../../features/director-dashboard/types/director.types";
+
+export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    sessions: (userKey = "") => ["auth", "sessions", userKey] as const,
+  },
+
+  director: {
+    all: ["director"] as const,
+    stats: (filters?: DirectorDashboardFilters, userKey = "") =>
+      ["director", "stats", userKey, filters ?? null] as const,
+    branchAttendance: (filters?: DirectorDashboardFilters, userKey = "") =>
+      ["director", "branch-attendance", userKey, filters ?? null] as const,
+    courseDistribution: (filters?: DirectorDashboardFilters, userKey = "") =>
+      ["director", "course-distribution", userKey, filters ?? null] as const,
+    monthlyRevenue: (filters?: DirectorDashboardFilters, userKey = "") =>
+      ["director", "monthly-revenue", userKey, filters ?? null] as const,
+    studentsByBranch: (filters?: DirectorDashboardFilters, userKey = "") =>
+      ["director", "students-by-branch", userKey, filters ?? null] as const,
+    income: (filters?: DirectorDashboardFilters, userKey = "") =>
+      ["director", "income", userKey, filters ?? null] as const,
+  },
+
+  student: {
+    all: ["student"] as const,
+    dashboard: (lang = "uz", userKey = "") =>
+      ["student", "dashboard", userKey, lang] as const,
+    profile: (userKey = "") => ["student", "profile", userKey] as const,
+    lessons: (userKey = "") => ["student", "lessons", userKey] as const,
+    tasks: (userKey = "") => ["student", "tasks", userKey] as const,
+    grades: (
+      params?: { month?: number; year?: number; attendance_status?: string },
+      userKey = "",
+    ) => ["student", "grades", userKey, params ?? null] as const,
+    mockModules: (userKey = "") =>
+      ["student", "mock-modules", userKey] as const,
+    mockQuestions: (moduleId: number | null, userKey = "") =>
+      ["student", "mock-questions", userKey, moduleId] as const,
+    notifications: (userKey = "") =>
+      ["student", "notifications", userKey] as const,
+  },
+
+  teacher: {
+    all: ["teacher"] as const,
+    dashboard: (userKey = "") => ["teacher", "dashboard", userKey] as const,
+    groups: (
+      params?: { day?: "all" | "today"; search?: string },
+      userKey = "",
+    ) =>
+      [
+        "teacher",
+        "groups",
+        userKey,
+        params?.day ?? "all",
+        params?.search ?? "",
+      ] as const,
+    groupLessons: (groupId: number | null, userKey = "") =>
+      ["teacher", "group-lessons", userKey, groupId] as const,
+    schedule: (
+      params?: { weekday?: number; group_id?: number },
+      userKey = "",
+    ) => ["teacher", "schedule", userKey, params ?? null] as const,
+    homeworks: (groupId?: number, userKey = "") =>
+      ["teacher", "homeworks", userKey, groupId ?? null] as const,
+    problems: (userKey = "") => ["teacher", "problems", userKey] as const,
+    attendance: (groupId: number | null, dateIso: string, userKey = "") =>
+      ["teacher", "attendance", userKey, groupId, dateIso] as const,
+    mockModules: (userKey = "") =>
+      ["teacher", "mock-modules", userKey] as const,
+    profile: (userKey = "") => ["teacher", "profile", userKey] as const,
+  },
+
+  chat: {
+    all: ["chat"] as const,
+    rooms: (search = "", userKey = "") =>
+      ["chat", "rooms", userKey, search] as const,
+    messages: (roomId: string | null, limit = 200, userKey = "") =>
+      ["chat", "messages", userKey, roomId, limit] as const,
+  },
+} as const;

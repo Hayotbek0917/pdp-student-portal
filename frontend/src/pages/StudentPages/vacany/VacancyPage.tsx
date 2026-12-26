@@ -1,5 +1,5 @@
 // i18nVacancyPage.tsx
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   motion,
   AnimatePresence,
@@ -15,109 +15,20 @@ import {
   AlertCircle,
   Inbox,
   Backpack,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
+import { useVacanciesQuery } from "../../../shared/api/queries/student.queries";
+import type { VacancyItem } from "../../../shared/api/student.api";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 const PAGE_SIZE = 5;
 
-interface Vacancy {
-  id: string | number;
-  title: string;
-  company?: string;
-  salary?: string;
-  link?: string;
-}
-
-const MOCK_VACANCIES: Vacancy[] = [
-  {
-    id: 1,
-    title: "Frontend Developer (React)",
-    company: "FintechHub",
-    salary: "8 000 000 – 14 000 000 so'm",
-    link: "https://tashkent.hh.uz/vacancy/140373493?from=applicant_recommended&hhtmFrom=main",
-  },
-  {
-    id: 2,
-    title: "Junior TypeScript Developer",
-    company: "PDP Academy",
-    salary: "5 000 000 – 8 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 3,
-    title: "React Native Developer",
-    company: "Uzum Market",
-    salary: "12 000 000 – 20 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 4,
-    title: "Frontend Engineer",
-    company: "Click",
-    salary: "10 000 000 – 16 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 5,
-    title: "UI Engineer",
-    company: "Payme",
-    salary: "9 000 000 – 15 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 6,
-    title: "Fullstack Developer (Node + React)",
-    company: "EPAM Uzbekistan",
-    salary: "15 000 000 – 25 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 7,
-    title: "Frontend Developer (Vue.js)",
-    company: "Beeline Uzbekistan",
-    salary: "7 000 000 – 11 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 8,
-    title: "Web Developer",
-    company: "TBC Bank",
-    salary: "8 000 000 – 13 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 9,
-    title: "Junior Frontend Developer",
-    company: "IT Park",
-    salary: "4 000 000 – 6 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 10,
-    title: "React Developer",
-    company: "Anorbank",
-    salary: "9 000 000 – 14 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 11,
-    title: "Software Engineer (Frontend)",
-    company: "UNICON",
-    salary: "10 000 000 – 18 000 000 so'm",
-    link: "https://hh.ru",
-  },
-  {
-    id: 12,
-    title: "Middle Frontend Developer",
-    company: "DataSite",
-    salary: "12 000 000 – 19 000 000 so'm",
-    link: "https://hh.ru",
-  },
-];
+type Vacancy = VacancyItem;
 
 const listVariants: Variants = {
   hidden: {},
@@ -280,83 +191,29 @@ function VacancyCard({ v }: { v: Vacancy }) {
 
 export default function VacancyPage() {
   const { t } = useTranslation("studentVacancy");
+  const [page, setPage] = useState(1);
 
-  const [vacancies, setVacancies] = useState<Vacancy[]>([]);
-  const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(true);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const isFetchingRef = useRef(false);
-  const fetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { data, isLoading, isFetching, isError, refetch } = useVacanciesQuery({
+    page,
+    page_size: PAGE_SIZE,
+  });
 
-  const totalPages = Math.ceil(MOCK_VACANCIES.length / PAGE_SIZE);
-
-  useEffect(() => {
-    return () => {
-      if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+  const { vacancies, totalPages, hasMore } = useMemo(() => {
+    if (!data) {
+      return { vacancies: [] as Vacancy[], totalPages: 1, hasMore: false };
+    }
+    if (Array.isArray(data)) {
+      return { vacancies: data, totalPages: 1, hasMore: false };
+    }
+    return {
+      vacancies: data.results ?? [],
+      totalPages: Math.max(1, data.total_pages ?? 1),
+      hasMore: Boolean(data.has_more),
     };
-  }, []);
+  }, [data]);
 
-  const fetchPage = useCallback(
-    (pageToLoad: number) => {
-      if (isFetchingRef.current) return;
-      isFetchingRef.current = true;
-      setLoading(true);
-      setError(null);
-
-      if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
-      fetchTimerRef.current = setTimeout(() => {
-        try {
-          const start = (pageToLoad - 1) * PAGE_SIZE;
-          const end = start + PAGE_SIZE;
-          const results = MOCK_VACANCIES.slice(start, end);
-
-          setVacancies((prev) => {
-            const seen = new Set(prev.map((v) => v.id));
-            const fresh = results.filter((v) => !seen.has(v.id));
-            return [...prev, ...fresh];
-          });
-
-          setPage(pageToLoad);
-          setHasMore(pageToLoad < totalPages && results.length > 0);
-        } catch {
-          setError(t("states.errorMessage"));
-        } finally {
-          setLoading(false);
-          isFetchingRef.current = false;
-        }
-      }, 600);
-    },
-    [totalPages, t],
-  );
-
-  useEffect(() => {
-    if (page === 0) fetchPage(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry.isIntersecting && hasMore && !isFetchingRef.current) {
-          fetchPage(page + 1);
-        }
-      },
-      { rootMargin: "200px" },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [page, hasMore, fetchPage]);
-
-  const showFirstLoader = vacancies.length === 0 && loading && !error;
-
-  const shownCount = useMemo(() => vacancies.length, [vacancies.length]);
+  const showFirstLoader = isLoading && vacancies.length === 0;
+  const shownCount = vacancies.length;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -414,7 +271,7 @@ export default function VacancyPage() {
           {showFirstLoader && <ListSkeleton />}
 
           <AnimatePresence>
-            {error && (
+            {isError && (
               <motion.div
                 key="error"
                 initial={{ opacity: 0, y: 8 }}
@@ -432,12 +289,12 @@ export default function VacancyPage() {
                     {t("states.errorTitle")}
                   </p>
                   <p className="mt-0.5 break-words text-[var(--settings-text-muted)]">
-                    {error}
+                    {t("states.errorMessage")}
                   </p>
                 </div>
                 <motion.button
                   type="button"
-                  onClick={() => fetchPage(Math.max(1, page))}
+                  onClick={() => void refetch()}
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
                   transition={SPRING}
@@ -469,31 +326,61 @@ export default function VacancyPage() {
             </motion.ul>
           )}
 
-          <div ref={sentinelRef} style={{ height: 1 }} aria-hidden />
-
           <div className="mt-6 text-center">
-            {loading && vacancies.length > 0 && (
+            {isFetching && vacancies.length > 0 && (
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="inline-flex items-center gap-2 text-sm text-[var(--settings-text-muted)]"
+                className="mb-3 inline-flex items-center gap-2 text-sm text-[var(--settings-text-muted)]"
               >
                 <RefreshCw className="size-4 animate-spin" />{" "}
                 {t("states.loading")}
               </motion.p>
             )}
 
-            {!hasMore && !loading && vacancies.length > 0 && (
+            {totalPages > 1 && vacancies.length > 0 && (
+              <div className="mb-3 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={page <= 1 || isFetching}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-[12px]
+                             border border-[var(--settings-border)]
+                             bg-[var(--settings-card)] px-3 py-2 text-xs font-bold
+                             transition-colors hover:border-[#00b533] hover:text-[#00b533]
+                             disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <span className="text-xs font-semibold tabular-nums text-[var(--settings-text-muted)]">
+                  {t("states.pageOf", { page, totalPages })}
+                </span>
+                <button
+                  type="button"
+                  disabled={!hasMore || isFetching}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="inline-flex items-center gap-1 rounded-[12px]
+                             border border-[var(--settings-border)]
+                             bg-[var(--settings-card)] px-3 py-2 text-xs font-bold
+                             transition-colors hover:border-[#00b533] hover:text-[#00b533]
+                             disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            )}
+
+            {!hasMore && !isFetching && vacancies.length > 0 && (
               <p className="text-sm text-[var(--settings-text-muted)]">
                 {t("states.finished", {
                   count: shownCount,
-                  page: Math.max(1, page),
+                  page,
                   totalPages,
                 })}
               </p>
             )}
 
-            {!hasMore && vacancies.length === 0 && !loading && !error && (
+            {vacancies.length === 0 && !isLoading && !isError && (
               <div
                 className="mx-auto flex max-w-sm flex-col items-center
                               rounded-[28px] border border-dashed border-[var(--settings-border)]

@@ -1,5 +1,5 @@
 // i18nTrialExam.tsx
-import { useState, useEffect, type PointerEvent } from "react";
+import { useState, useEffect, useMemo, type PointerEvent } from "react";
 import {
   motion,
   AnimatePresence,
@@ -8,46 +8,29 @@ import {
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
-import { ChevronDown, CheckCircle2, BarChart3, FileText } from "lucide-react";
+import {
+  ChevronDown,
+  CheckCircle2,
+  BarChart3,
+  FileText,
+  Lightbulb,
+} from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useTranslation } from "react-i18next";
+import {
+  useTrialQuestionsQuery,
+  useToggleTrialQuestionMutation,
+} from "../../../shared/api/queries/student.queries";
 
-// ─── Namuna ma'lumotlar ───
-const USER_INFO = {
-  course: "",
-  progress: 0,
-  totalProgress: 0,
-};
+type TierKey = "junior" | "middle" | "senior";
 
-const STATS = {
+const EMPTY_STATS = {
   junior: { learned: 0, total: 0 },
   middle: { learned: 0, total: 0 },
   senior: { learned: 0, total: 0 },
 };
-type Question = {
-  id: number;
-  title: string;
-  level: string;
-  stat?: string;
-  shortAnswer: string;
-  codeExample: string | null;
-  tip: string;
-  isLearned: boolean;
-  tier: "junior" | "middle" | "senior";
-};
-const QUESTIONS: Question[] = [];
-
-const LEVELS = [
-  { labelKey: "levels.junior", key: "junior" as const, data: STATS.junior },
-  { labelKey: "levels.middle", key: "middle" as const, data: STATS.middle },
-  { labelKey: "levels.senior", key: "senior" as const, data: STATS.senior },
-];
-
-const PERCENT = USER_INFO.totalProgress
-  ? Math.round((USER_INFO.progress / USER_INFO.totalProgress) * 100)
-  : 0;
 
 const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 
@@ -126,29 +109,41 @@ const TrialExamSkeleton = () => {
 
 export default function TrialExam() {
   const { t } = useTranslation("studentTrialExam");
+  const { data, isLoading } = useTrialQuestionsQuery();
+  const toggleMutation = useToggleTrialQuestionMutation();
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [expandedQuestion, setExpandedQuestion] = useState<number | null>(1);
-  const [activeLevel, setActiveLevel] = useState<
-    "junior" | "middle" | "senior"
-  >("junior");
-  const [learnedQuestions, setLearnedQuestions] = useState<
-    Record<number, boolean>
-  >({
-    2: true,
-  });
+  const [expandedQuestion, setExpandedQuestion] = useState<number | null>(null);
+  const [activeLevel, setActiveLevel] = useState<TierKey>("junior");
   const reduceMotion = useReducedMotion();
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+  const stats = data?.stats ?? EMPTY_STATS;
+  const questions = useMemo(() => data?.questions ?? [], [data?.questions]);
+
+  const levels = useMemo(
+    () => [
+      { labelKey: "levels.junior", key: "junior" as const, data: stats.junior },
+      { labelKey: "levels.middle", key: "middle" as const, data: stats.middle },
+      { labelKey: "levels.senior", key: "senior" as const, data: stats.senior },
+    ],
+    [stats],
+  );
+
+  const totalLearned =
+    stats.junior.learned + stats.middle.learned + stats.senior.learned;
+  const totalQuestions =
+    stats.junior.total + stats.middle.total + stats.senior.total;
+  const percent = totalQuestions
+    ? Math.round((totalLearned / totalQuestions) * 100)
+    : 0;
+
+  const filteredQuestions = useMemo(
+    () => questions.filter((q) => q.tier === activeLevel),
+    [questions, activeLevel],
+  );
 
   const toggleLearn = (id: number) => {
-    setLearnedQuestions((prev) => ({ ...prev, [id]: !prev[id] }));
+    toggleMutation.mutate(id);
   };
-
-  const filteredQuestions = QUESTIONS.filter((q) => q.tier === activeLevel);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -192,7 +187,7 @@ export default function TrialExam() {
                   className="border-y border-[var(--settings-border)] p-5 sm:p-6"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {LEVELS.map(({ labelKey, key, data }) => {
+                    {levels.map(({ labelKey, key, data: tierStats }) => {
                       const isActive = activeLevel === key;
                       return (
                         <button
@@ -216,7 +211,7 @@ export default function TrialExam() {
                             {t(labelKey)}
                           </span>
                           <span className="text-xs text-[var(--settings-text-muted)] mt-1 tabular-nums">
-                            {data.learned}/{data.total}
+                            {tierStats.learned}/{tierStats.total}
                           </span>
                         </button>
                       );
@@ -237,12 +232,12 @@ export default function TrialExam() {
                     ) : (
                       filteredQuestions.map((q, index) => {
                         const isOpen = expandedQuestion === q.id;
-                        const isLearned = learnedQuestions[q.id];
+                        const isLearned = q.is_learned;
 
                         return (
                           <motion.div
                             key={q.id}
-                            {...enter(index + 2)}
+                            {...enter(Math.min(index, 6) + 2)}
                             className="relative"
                           >
                             {isOpen && (
@@ -294,6 +289,9 @@ export default function TrialExam() {
                                         : "text-sm sm:text-base"
                                     }`}
                                   >
+                                    <span className="mr-2 text-[var(--settings-text-muted)] tabular-nums font-semibold">
+                                      {q.order}.
+                                    </span>
                                     {q.title}
                                   </h3>
                                 </div>
@@ -325,15 +323,24 @@ export default function TrialExam() {
                                           {t("states.sampleAnswer")}
                                         </h4>
                                         <p className="max-w-prose text-sm sm:text-base leading-relaxed break-words">
-                                          {q.shortAnswer}
+                                          {q.short_answer}
                                         </p>
                                       </div>
 
-                                      {q.codeExample && (
+                                      {q.code_example && (
                                         <div className="bg-[#1e1e1e] rounded-xl p-4 overflow-x-auto border border-white/10">
                                           <pre className="text-xs text-green-400 font-mono leading-relaxed">
-                                            {q.codeExample}
+                                            {q.code_example}
                                           </pre>
+                                        </div>
+                                      )}
+
+                                      {q.tip && (
+                                        <div className="flex items-start gap-2.5 rounded-xl border border-[#00b533]/20 bg-[#00b533]/5 p-3.5 text-xs sm:text-sm text-[var(--settings-text)]">
+                                          <Lightbulb className="size-4 shrink-0 text-[#00b533] mt-0.5" />
+                                          <span className="leading-relaxed">
+                                            {q.tip}
+                                          </span>
                                         </div>
                                       )}
 
@@ -386,38 +393,44 @@ export default function TrialExam() {
                     <div className="flex items-end justify-between gap-3 mb-2 tabular-nums">
                       <span className="text-[#00b533] text-sm font-medium">
                         <span className="text-4xl font-extrabold">
-                          <Count value={PERCENT} suffix="%" />
+                          <Count value={percent} suffix="%" />
                         </span>{" "}
                         {t("stats.completed")}
                       </span>
                       <span className="text-sm text-[var(--settings-text-muted)]">
-                        {USER_INFO.progress} / {USER_INFO.totalProgress}
+                        {totalLearned} / {totalQuestions}
                       </span>
                     </div>
                     <div className="h-2 bg-[var(--settings-card)] rounded-full overflow-hidden mb-6">
-                      <Bar percent={PERCENT} className="bg-[#00b533]" />
+                      <Bar percent={percent} className="bg-[#00b533]" />
                     </div>
 
                     <div className="space-y-3">
-                      {LEVELS.map(({ labelKey, data }) => (
-                        <div
-                          key={labelKey}
-                          className="grid grid-cols-[4rem_1fr_3.5rem] items-center gap-3 text-sm tabular-nums"
-                        >
-                          <span className="text-[var(--settings-text-muted)] font-medium">
-                            {t(labelKey)}
-                          </span>
-                          <div className="h-1.5 bg-[var(--settings-card)] rounded-full overflow-hidden">
-                            <Bar
-                              percent={(data.learned / data.total) * 100}
-                              className="bg-[var(--settings-text)] opacity-70"
-                            />
+                      {levels.map(({ labelKey, data: tierStats }) => {
+                        const tierPercent = tierStats.total
+                          ? (tierStats.learned / tierStats.total) * 100
+                          : 0;
+                        return (
+                          <div
+                            key={labelKey}
+                            className="grid grid-cols-[4rem_1fr_3.5rem] items-center gap-3 text-sm tabular-nums"
+                          >
+                            <span className="text-[var(--settings-text-muted)] font-medium">
+                              {t(labelKey)}
+                            </span>
+                            <div className="h-1.5 bg-[var(--settings-card)] rounded-full overflow-hidden">
+                              <Bar
+                                percent={tierPercent}
+                                className="bg-[var(--settings-text)] opacity-70"
+                              />
+                            </div>
+                            <span className="text-right font-semibold">
+                              <Count value={tierStats.learned} />/
+                              {tierStats.total}
+                            </span>
                           </div>
-                          <span className="text-right font-semibold">
-                            <Count value={data.learned} />/{data.total}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </motion.aside>
                 </div>

@@ -5,7 +5,6 @@ import {
   MessageSquareWarning,
   Phone,
   User,
-  Check,
   Send,
   Copy,
 } from "lucide-react";
@@ -167,8 +166,6 @@ const ParentNotificationModal = ({
 
   useEffect(() => {
     if (!open) return;
-    setSelected(0);
-    setMessage("");
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -179,7 +176,7 @@ const ParentNotificationModal = ({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose, student?.name]);
+  }, [open, onClose]);
 
   useEffect(() => {
     if (open) dialogRef.current?.focus();

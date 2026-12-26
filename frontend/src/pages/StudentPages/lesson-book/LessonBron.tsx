@@ -1,14 +1,40 @@
-import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, User, CalendarPlus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { isAxiosError } from "axios";
+import {
+  ChevronLeft,
+  ChevronRight,
+  User,
+  CalendarPlus,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  X,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
+import {
+  useBookingAvailabilityQuery,
+  useCancelBookingMutation,
+  useCreateBookingMutation,
+} from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+function toIsoDate(year: number, monthIndex: number, day: number): string {
+  const m = String(monthIndex + 1).padStart(2, "0");
+  const d = String(day).padStart(2, "0");
+  return `${year}-${m}-${d}`;
+}
+
+function getTodayIso(): string {
+  const now = new Date();
+  return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+}
 
 const LessonBronSkeleton = () => (
   <div className="max-w-6xl mx-auto">
@@ -145,23 +171,103 @@ const LessonBronSkeleton = () => (
 );
 
 export default function LessonBron() {
-  const { t } = useTranslation("lessonBron");
+  const { t, i18n } = useTranslation("lessonBron");
   const reduce = useReducedMotion() ?? false;
-  const [selectedDate, setSelectedDate] = useState(28);
-  const [selectedTime, setSelectedTime] = useState("16:00");
-  const [isLoading, setIsLoading] = useState(true);
+  const todayIso = useMemo(() => getTodayIso(), []);
+  const [viewMonth, setViewMonth] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+  const [selectedDay, setSelectedDay] = useState(() => new Date().getDate());
+  const [selectedTime, setSelectedTime] = useState("");
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+  const daysInMonth = useMemo(
+    () => new Date(viewMonth.year, viewMonth.month + 1, 0).getDate(),
+    [viewMonth.year, viewMonth.month],
+  );
+  const clampedDay = Math.min(selectedDay, daysInMonth);
+  const selectedDateIso = toIsoDate(viewMonth.year, viewMonth.month, clampedDay);
+  const leadingBlanks = useMemo(() => {
+    const jsDay = new Date(viewMonth.year, viewMonth.month, 1).getDay();
+    return (jsDay + 6) % 7; // Monday-first
+  }, [viewMonth.year, viewMonth.month]);
 
-  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const monthLabel = useMemo(() => {
+    const locale = i18n.language === "ru" ? "ru-RU" : i18n.language === "en" ? "en-US" : "uz-UZ";
+    return new Intl.DateTimeFormat(locale, {
+      month: "long",
+      year: "numeric",
+    }).format(new Date(viewMonth.year, viewMonth.month, 1));
+  }, [viewMonth.year, viewMonth.month, i18n.language]);
+
+  const { data: availability, isLoading, isFetching } =
+    useBookingAvailabilityQuery(selectedDateIso);
+  const createBookingMutation = useCreateBookingMutation();
+  const cancelBookingMutation = useCancelBookingMutation();
+
+  const slots = useMemo(() => availability?.slots ?? [], [availability?.slots]);
+  const upcomingBookings = availability?.upcoming_bookings ?? [];
+  const mentorName = availability?.mentor?.name || t("mentor.name");
+  const mentorRole = availability?.mentor?.role || t("mentor.role");
+
+  const effectiveTime = useMemo(() => {
+    if (selectedTime && slots.some((s) => s.time === selectedTime && !s.is_busy)) {
+      return selectedTime;
+    }
+    return slots.find((s) => !s.is_busy)?.time ?? "";
+  }, [selectedTime, slots]);
+
+  const shiftMonth = (delta: number) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setViewMonth((prev) => {
+      const next = new Date(prev.year, prev.month + delta, 1);
+      return { year: next.getFullYear(), month: next.getMonth() };
+    });
+  };
+
+  const handleBook = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (!effectiveTime) {
+      setErrorMsg("Bo'sh vaqt oralig'ini tanlang.");
+      return;
+    }
+    try {
+      await createBookingMutation.mutateAsync({
+        date: selectedDateIso,
+        time_slot: effectiveTime,
+      });
+      setSuccessMsg(t("success"));
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setErrorMsg(msg || "Darsni band qilishda xatolik yuz berdi.");
+    }
+  };
+
+  const handleCancel = async (bookingId: string) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await cancelBookingMutation.mutateAsync(bookingId);
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setErrorMsg(msg || "Bronni bekor qilishda xatolik yuz berdi.");
+    }
+  };
+
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
   return (
     <div className="min-h-screen bg-[var(--lesson-bron-bg)] text-[var(--lesson-bron-text)] p-4 sm:p-8 transition-colors duration-300">
       <AnimatePresence mode="wait">
-        {isLoading ? (
+        {isLoading && !availability ? (
           <motion.div
             key="skeleton"
             initial={{ opacity: 0 }}
@@ -256,10 +362,10 @@ export default function LessonBron() {
               </div>
               <div className="relative z-20">
                 <h3 className="font-semibold tracking-[-0.01em]">
-                  {t("mentor.name")}
+                  {mentorName}
                 </h3>
                 <p className="text-sm text-[var(--lesson-bron-text-muted)]">
-                  {t("mentor.role")}
+                  {mentorRole}
                 </p>
               </div>
             </div>
@@ -268,6 +374,8 @@ export default function LessonBron() {
               <div className="lg:col-span-2">
                 <div className="flex justify-between items-center mb-6">
                   <motion.button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
                     whileHover={reduce ? undefined : { scale: 1.06 }}
                     whileTap={reduce ? undefined : { scale: 0.94 }}
                     transition={SPRING}
@@ -277,10 +385,12 @@ export default function LessonBron() {
                   >
                     <ChevronLeft className="size-5" />
                   </motion.button>
-                  <h2 className="text-xl font-bold tracking-[-0.02em]">
-                    {t("month")}
+                  <h2 className="text-xl font-bold capitalize tracking-[-0.02em]">
+                    {monthLabel}
                   </h2>
                   <motion.button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
                     whileHover={reduce ? undefined : { scale: 1.06 }}
                     whileTap={reduce ? undefined : { scale: 0.94 }}
                     transition={SPRING}
@@ -303,16 +413,23 @@ export default function LessonBron() {
                 </div>
 
                 <div className="grid grid-cols-7 gap-2">
-                  <div className="aspect-square"></div>
-                  <div className="aspect-square"></div>
-                  <div className="aspect-square"></div>
+                  {Array.from({ length: leadingBlanks }).map((_, i) => (
+                    <div key={`blank-${i}`} className="aspect-square" />
+                  ))}
                   {days.map((day) => {
-                    const isSelected = day === selectedDate;
-                    const isPast = day < 24;
+                    const iso = toIsoDate(viewMonth.year, viewMonth.month, day);
+                    const isSelected = day === clampedDay;
+                    const isPast = iso < todayIso;
+                    const isToday = iso === todayIso;
                     return (
                       <button
+                        type="button"
                         key={day}
-                        onClick={() => setSelectedDate(day)}
+                        onClick={() => {
+                          setErrorMsg(null);
+                          setSuccessMsg(null);
+                          setSelectedDay(day);
+                        }}
                         disabled={isPast}
                         className={`group relative overflow-hidden aspect-square
                           flex items-center justify-center rounded-full text-sm font-semibold
@@ -328,7 +445,7 @@ export default function LessonBron() {
                               ? "bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,181,51,0.4)]"
                               : "bg-[var(--lesson-bron-card)] border border-transparent"
                           }
-                          ${day === 24 ? "border-2 border-[#3b82f6]" : ""}
+                          ${isToday ? "border-2 border-[#3b82f6]" : ""}
                         `}
                       >
                         {!isPast && !reduce && (
@@ -358,34 +475,38 @@ export default function LessonBron() {
                 >
                   <div>
                     <h3 className="text-lg font-bold mb-1 tracking-[-0.01em]">
-                      {t("dateLabel", { day: selectedDate })}
+                      {t("dateLabel", { day: clampedDay })}
                     </h3>
                     <p className="text-sm text-[var(--lesson-bron-text-muted)] mb-5">
                       {t("mentorShort")}
                     </p>
 
                     <div className="flex-1 flex flex-col justify-between min-h-0">
-                      <div className="grid grid-cols-3 gap-3 h-full">
-                        {(() => {
-                          const times = [];
-                          let hour = 10;
-                          let minute = 0;
-
-                          while (hour <= 20) {
-                            if (hour === 20 && minute > 0) break;
-
-                            const timeStr = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
-                            const isBusy =
-                              timeStr === "11:30" ||
-                              timeStr === "16:00" ||
-                              timeStr === "18:30";
-                            const isSelected = timeStr === selectedTime;
-
-                            times.push(
+                      {isFetching && slots.length === 0 ? (
+                        <div className="grid grid-cols-3 gap-3">
+                          {Array.from({ length: 9 }).map((_, idx) => (
+                            <Skeleton key={idx} height={44} borderRadius={14} />
+                          ))}
+                        </div>
+                      ) : slots.length === 0 ? (
+                        <p className="py-6 text-center text-sm text-[var(--lesson-bron-text-muted)]">
+                          Ushbu sana uchun bo'sh vaqt topilmadi.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-3 h-full">
+                          {slots.map((slot) => {
+                            const isBusy = slot.is_busy;
+                            const isSelected = slot.time === effectiveTime && !isBusy;
+                            return (
                               <button
-                                key={timeStr}
+                                type="button"
+                                key={slot.time}
                                 disabled={isBusy}
-                                onClick={() => setSelectedTime(timeStr)}
+                                onClick={() => {
+                                  setErrorMsg(null);
+                                  setSuccessMsg(null);
+                                  setSelectedTime(slot.time);
+                                }}
                                 className={`group relative overflow-hidden flex items-center justify-center
                                   py-3 rounded-[14px] text-sm font-medium
                                   transition-colors border cursor-pointer
@@ -417,80 +538,114 @@ export default function LessonBron() {
                                                z-10"
                                   />
                                 )}
-                                <span className="relative z-20">{timeStr}</span>
-                              </button>,
+                                <span className="relative z-20">{slot.time}</span>
+                              </button>
                             );
-
-                            minute += 30;
-                            if (minute >= 60) {
-                              hour += 1;
-                              minute = 0;
-                            }
-                          }
-                          return times;
-                        })()}
-                      </div>
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
 
+                  {errorMsg && (
+                    <p
+                      role="alert"
+                      className="mt-4 flex items-center gap-2 rounded-[12px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-500"
+                    >
+                      <AlertCircle className="size-4 shrink-0" />
+                      {errorMsg}
+                    </p>
+                  )}
+                  {successMsg && (
+                    <p
+                      role="status"
+                      className="mt-4 flex items-center gap-2 rounded-[12px] border border-[#00b533]/30 bg-[#00b533]/10 px-3 py-2 text-xs font-medium text-[#00b533]"
+                    >
+                      <CheckCircle2 className="size-4 shrink-0" />
+                      {successMsg}
+                    </p>
+                  )}
+
                   <div className="mt-6 pt-4 border-t border-[var(--border)]">
                     <Button
-                      onClick={() => alert(t("success"))}
+                      type="button"
+                      disabled={createBookingMutation.isPending || !effectiveTime}
+                      onClick={handleBook}
                       className="w-full py-3 rounded-[16px]
                                  shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
                     >
-                      {t("continue")}
+                      {createBookingMutation.isPending ? (
+                        <span className="inline-flex items-center gap-2">
+                          <Loader2 className="size-4 animate-spin" />
+                          {t("continue")}
+                        </span>
+                      ) : (
+                        t("continue")
+                      )}
                     </Button>
                   </div>
                 </div>
               </div>
             </div>
             <div className="mt-8 space-y-3">
-              {[
-                { date: "28", time: "16:00" },
-                { date: "30", time: "10:00" },
-                { date: "31", time: "14:30" },
-              ].map((lesson, i) => (
-                <div
-                  key={i}
-                  className="relative overflow-hidden rounded-[18px]
-                 border border-[var(--border)]
-                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                 bg-[var(--lesson-bron-card)]
-                 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
-                 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
-                >
-                  {/* зелёная полоска слева */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-0 left-0 w-1 bg-[#00b533]"
-                  />
+              {upcomingBookings.length === 0 ? (
+                <p className="rounded-[18px] border border-dashed border-[var(--border)] p-5 text-center text-sm text-[var(--lesson-bron-text-muted)]">
+                  Rejalashtirilgan qo'shimcha darslar yo'q.
+                </p>
+              ) : (
+                upcomingBookings.map((lesson) => (
+                  <div
+                    key={lesson.id}
+                    className="relative overflow-hidden rounded-[18px]
+                   border border-[var(--border)]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   bg-[var(--lesson-bron-card)]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                   transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                  >
+                    {/* зелёная полоска слева */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1 bg-[#00b533]"
+                    />
 
-                  <div className="flex items-center justify-between p-4 pl-5">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="size-10 rounded-full bg-[#00b533]/10 text-[#00b533]
-                          flex items-center justify-center font-bold text-sm
-                          ring-1 ring-inset ring-[#00b533]/20
-                          shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
-                      >
-                        {lesson.date}
+                    <div className="flex items-center justify-between p-4 pl-5 gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="size-10 shrink-0 rounded-full bg-[#00b533]/10 text-[#00b533]
+                            flex items-center justify-center font-bold text-sm
+                            ring-1 ring-inset ring-[#00b533]/20
+                            shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                        >
+                          {lesson.date_formatted.slice(0, 2)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm tracking-[-0.01em] truncate">
+                            {lesson.topic || t("lesson")}
+                          </p>
+                          <p className="text-xs text-[var(--lesson-bron-text-muted)] truncate">
+                            {lesson.mentor_name} · {lesson.date_formatted}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-semibold text-sm tracking-[-0.01em]">
-                          {t("lesson")}
-                        </p>
-                        <p className="text-xs text-[var(--lesson-bron-text-muted)]">
-                          {t("mentor.name")}
-                        </p>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-sm font-medium text-[var(--lesson-bron-text-muted)] tabular-nums">
+                          {lesson.time_slot}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={cancelBookingMutation.isPending}
+                          onClick={() => handleCancel(lesson.id)}
+                          aria-label="Bekor qilish"
+                          className="rounded-lg p-1.5 text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-40"
+                        >
+                          <X className="size-4" />
+                        </button>
                       </div>
-                    </div>
-                    <div className="text-sm font-medium text-[var(--lesson-bron-text-muted)] tabular-nums">
-                      {lesson.time}
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </motion.div>
         )}

@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CheckCircle2, MapPin, Phone } from "lucide-react";
+import { X, CheckCircle2, MapPin, Phone, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
@@ -16,8 +16,18 @@ interface ItemDetailModalProps {
     price: number;
     category: string;
     image: string;
+    available_sizes?: string[];
   } | null;
-  onConfirm?: (productId: number) => void;
+  userBalance?: number;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onConfirm?: (payload: {
+    productId: number;
+    size: string;
+    branch: string;
+    phone: string;
+    comment: string;
+  }) => void;
 }
 
 const SIZES = ["XS", "S", "M", "L", "XL"];
@@ -29,18 +39,26 @@ export default function ItemDetailModal({
   isOpen,
   onClose,
   product,
+  userBalance = 0,
+  isSubmitting = false,
+  errorMessage = null,
   onConfirm,
 }: ItemDetailModalProps) {
   const { t } = useTranslation("studentItemDetailModal");
   const fullName = useAuthStore((s) => s.user?.full_name) ?? "";
+  const authPhone = useAuthStore((s) => s.user?.phone) ?? "";
 
   const [selectedSize, setSelectedSize] = useState("M");
   const [branch, setBranch] = useState<BranchKey>("sergeli");
-  const [phone, setPhone] = useState("+998 90 123 45 67");
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [comment, setComment] = useState("");
 
-  const userBalance = 1450;
+  const phone = phoneDraft ?? authPhone;
   const remainingBalance = product ? userBalance - product.price : userBalance;
+  const sizes =
+    product?.available_sizes && product.available_sizes.length > 0
+      ? product.available_sizes
+      : SIZES;
 
   // Размеры только для одежды
   const showSizes = product?.category === "Kiyimlar";
@@ -126,7 +144,7 @@ export default function ItemDetailModal({
                       </p>
 
                       <div className="flex flex-wrap gap-1.5 mt-2">
-                        {SIZES.map((size) => (
+                        {sizes.map((size) => (
                           <button
                             key={size}
                             onClick={() => setSelectedSize(size)}
@@ -183,7 +201,7 @@ export default function ItemDetailModal({
                     <input
                       type="text"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhoneDraft(e.target.value)}
                       className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--settings-bg)] border border-[var(--settings-border)] text-sm text-[var(--settings-text)] focus:border-[#00b533] outline-none"
                     />
                   </div>
@@ -236,11 +254,21 @@ export default function ItemDetailModal({
                   </span>
                 </div>
               </div>
+              {errorMessage && (
+                <p
+                  role="alert"
+                  className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-500"
+                >
+                  <AlertCircle className="size-4 shrink-0" />
+                  {errorMessage}
+                </p>
+              )}
             </div>
 
             <div className="p-4 sm:p-6 bg-[var(--settings-card)] border-t border-[var(--settings-border)] flex items-center gap-3">
               <Button
                 type="button"
+                disabled={isSubmitting}
                 onClick={onClose}
                 className="flex-1 py-3.5 rounded-xl font-bold !bg-red-600 !text-white hover:!bg-red-700 transition-colors"
               >
@@ -249,16 +277,25 @@ export default function ItemDetailModal({
 
               <Button
                 variant="primary"
-                disabled={remainingBalance < 0}
+                disabled={remainingBalance < 0 || isSubmitting}
                 onClick={() => {
-                  onConfirm?.(product.id);
-                  onClose();
+                  onConfirm?.({
+                    productId: product.id,
+                    size: showSizes ? selectedSize : "M",
+                    branch: t(`branch.options.${branch}`),
+                    phone: phone.trim(),
+                    comment: comment.trim(),
+                  });
                 }}
                 className={`flex-1 py-3.5 rounded-xl font-bold gap-2 ${
-                  remainingBalance < 0 ? "opacity-50 cursor-not-allowed" : ""
+                  remainingBalance < 0 || isSubmitting ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >
-                <CheckCircle2 className="size-5" />
+                {isSubmitting ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="size-5" />
+                )}
                 {t("actions.confirm")}
               </Button>
             </div>

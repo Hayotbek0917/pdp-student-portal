@@ -1,7 +1,6 @@
 // i18nSettingsPage.tsx
 import {
   useState,
-  useEffect,
   useId,
   type InputHTMLAttributes,
   type ReactNode,
@@ -37,22 +36,25 @@ import {
   useRevokeSessionMutation,
   useSessionsQuery,
 } from "../../../features/auth/model/auth.queries";
-import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
+import {
+  useStudentProfileQuery,
+  useUpdateStudentSettingsMutation,
+} from "../../../shared/api/queries/student.queries";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
 import { useTranslation } from "react-i18next";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-type LiveStudentSettingsProfile = {
-  name?: string;
-  birth_date?: string | null;
-  city?: string;
-  phone?: string;
-  backup_email?: string;
-  email?: string;
-  telegram?: string;
-};
+const UZ_PHONE_RE = /^998\d{9}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TELEGRAM_RE = /^[a-zA-Z0-9_]{3,32}$/;
+
+function normalizeUzDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 9) return `998${digits}`;
+  return digits;
+}
 
 const ACTIVE_SESSIONS = [
   {
@@ -226,14 +228,117 @@ const SettingsSkeleton = () => (
 function ProfileTab() {
   const { t } = useTranslation("studentSettings");
   const authUser = useAuthStore((s) => s.user);
-  const { data: profile = null } = useStudentProfileQuery();
+  const { data: profile = null, isLoading } = useStudentProfileQuery();
+  const updateSettingsMutation = useUpdateStudentSettingsMutation();
+
+  const [draft, setDraft] = useState<{
+    fullName?: string;
+    birthDate?: string;
+    city?: string;
+    phone?: string;
+    backupEmail?: string;
+    telegram?: string;
+  }>({});
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  if (isLoading) return <SettingsSkeleton />;
 
   const displayName = profile?.name || authUser?.full_name || "";
   const displayPhone = profile?.phone || authUser?.phone || "";
   const displayEmail = profile?.backup_email || profile?.email || "";
-  const displayCity = profile?.city || "";
+  const displayCity = profile?.city || profile?.location || "";
   const displayBirthDate = profile?.birth_date || "";
-  const displayTelegram = (profile?.telegram || "").replace("@", "");
+  const displayTelegram = (profile?.telegram || "").replace(/^@/, "");
+
+  const fullName = draft.fullName ?? displayName;
+  const birthDate = draft.birthDate ?? displayBirthDate;
+  const city = draft.city ?? displayCity;
+  const phone = draft.phone ?? displayPhone;
+  const backupEmail = draft.backupEmail ?? displayEmail;
+  const telegram = draft.telegram ?? displayTelegram;
+
+  const setField = (
+    key: keyof typeof draft,
+    value: string,
+  ) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSave = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const trimmedName = fullName.trim();
+    if (!trimmedName) {
+      setErrorMsg("Ism-familiya bo'sh bo'lishi mumkin emas.");
+      return;
+    }
+
+    const trimmedBirthDate = birthDate.trim();
+    if (trimmedBirthDate && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedBirthDate)) {
+      setErrorMsg("Tug'ilgan sana YYYY-MM-DD formatida bo'lishi kerak.");
+      return;
+    }
+
+    const trimmedEmail = backupEmail.trim();
+    if (trimmedEmail && !EMAIL_RE.test(trimmedEmail)) {
+      setErrorMsg("Email manzil noto'g'ri kiritilgan.");
+      return;
+    }
+
+    const cleanTelegram = telegram.trim().replace(/^@/, "");
+    if (cleanTelegram && !TELEGRAM_RE.test(cleanTelegram)) {
+      setErrorMsg("Telegram username noto'g'ri (3–32 ta harf, raqam yoki _).");
+      return;
+    }
+
+    const currentDigits = normalizeUzDigits(displayPhone);
+    const nextDigits = normalizeUzDigits(phone);
+    if (phone.trim() && !UZ_PHONE_RE.test(nextDigits)) {
+      setErrorMsg("Telefon raqam +998 XX XXX XX XX formatida bo'lishi kerak.");
+      return;
+    }
+
+    const payload: {
+      full_name: string;
+      birth_date: string | null;
+      city: string;
+      location: string;
+      email: string;
+      backup_email: string;
+      telegram: string;
+      phone?: string;
+    } = {
+      full_name: trimmedName,
+      birth_date: trimmedBirthDate || null,
+      city: city.trim(),
+      location: city.trim(),
+      email: trimmedEmail,
+      backup_email: trimmedEmail,
+      telegram: cleanTelegram ? `@${cleanTelegram}` : "",
+    };
+
+    if (nextDigits !== currentDigits) {
+      payload.phone = `+${nextDigits}`;
+    }
+
+    try {
+      await updateSettingsMutation.mutateAsync(payload);
+      setDraft({});
+      setSuccessMsg(t("profile.saved"));
+    } catch (err: unknown) {
+      const msg = isAxiosError<{
+        error?: { message?: string; details?: Record<string, string[]> };
+        detail?: string;
+      }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setErrorMsg(msg || "Ma'lumotlarni saqlashda xatolik yuz berdi.");
+    }
+  };
 
   return (
     <>
@@ -246,38 +351,49 @@ function ProfileTab() {
                           shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_14px_rgba(0,0,0,0.18)]
                           dark:from-gray-700 dark:to-gray-900 sm:size-24"
           >
-            <div className="flex h-full w-full items-center justify-center rounded-full bg-[var(--settings-bg)]">
-              <User className="size-10 text-[var(--settings-text-muted)]" />
+            <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[var(--settings-bg)]">
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={displayName}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <User className="size-10 text-[var(--settings-text-muted)]" />
+              )}
             </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="break-words text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-              {displayName}
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words [overflow-wrap:anywhere] text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+              {fullName || displayName}
             </h2>
             <p className="mt-1 text-sm text-[var(--settings-text-muted)]">
               {t("profile.subtitle")}
             </p>
           </div>
         </div>
-        <div
-          key={`${displayName}-${displayPhone}-${displayEmail}`}
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
-        >
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
             label={t("profile.fullName")}
             icon={User}
-            defaultValue={displayName}
+            value={fullName}
+            onChange={(e) => setField("fullName", e.target.value)}
+            maxLength={150}
             className="sm:col-span-2"
           />
           <Field
             label={t("profile.birthDate")}
             icon={Calendar}
-            defaultValue={displayBirthDate}
+            type="date"
+            value={birthDate}
+            onChange={(e) => setField("birthDate", e.target.value)}
           />
           <Field
             label={t("profile.city")}
             icon={MapPin}
-            defaultValue={displayCity}
+            value={city}
+            onChange={(e) => setField("city", e.target.value)}
+            maxLength={100}
           />
         </div>
       </Panel>
@@ -286,40 +402,76 @@ function ProfileTab() {
         <h3 className="mb-6 text-lg font-bold tracking-[-0.01em]">
           {t("profile.contactTitle")}
         </h3>
-        <div
-          key={`contact-${displayPhone}-${displayEmail}-${displayTelegram}`}
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
-        >
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
             label={t("profile.phone")}
             icon={Smartphone}
             type="tel"
-            defaultValue={displayPhone}
+            value={phone}
+            onChange={(e) => setField("phone", e.target.value)}
           />
           <Field
             label={t("profile.backupEmail")}
             icon={Mail}
             type="email"
-            defaultValue={displayEmail}
+            value={backupEmail}
+            onChange={(e) => setField("backupEmail", e.target.value)}
           />
           <Field
             label={t("profile.telegram")}
             prefix="@"
-            defaultValue={displayTelegram}
+            value={telegram}
+            onChange={(e) => setField("telegram", e.target.value)}
             className="sm:col-span-2"
           />
         </div>
+
+        {errorMsg && (
+          <p
+            role="alert"
+            className="mt-5 flex items-center gap-2 rounded-[14px]
+                        border border-red-500/30 bg-red-500/10 px-3.5 py-2.5
+                        text-xs font-medium text-red-500
+                        shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          >
+            <AlertCircle className="size-4 shrink-0" />
+            {errorMsg}
+          </p>
+        )}
+        {successMsg && (
+          <p
+            role="status"
+            className="mt-5 flex items-center gap-2 rounded-[14px]
+                        border border-[#00b533]/30 bg-[#00b533]/10 px-3.5 py-2.5
+                        text-xs font-medium text-[#00b533]
+                        shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          >
+            <CheckCircle2 className="size-4 shrink-0" />
+            {successMsg}
+          </p>
+        )}
+
         <motion.div
           whileTap={{ scale: 0.97 }}
           transition={SPRING}
           className="mt-6 flex justify-end"
         >
           <Button
+            type="button"
             variant="primary"
+            disabled={updateSettingsMutation.isPending}
+            onClick={handleSave}
             className="w-full rounded-[14px] px-6 py-3 sm:w-auto
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
           >
-            {t("profile.save")}
+            {updateSettingsMutation.isPending ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="size-4 animate-spin" />
+                {t("profile.save")}
+              </span>
+            ) : (
+              t("profile.save")
+            )}
           </Button>
         </motion.div>
       </Panel>
@@ -583,7 +735,6 @@ const CONTENT: Record<TabId, () => ReactNode> = {
 
 export default function SettingsPage() {
   const { t } = useTranslation("studentSettings");
-  const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>("profile");
   const ActiveContent = CONTENT[activeTab];
 
@@ -591,11 +742,6 @@ export default function SettingsPage() {
     { id: "profile", label: t("tabs.profile"), icon: User },
     { id: "security", label: t("tabs.security"), icon: Shield },
   ];
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -655,14 +801,14 @@ export default function SettingsPage() {
           <main className="min-w-0 flex-1">
             <AnimatePresence mode="wait">
               <motion.div
-                key={isLoading ? "skeleton" : activeTab}
+                key={activeTab}
                 variants={container}
                 initial="hidden"
                 animate="show"
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
                 className="space-y-6"
               >
-                {isLoading ? <SettingsSkeleton /> : <ActiveContent />}
+                <ActiveContent />
               </motion.div>
             </AnimatePresence>
           </main>

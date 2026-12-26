@@ -47,9 +47,9 @@ def get_student_lessons_overview(user: User, *, request=None) -> dict:
     items = []
     done_count = 0
     current_module_order = 1
-    for idx, lesson in enumerate(lessons_qs):
+    for lesson in lessons_qs:
         lp = progress_map.get(lesson.id)
-        status_val = lp.status if lp else (LessonProgress.Status.START if idx == 0 else LessonProgress.Status.LOCKED)
+        status_val = lp.status if lp else LessonProgress.Status.START
         if status_val == LessonProgress.Status.DONE:
             done_count += 1
         if status_val in (LessonProgress.Status.CONTINUE, LessonProgress.Status.START, LessonProgress.Status.DONE):
@@ -232,7 +232,6 @@ def get_grades_and_attendance_overview(
         recorded_date__year=target_year,
         recorded_date__month=target_month,
     )
-    grade_agg = grades_qs.aggregate(avg_score=Avg("score"), min_score=Min("score"))
     student_grades = {
         row["student_id"]: row
         for row in grades_qs.values("student_id").annotate(avg_score=Avg("score"))
@@ -282,9 +281,9 @@ def get_grades_and_attendance_overview(
             }
         )
 
-    avg_grade_val = round(grade_agg["avg_score"]) if grade_agg["avg_score"] is not None else 0
     avg_att_val = round(sum(att_percentages) / len(att_percentages)) if att_percentages else 0
-    lowest_val = int(grade_agg["min_score"]) if grade_agg["min_score"] is not None else 0
+    highest_att_val = max(att_percentages) if att_percentages else 0
+    lowest_att_val = min(att_percentages) if att_percentages else 0
 
     return {
         "group_name": group.name,
@@ -292,9 +291,9 @@ def get_grades_and_attendance_overview(
         "year": target_year,
         "attendance_today": attendance_today_list,
         "stats": [
-            {"id": "average-grade", "label": "O'rtacha baho", "value": avg_grade_val, "trend": "", "is_low": False},
             {"id": "average-attendance", "label": "O'rtacha davomat", "value": avg_att_val, "trend": "", "is_low": False},
-            {"id": "lowest-result", "label": "Eng past natija", "value": lowest_val, "trend": "", "is_low": lowest_val < 60},
+            {"id": "highest-result", "label": "Eng yuqori natija", "value": highest_att_val, "trend": "", "is_low": False},
+            {"id": "lowest-result", "label": "Eng past natija", "value": lowest_att_val, "trend": "", "is_low": lowest_att_val < 60},
         ],
         "students": students_rows,
     }
@@ -352,23 +351,29 @@ def get_weekly_activity_series(user: User) -> list[dict]:
     start_of_week = today - timedelta(days=today.weekday())
     day_codes = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]
 
-    existing = {
-        item.date: float(item.hours)
-        for item in WeeklyStudyActivity.objects.filter(
-            student=user,
-            date__gte=start_of_week,
-            date__lte=start_of_week + timedelta(days=6),
+    existing: dict = {}
+    for item in WeeklyStudyActivity.objects.filter(
+        student=user,
+        date__gte=start_of_week,
+        date__lte=start_of_week + timedelta(days=6),
+    ):
+        total_minutes = (
+            int(item.minutes)
+            if item.minutes > 0
+            else int(round(float(item.hours) * 60))
         )
-    }
+        existing[item.date] = total_minutes
 
     series = []
     for idx in range(7):
         day_date = start_of_week + timedelta(days=idx)
+        minutes = existing.get(day_date, 0)
         series.append(
             {
                 "day": day_codes[idx],
                 "date": day_date.isoformat(),
-                "hours": existing.get(day_date, 0.0),
+                "hours": round(minutes / 60, 2),
+                "minutes": minutes,
                 "isToday": day_date == today,
             }
         )

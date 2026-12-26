@@ -391,10 +391,6 @@ export default function DirectorStudentsPage() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
 
-  useEffect(() => {
-    setPage(1);
-  }, [query, branch, payment]);
-
   const stats = [
     {
       label: "Jami talabalar",

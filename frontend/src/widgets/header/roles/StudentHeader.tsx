@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
-import logo from "../../../shared/assets/images/asd123.jpg";
+import { User } from "lucide-react";
+import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
 
 export interface StudentHeaderProps {
   onOpenMobileMenu: () => void;
@@ -20,6 +21,7 @@ export function StudentHeader({
 }: StudentHeaderProps) {
   const { t } = useTranslation();
   const reduce = useReducedMotion() ?? false;
+  const { data: profile } = useStudentProfileQuery();
 
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -173,7 +175,7 @@ export function StudentHeader({
 
         <Link
           to="/profile"
-          className="ml-1 inline-flex size-10 items-center justify-center rounded-[14px]
+          className="ml-1 inline-flex size-10 items-center justify-center overflow-hidden rounded-[14px]
              bg-[#00b533]/10 text-[#00b533]
              ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
              shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]
@@ -181,7 +183,15 @@ export function StudentHeader({
              focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B533]"
           aria-label={t("common.profile", "Профиль")}
         >
-          <img src={logo} alt="" className="size-5" />
+          {profile?.avatar_url ? (
+            <img
+              src={profile.avatar_url}
+              alt={profile.name || ""}
+              className="size-full object-cover"
+            />
+          ) : (
+            <User className="size-5" />
+          )}
         </Link>
       </div>
     </motion.header>

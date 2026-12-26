@@ -491,6 +491,18 @@ def update_avatar(*, user: User, avatar_file) -> User:
 
 
 @transaction.atomic
+def delete_avatar(*, user: User) -> User:
+    old_name = user.avatar.name if user.avatar else None
+    old_storage = user.avatar.storage if user.avatar else None
+    if old_name:
+        user.avatar = None
+        user.save(update_fields=["avatar"])
+        if old_storage:
+            transaction.on_commit(lambda: old_storage.delete(old_name))
+    return user
+
+
+@transaction.atomic
 def create_referral(*, inviter: User, first_name: str, last_name: str, phone: str, direction: str) -> Referral:
     normalized = normalize_uz_phone(phone)
     if normalized == inviter.phone:

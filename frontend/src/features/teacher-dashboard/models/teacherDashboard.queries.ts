@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { teacherApi } from "../api/teacherDashboard.api";
 import type { TeacherProfileData } from "../types/teacherDashboard-types";
+import { studentApi } from "../../../shared/api/student.api";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
@@ -271,6 +272,38 @@ export const useUpdateTeacherProfileMutation = () => {
     ) => teacherApi.updateProfile(payload),
     onSuccess: (updated) => {
       qc.setQueryData(queryKeys.teacher.profile(userKey), updated);
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+    },
+  });
+};
+
+export const useUploadTeacherAvatarMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => studentApi.uploadAvatar(file),
+    onSuccess: (data) => {
+      const userKey = useAuthStore.getState().user?.phone ?? "";
+      qc.setQueryData<TeacherProfileData>(
+        queryKeys.teacher.profile(userKey),
+        (prev) => (prev ? { ...prev, avatar_url: data.avatar_url } : prev),
+      );
+      qc.invalidateQueries({ queryKey: ["teacher", "profile"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+    },
+  });
+};
+
+export const useDeleteTeacherAvatarMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => studentApi.deleteAvatar(),
+    onSuccess: () => {
+      const userKey = useAuthStore.getState().user?.phone ?? "";
+      qc.setQueryData<TeacherProfileData>(
+        queryKeys.teacher.profile(userKey),
+        (prev) => (prev ? { ...prev, avatar_url: null } : prev),
+      );
+      qc.invalidateQueries({ queryKey: ["teacher", "profile"] });
       qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
     },
   });

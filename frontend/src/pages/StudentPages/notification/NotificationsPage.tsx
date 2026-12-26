@@ -19,17 +19,6 @@ import { buildWsUrl } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-type NotifType = "success" | "warning" | "info";
-
-interface NotifItem {
-  id: number | string;
-  title: string;
-  description: string;
-  time: string;
-  isRead: boolean;
-  type?: NotifType;
-}
-
 const NotificationSkeleton = () => (
   <div className="flex flex-col gap-3">
     {[1, 2, 3, 4, 5].map((i) => (

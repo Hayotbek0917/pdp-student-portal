@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { X, Plus, Code2, HelpCircle, Check, Layers } from "lucide-react";
+import { X, Code2, HelpCircle, Check, Layers } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
@@ -98,7 +98,7 @@ const AddTestModal = ({
   existingModules = [],
 }: AddTestModalProps) => {
   const reduce = useReducedMotion() ?? false;
-  const [moduleMode, setModuleMode] = useState<"new" | "existing">("new");
+  const [moduleMode] = useState<"new" | "existing">("new");
   const [moduleKey, setModuleKey] = useState(existingModules[0]?.key ?? "");
   const [moduleTitle, setModuleTitle] = useState("");
   const [question, setQuestion] = useState("");

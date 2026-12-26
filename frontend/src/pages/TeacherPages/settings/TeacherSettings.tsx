@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ChangeEvent,
   type ReactNode,
 } from "react";
 import { isAxiosError } from "axios";
@@ -19,24 +20,30 @@ import {
 } from "motion/react";
 import {
   Briefcase,
+  Camera,
   Check,
   ChevronDown,
   ChevronRight,
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   LogOut,
   Mail,
   MapPin,
   Phone,
   Shield,
+  Trash2,
   User,
 } from "lucide-react";
 import { authApi } from "../../../features/auth/api/auth.api";
+import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { useChangePasswordMutation } from "../../../features/auth/model/auth.queries";
 import {
+  useDeleteTeacherAvatarMutation,
   useTeacherProfileQuery,
   useUpdateTeacherProfileMutation,
+  useUploadTeacherAvatarMutation,
 } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
 /* ───────────── константы (цвета НЕ тронуты) ───────────── */
@@ -345,7 +352,14 @@ const TeacherSettings = () => {
   const [activeTab, setActiveTab] = useState<Tab>("profile");
   const { data: prof } = useTeacherProfileQuery();
   const updateProfileMutation = useUpdateTeacherProfileMutation();
+  const uploadAvatarMutation = useUploadTeacherAvatarMutation();
+  const deleteAvatarMutation = useDeleteTeacherAvatarMutation();
   const changePasswordMutation = useChangePasswordMutation();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const isAvatarBusy =
+    uploadAvatarMutation.isPending || deleteAvatarMutation.isPending;
 
   // Profile draft overrides (avoids synchronous setState inside useEffect)
   const [profileDraft, setProfileDraft] = useState<{
@@ -381,12 +395,19 @@ const TeacherSettings = () => {
   const handleSave = useCallback(async () => {
     setProfileError(null);
     try {
-      await updateProfileMutation.mutateAsync({
+      const updated = await updateProfileMutation.mutateAsync({
         full_name: fullName,
         role_title: role,
         city,
         email,
       });
+      const currentAuth = useAuthStore.getState();
+      if (currentAuth.role) {
+        currentAuth.setUserRole(currentAuth.role, {
+          full_name: updated.full_name || fullName,
+          phone: updated.phone || currentAuth.user?.phone,
+        });
+      }
       setProfileDraft({});
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -437,9 +458,55 @@ const TeacherSettings = () => {
     }
   };
 
+  const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setAvatarError(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarError("Faqat JPG, PNG yoki WEBP rasm yuklang.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError("Rasm hajmi 5 MB dan oshmasligi kerak.");
+      return;
+    }
+    try {
+      await uploadAvatarMutation.mutateAsync(file);
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
+        err,
+      )
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setAvatarError(msg || "Rasm yuklashda xatolik yuz berdi.");
+    }
+  };
+
+  const handleAvatarDelete = async () => {
+    if (!prof?.avatar_url || isAvatarBusy) return;
+    setAvatarError(null);
+    try {
+      await deleteAvatarMutation.mutateAsync();
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
+        err,
+      )
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setAvatarError(msg || "Rasmni o'chirishda xatolik yuz berdi.");
+    }
+  };
+
   const handleLogout = async () => {
-    await authApi.logout();
-    window.location.href = "/auth";
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await authApi.logout();
+    } finally {
+      setLoggingOut(false);
+      window.location.href = "/auth";
+    }
   };
 
   // ⌘S / Ctrl+S
@@ -561,19 +628,6 @@ const TeacherSettings = () => {
                   )}
                 </Popover>
               </div>
-
-              {/* Logout */}
-              <motion.button
-                type="button"
-                onClick={handleLogout}
-                whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
-                whileTap={reduce ? undefined : { scale: 0.97 }}
-                transition={spring}
-                className={`${FOCUS} inline-flex items-center gap-1.5 rounded-[12px] bg-red-800 px-3.5 py-2 text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_-8px_rgba(0,0,0,0.4)] transition-colors duration-300 hover:bg-red-700`}
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                Chiqish
-              </motion.button>
             </div>
           </motion.header>
 
@@ -633,24 +687,96 @@ const TeacherSettings = () => {
                 <>
                   {/* Profile Card */}
                   <GlassPanel reduce={reduce}>
-                    <div className="flex items-center gap-3.5">
-                      <motion.span
-                        whileHover={
-                          reduce ? undefined : { scale: 1.08, rotate: -6 }
-                        }
-                        transition={spring}
-                        className="grid size-14 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] text-[15px] font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
-                      >
-                        {fullName
-                          .split(" ")
-                          .filter(Boolean)
-                          .slice(0, 2)
-                          .map((p) => p[0])
-                          .join("")
-                          .toUpperCase()}
-                      </motion.span>
+                    <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                      <div className="relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            !isAvatarBusy && avatarInputRef.current?.click()
+                          }
+                          disabled={isAvatarBusy}
+                          aria-label={
+                            prof?.avatar_url
+                              ? "Rasmni o'zgartirish"
+                              : "Rasm qo'yish"
+                          }
+                          title={
+                            prof?.avatar_url
+                              ? "Rasmni o'zgartirish"
+                              : "Rasm qo'yish"
+                          }
+                          className={`${FOCUS} grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-4 border-[#00b533] bg-[var(--pdp-lib-accent-soft)] text-xl font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)] transition-opacity hover:opacity-90 disabled:opacity-70`}
+                        >
+                          {prof?.avatar_url ? (
+                            <img
+                              src={prof.avatar_url}
+                              alt={fullName}
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            fullName
+                              .split(" ")
+                              .filter(Boolean)
+                              .slice(0, 2)
+                              .map((p) => p[0])
+                              .join("")
+                              .toUpperCase() || <User className="size-9" />
+                          )}
+                        </button>
+                        <input
+                          ref={avatarInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleAvatarChange}
+                          className="hidden"
+                        />
+                        {prof?.avatar_url && (
+                          <motion.button
+                            type="button"
+                            onClick={handleAvatarDelete}
+                            disabled={isAvatarBusy}
+                            aria-label="Rasmni o'chirish"
+                            title="Rasmni o'chirish"
+                            whileHover={reduce ? undefined : { scale: 1.1 }}
+                            whileTap={reduce ? undefined : { scale: 0.9 }}
+                            transition={spring}
+                            className="absolute bottom-0 left-0 rounded-full bg-red-600 p-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)] hover:bg-red-700 disabled:opacity-60"
+                          >
+                            {deleteAvatarMutation.isPending ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-3.5" />
+                            )}
+                          </motion.button>
+                        )}
+                        <motion.button
+                          type="button"
+                          onClick={() => avatarInputRef.current?.click()}
+                          disabled={isAvatarBusy}
+                          aria-label={
+                            prof?.avatar_url
+                              ? "Rasmni o'zgartirish"
+                              : "Rasm qo'yish"
+                          }
+                          title={
+                            prof?.avatar_url
+                              ? "Rasmni o'zgartirish"
+                              : "Rasm qo'yish"
+                          }
+                          whileHover={reduce ? undefined : { scale: 1.1 }}
+                          whileTap={reduce ? undefined : { scale: 0.9 }}
+                          transition={spring}
+                          className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)] hover:bg-[#00992b] disabled:opacity-60"
+                        >
+                          {uploadAvatarMutation.isPending ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Camera className="size-3.5" />
+                          )}
+                        </motion.button>
+                      </div>
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[19px]">
+                        <h2 className="font-heading text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[22px] break-words">
                           {fullName}
                         </h2>
                         <p className={`text-[11px] sm:text-[12px] ${MUTED}`}>
@@ -658,6 +784,15 @@ const TeacherSettings = () => {
                         </p>
                       </div>
                     </div>
+
+                    {avatarError && (
+                      <p
+                        className="mt-3 text-[12px] font-medium text-red-500"
+                        role="alert"
+                      >
+                        {avatarError}
+                      </p>
+                    )}
 
                     <div className="mt-5 space-y-4">
                       <GlassInput
@@ -838,6 +973,24 @@ const TeacherSettings = () => {
                   </GlassPanel>
                 </>
               )}
+
+              {/* Bottom Logout button — matching Student ProfilePage style */}
+              <motion.button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                whileHover={reduce ? undefined : { y: -2 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+                transition={spring}
+                className={`${FOCUS} flex w-full items-center justify-center gap-2.5 rounded-[20px] border-2 border-red-500/60 bg-[var(--pdp-card-bg)] px-5 py-4 text-sm font-bold text-red-500 ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)] transition-colors hover:border-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:ring-white/[0.06]`}
+              >
+                {loggingOut ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="size-4" aria-hidden="true" />
+                )}
+                <span>{loggingOut ? "Chiqilmoqda..." : "Chiqish"}</span>
+              </motion.button>
             </section>
           </div>
         </motion.div>

@@ -7,7 +7,6 @@ import {
   Wallet,
   Building2,
   Settings,
-  type LucideIcon,
 } from "lucide-react";
 import type { SidebarNavItem } from "./types";
 

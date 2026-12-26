@@ -115,6 +115,29 @@ export interface MockQuestionItem {
   code_snippet: string;
 }
 
+export interface TrialQuestionItem {
+  id: number;
+  course_id: number;
+  tier: "junior" | "middle" | "senior";
+  order: number;
+  title: string;
+  level: string;
+  stat: string;
+  short_answer: string;
+  code_example: string;
+  tip: string;
+  is_learned: boolean;
+}
+
+export interface TrialQuestionsOverview {
+  stats: {
+    junior: { learned: number; total: number };
+    middle: { learned: number; total: number };
+    senior: { learned: number; total: number };
+  };
+  questions: TrialQuestionItem[];
+}
+
 export interface NotificationItem {
   id: string;
   title: string;
@@ -126,7 +149,306 @@ export interface NotificationItem {
   created_at: string;
 }
 
+export interface StudentPersonalSettingsPayload {
+  full_name?: string;
+  birth_date?: string | null;
+  city?: string;
+  location?: string;
+  phone?: string;
+  current_password?: string;
+  email?: string;
+  backup_email?: string;
+  telegram?: string;
+  bio?: string;
+  skills?: string[];
+}
+
+export interface CertificateItem {
+  id: number;
+  title: string;
+  progress: number;
+  certificate_url: string;
+  issued_at: string | null;
+}
+
+export interface VacancyItem {
+  id: number;
+  title: string;
+  company: string;
+  salary: string;
+  link: string;
+}
+
+export interface PaginatedResponse<T> {
+  count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  has_more: boolean;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface EventItemDto {
+  id: number;
+  code: string;
+  title: string;
+  type: string;
+  date: string;
+  time: string;
+  location: string;
+  speaker: string;
+  image: string;
+  is_free: boolean;
+  capacity: number | null;
+  registeredCount: number;
+  isRegistered: boolean;
+}
+
+export interface LibraryResourceItem {
+  id: number;
+  title: string;
+  author: string;
+  resource_type: string;
+  meta: string;
+  image: string;
+  inStock: boolean;
+  stock_count: number;
+  description: string;
+  resource_url: string;
+}
+
+export interface ShopProductDto {
+  id: number;
+  title: string;
+  price: number;
+  category: string;
+  image: string;
+  description: string;
+  available_sizes: string[];
+  stock: number;
+}
+
+export interface ShopCatalogDto {
+  user_coins: number;
+  categories: string[];
+  products: ShopProductDto[];
+}
+
+export interface CreateShopOrderPayload {
+  product_id: number;
+  size: string;
+  branch: string;
+  phone: string;
+  comment?: string;
+}
+
+export interface ShopOrderDto {
+  id: string;
+  product_id: number;
+  product_title: string;
+  product_image: string;
+  size: string;
+  branch_name: string;
+  phone: string;
+  comment: string;
+  total_coins: number;
+  status: string;
+  created_at: string;
+}
+
+export interface BookingSlotDto {
+  time: string;
+  is_busy: boolean;
+}
+
+export interface ExtraLessonBookingDto {
+  id: string;
+  topic: string;
+  date: string;
+  date_formatted: string;
+  time_slot: string;
+  status: string;
+  mentor_name: string;
+  mentor_role: string;
+  notes: string;
+}
+
+export interface BookingAvailabilityDto {
+  date: string;
+  mentor: {
+    id: string;
+    name: string;
+    role: string;
+  } | null;
+  slots: BookingSlotDto[];
+  upcoming_bookings: ExtraLessonBookingDto[];
+}
+
+export interface ReferralTierDto {
+  id: number;
+  count: number;
+  reward_amount: number;
+  reward: string;
+  is_completed: boolean;
+}
+
+export interface ReferralItemDto {
+  id: number;
+  name: string;
+  role: string;
+  phone: string;
+  status: string;
+  status_display: string;
+  reward: string;
+  date: string;
+  status_color: string;
+}
+
+export interface ReferralOverviewDto {
+  total_reward_uzs: number;
+  joined_count: number;
+  referral_code: string;
+  tiers: ReferralTierDto[];
+  invited_friends: ReferralItemDto[];
+}
+
 export const studentApi = {
+  updatePersonalSettings: async (payload: StudentPersonalSettingsPayload) => {
+    const { data } = await api.patch("/settings/personal/", payload);
+    return data;
+  },
+
+  uploadAvatar: async (file: File) => {
+    const form = new FormData();
+    form.append("avatar", file);
+    const { data } = await api.post<{
+      id: string;
+      full_name: string;
+      phone: string;
+      avatar_url: string | null;
+    }>("/profile/avatar/", form);
+    return data;
+  },
+
+  deleteAvatar: async () => {
+    const { data } = await api.delete<{
+      id: string;
+      full_name: string;
+      phone: string;
+      avatar_url: string | null;
+    }>("/profile/avatar/");
+    return data;
+  },
+
+  getCertificates: async () => {
+    const { data } = await api.get<CertificateItem[]>("/certificates/");
+    return data;
+  },
+
+  getVacancies: async (params?: {
+    page?: number;
+    page_size?: number;
+    search?: string;
+  }) => {
+    const { data } = await api.get<PaginatedResponse<VacancyItem> | VacancyItem[]>(
+      "/vacancies/",
+      { params },
+    );
+    return data;
+  },
+
+  getEvents: async () => {
+    const { data } = await api.get<EventItemDto[]>("/events/");
+    return data;
+  },
+
+  registerEvent: async (eventId: number) => {
+    const { data } = await api.post<{
+      event_id: number;
+      isRegistered: boolean;
+      registeredCount: number;
+    }>(`/events/${eventId}/register/`, {});
+    return data;
+  },
+
+  getLibrary: async (params?: { search?: string; type?: string }) => {
+    const { data } = await api.get<LibraryResourceItem[]>("/library/", {
+      params,
+    });
+    return data;
+  },
+
+  getShopCatalog: async (params?: { category?: string; search?: string }) => {
+    const { data } = await api.get<ShopCatalogDto>("/shop/products/", {
+      params,
+    });
+    return data;
+  },
+
+  getShopOrders: async () => {
+    const { data } = await api.get<ShopOrderDto[]>("/shop/orders/");
+    return data;
+  },
+
+  createShopOrder: async (payload: CreateShopOrderPayload) => {
+    const { data } = await api.post<ShopOrderDto>("/shop/orders/", payload);
+    return data;
+  },
+
+  getBookingAvailability: async (date: string) => {
+    const { data } = await api.get<BookingAvailabilityDto>(
+      "/lesson-bookings/availability/",
+      { params: { date } },
+    );
+    return data;
+  },
+
+  getBookings: async (tab: "upcoming" | "history") => {
+    const { data } = await api.get<ExtraLessonBookingDto[]>(
+      "/lesson-bookings/",
+      { params: { tab } },
+    );
+    return data;
+  },
+
+  createBooking: async (payload: {
+    date: string;
+    time_slot: string;
+    topic?: string;
+    notes?: string;
+  }) => {
+    const { data } = await api.post<ExtraLessonBookingDto>(
+      "/lesson-bookings/",
+      payload,
+    );
+    return data;
+  },
+
+  cancelBooking: async (bookingId: string) => {
+    const { data } = await api.post<ExtraLessonBookingDto>(
+      `/lesson-bookings/${bookingId}/cancel/`,
+      {},
+    );
+    return data;
+  },
+
+  getReferrals: async () => {
+    const { data } = await api.get<ReferralOverviewDto>("/referrals/");
+    return data;
+  },
+
+  createReferral: async (payload: {
+    first_name: string;
+    last_name: string;
+    phone: string;
+    direction?: string;
+  }) => {
+    const { data } = await api.post<ReferralItemDto>("/referrals/", payload);
+    return data;
+  },
+
   getLessons: async () => {
     const { data } = await api.get<StudentLessonsOverview>("/lessons/");
     return data;
@@ -137,6 +459,16 @@ export const studentApi = {
     payload: { status: "start" | "continue" | "done"; progress_percent?: number },
   ) => {
     const { data } = await api.post(`/lessons/${lessonId}/progress/`, payload);
+    return data;
+  },
+
+  sendActivityHeartbeat: async () => {
+    const { data } = await api.post<{
+      date: string;
+      minutes: number;
+      hours: number;
+      logged: boolean;
+    }>("/activity/heartbeat/", {});
     return data;
   },
 
@@ -201,6 +533,22 @@ export const studentApi = {
     const { data } = await api.post(`/mock/attempts/${attemptId}/finish/`, {
       answers,
     });
+    return data;
+  },
+
+  getTrialQuestions: async (tier?: "junior" | "middle" | "senior") => {
+    const { data } = await api.get<TrialQuestionsOverview>(
+      "/trial-exams/questions/",
+      tier ? { params: { tier } } : undefined,
+    );
+    return data;
+  },
+
+  toggleTrialQuestionLearned: async (questionId: number) => {
+    const { data } = await api.post<{
+      question_id: number;
+      is_learned: boolean;
+    }>(`/trial-exams/questions/${questionId}/toggle-learned/`, {});
     return data;
   },
 

@@ -36,7 +36,6 @@ const lessons: Array<{
 function LessonRow({
   lesson,
   reduce,
-  index,
 }: {
   lesson: (typeof lessons)[number];
   reduce: boolean;

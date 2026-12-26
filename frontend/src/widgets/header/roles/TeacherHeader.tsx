@@ -12,7 +12,10 @@ import { Link } from "react-router-dom";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
-import { useTeacherGroups } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
+import {
+  useTeacherGroups,
+  useTeacherProfileQuery,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 import { cn } from "../../../shared/utils/cn";
 
 export interface TeacherHeaderProps {
@@ -52,7 +55,10 @@ export function TeacherHeader({
       ? selectedGroup
       : (groups[0] ?? "");
   const groupRef = useRef<HTMLDivElement>(null);
-  const userName = useAuthStore((s) => s.user?.full_name) ?? "";
+  const authFullName = useAuthStore((s) => s.user?.full_name) ?? "";
+  const { data: teacherProfile } = useTeacherProfileQuery();
+  const userName = teacherProfile?.full_name || authFullName;
+  const roleTitle = teacherProfile?.role_title || "Mentor";
 
   const initials = useMemo(() => getInitials(userName), [userName]);
 
@@ -443,7 +449,15 @@ export function TeacherHeader({
                          text-[11px] font-bold leading-none shadow-[0_0_10px_rgba(0,181,51,0.4)]"
               aria-hidden="true"
             >
-              {initials}
+              {teacherProfile?.avatar_url ? (
+                <img
+                  src={teacherProfile.avatar_url}
+                  alt={userName}
+                  className="size-full rounded-full object-cover"
+                />
+              ) : (
+                initials
+              )}
               <span
                 className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full
                                border-2 border-[var(--card)] bg-[#00b533]"
@@ -454,7 +468,7 @@ export function TeacherHeader({
                 {userName}
               </span>
               <span className="text-[10px] font-medium tracking-wide text-[#00b533]">
-                Senior Mentor
+                {roleTitle}
               </span>
             </span>
           </Link>

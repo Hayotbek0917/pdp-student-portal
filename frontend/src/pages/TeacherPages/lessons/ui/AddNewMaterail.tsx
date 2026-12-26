@@ -89,7 +89,6 @@ const AddNewMaterail = ({
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };

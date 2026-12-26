@@ -6,7 +6,6 @@ import {
   CheckSquare,
   UserCheck,
   FileText,
-  Bell,
   Settings,
   MessagesSquare,
 } from "lucide-react";

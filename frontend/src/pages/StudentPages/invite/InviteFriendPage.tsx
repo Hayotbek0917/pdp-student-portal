@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type InputHTMLAttributes,
 } from "react";
+import { isAxiosError } from "axios";
 import { motion, MotionConfig, type Variants } from "framer-motion";
 import NumberFlow from "@number-flow/react";
 import {
@@ -15,48 +16,32 @@ import {
   ArrowRight,
   UserPlus,
   UserCircle,
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
+import {
+  useCreateReferralMutation,
+  useReferralsQuery,
+} from "../../../shared/api/queries/student.queries";
+import type { ReferralTierDto } from "../../../shared/api/student.api";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const REWARD_TIERS = [
-  { id: 1, count: 1, reward: "100 000", isCompleted: true },
-  { id: 2, count: 2, reward: "200 000", isCompleted: true },
-  { id: 3, count: 3, reward: "300 000", isCompleted: true },
-  { id: 4, count: 4, reward: "400 000", isCompleted: false },
-  { id: 5, count: 5, reward: "500 000", isCompleted: false },
+const DEFAULT_REWARD_TIERS: ReferralTierDto[] = [
+  { id: 1, count: 1, reward_amount: 100000, reward: "100 000", is_completed: false },
+  { id: 2, count: 2, reward_amount: 200000, reward: "200 000", is_completed: false },
+  { id: 3, count: 3, reward_amount: 300000, reward: "300 000", is_completed: false },
+  { id: 4, count: 4, reward_amount: 400000, reward: "400 000", is_completed: false },
+  { id: 5, count: 5, reward_amount: 500000, reward: "500 000", is_completed: false },
 ];
 
-const INVITED_FRIENDS = [
-  {
-    id: 1,
-    name: "Abbos Rahimov",
-    role: "Python Backend",
-    status: "Qo'shildi",
-    reward: "+ 100 000 so'm",
-    date: "12-dek, 2026",
-    statusColor: "bg-[#00b533]/10 text-[#00b533]",
-  },
-  {
-    id: 2,
-    name: "Jasur Aliyev",
-    role: "Frontend",
-    status: "Qo'shildi",
-    reward: "+ 100 000 so'm",
-    date: "28-noy, 2026",
-    statusColor: "bg-[#00b533]/10 text-[#00b533]",
-  },
-  {
-    id: 3,
-    name: "Madina Ergasheva",
-    role: "UI/UX Design",
-    status: "Admin bilan bog'lanmoqda",
-    reward: "Kutilmoqda",
-    date: "Bugun",
-    statusColor: "bg-yellow-500/10 text-yellow-500",
-  },
-];
+function normalizeUzPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 9) return `+998${digits}`;
+  if (digits.length === 12 && digits.startsWith("998")) return `+${digits}`;
+  return null;
+}
 
 const stagger: Variants = {
   hidden: {},
@@ -112,9 +97,12 @@ function Field({
   );
 }
 
-function RewardProgress() {
-  const completed = REWARD_TIERS.filter((t) => t.isCompleted).length;
-  const fill = Math.max(completed - 1, 0) / (REWARD_TIERS.length - 1);
+function RewardProgress({ tiers }: { tiers: ReferralTierDto[] }) {
+  const completed = tiers.filter((t) => t.is_completed).length;
+  const fill =
+    tiers.length > 1
+      ? Math.max(completed - 1, 0) / (tiers.length - 1)
+      : 0;
 
   return (
     <div className="relative mx-4 mb-14 mt-2 sm:mx-6 sm:mb-11">
@@ -133,8 +121,8 @@ function RewardProgress() {
       </div>
 
       <div className="relative flex justify-between">
-        {REWARD_TIERS.map((tier, i) => {
-          const isCurrent = i === completed - 1;
+        {tiers.map((tier, i) => {
+          const isCurrent = completed > 0 && i === completed - 1;
           return (
             <motion.div
               key={tier.id}
@@ -164,12 +152,12 @@ function RewardProgress() {
                 className={`relative flex size-8 items-center justify-center rounded-full border-2
                             shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_8px_rgba(0,0,0,0.12)]
                             ${
-                              tier.isCompleted
+                              tier.is_completed
                                 ? "border-[#00b533] bg-[#00b533] text-white"
                                 : "border-[var(--settings-border)] bg-[var(--settings-bg)] text-[var(--settings-text-muted)]"
                             }`}
               >
-                {tier.isCompleted ? (
+                {tier.is_completed ? (
                   <CheckCircle2 className="size-5" />
                 ) : (
                   <Lock className="size-4" />
@@ -179,7 +167,7 @@ function RewardProgress() {
                 <p className="text-xs font-bold">{tier.count} do'st</p>
                 <p
                   className={`text-[10px] font-semibold leading-tight sm:text-[11px] ${
-                    tier.isCompleted
+                    tier.is_completed
                       ? "text-[#00b533]"
                       : "text-[var(--settings-text-muted)]"
                   }`}
@@ -196,17 +184,56 @@ function RewardProgress() {
 }
 
 export default function InviteFriendPage() {
+  const { data: overview, isLoading } = useReferralsQuery();
+  const createReferralMutation = useCreateReferralMutation();
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("+998 ");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const tiers = overview?.tiers?.length ? overview.tiers : DEFAULT_REWARD_TIERS;
+  const invitedFriends = overview?.invited_friends ?? [];
+  const totalReward = overview?.total_reward_uzs ?? 0;
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    alert("Taklif muvaffaqiyatli yuborildi!");
-    setFirstName("");
-    setLastName("");
-    setPhone("+998 ");
-    celebrate();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    if (!trimmedFirst || !trimmedLast) {
+      setErrorMsg("Do'stingizning ism va familiyasini kiriting.");
+      return;
+    }
+
+    const normalizedPhone = normalizeUzPhone(phone);
+    if (!normalizedPhone) {
+      setErrorMsg(
+        "Telefon raqam noto'g'ri. +998 XX XXX XX XX formatida kiriting.",
+      );
+      return;
+    }
+
+    try {
+      await createReferralMutation.mutateAsync({
+        first_name: trimmedFirst,
+        last_name: trimmedLast,
+        phone: normalizedPhone,
+      });
+      setFirstName("");
+      setLastName("");
+      setPhone("+998 ");
+      setSuccessMsg("Taklif muvaffaqiyatli yuborildi!");
+      void celebrate();
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setErrorMsg(msg || "Taklif yuborishda xatolik yuz berdi.");
+    }
   };
 
   return (
@@ -288,13 +315,13 @@ export default function InviteFriendPage() {
                     className="text-3xl font-bold tracking-[-0.03em] tabular-nums text-[#00b533] sm:text-4xl
                                 [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.16)]"
                   >
-                    <NumberFlow value={200000} locales="ru-RU" suffix=" so'm" />
+                    <NumberFlow value={totalReward} locales="ru-RU" suffix=" so'm" />
                   </p>
                 </div>
               </motion.div>
             </div>
 
-            <RewardProgress />
+            <RewardProgress tiers={tiers} />
           </motion.section>
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
@@ -351,9 +378,32 @@ export default function InviteFriendPage() {
                   inputMode="tel"
                   required
                   autoComplete="off"
+                  placeholder="+998 90 123 45 67"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                    setPhone(e.target.value);
+                  }}
                 />
+                {errorMsg && (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-2 rounded-[14px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-500"
+                  >
+                    <AlertCircle className="size-4 shrink-0" />
+                    {errorMsg}
+                  </p>
+                )}
+                {successMsg && (
+                  <p
+                    role="status"
+                    className="flex items-center gap-2 rounded-[14px] border border-[#00b533]/30 bg-[#00b533]/10 px-3.5 py-2.5 text-xs font-medium text-[#00b533]"
+                  >
+                    <CheckCircle2 className="size-4 shrink-0" />
+                    {successMsg}
+                  </p>
+                )}
                 <motion.div
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.98 }}
@@ -361,10 +411,16 @@ export default function InviteFriendPage() {
                 >
                   <Button
                     type="submit"
+                    disabled={createReferralMutation.isPending}
                     className="w-full gap-2 rounded-[16px] py-3.5 font-bold
                                shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.18)]"
                   >
-                    <Send className="size-4" /> Taklifni yuborish
+                    {createReferralMutation.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Send className="size-4" />
+                    )}
+                    Taklifni yuborish
                   </Button>
                 </motion.div>
               </form>
@@ -406,54 +462,70 @@ export default function InviteFriendPage() {
                   Jami takliflar:
                 </span>
                 <span className="text-sm font-bold text-[#00b533]">
-                  <NumberFlow value={INVITED_FRIENDS.length} suffix=" ta" />
+                  <NumberFlow value={invitedFriends.length} suffix=" ta" />
                 </span>
               </div>
 
               <ul className="flex-1 divide-y divide-[var(--settings-border)]">
-                {INVITED_FRIENDS.map((friend, i) => (
-                  <motion.li
-                    key={friend.id}
-                    initial={{ opacity: 0, x: -12 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08 }}
-                    className="flex items-start gap-3 py-4 first:pt-0 last:pb-0"
-                  >
-                    <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full
-                                     border border-[var(--settings-border)]
-                                     bg-[var(--settings-card)]
-                                     ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                     shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
-                                     text-sm font-bold text-[var(--settings-text-muted)]"
-                    >
-                      {friend.name.charAt(0)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-bold tracking-[-0.01em]">
-                        {friend.name}
-                      </p>
-                      <p className="text-xs text-[var(--settings-text-muted)]">
-                        {friend.role}
-                      </p>
-                    </div>
-                    <div className="max-w-[50%] shrink-0 text-right">
-                      <span
-                        className={`mb-1 inline-block rounded-full px-2.5 py-1
-                                    text-[11px] font-semibold ${friend.statusColor}
-                                    shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]`}
+                {isLoading ? (
+                  <li className="py-6 text-center text-sm text-[var(--settings-text-muted)]">
+                    Yuklanmoqda...
+                  </li>
+                ) : invitedFriends.length === 0 ? (
+                  <li className="py-6 text-center text-sm text-[var(--settings-text-muted)]">
+                    Hali taklif qilingan do'stlar yo'q.
+                  </li>
+                ) : (
+                  invitedFriends.map((friend, i) => {
+                    const statusBadge =
+                      friend.status_color === "green"
+                        ? "bg-[#00b533]/10 text-[#00b533]"
+                        : "bg-yellow-500/10 text-yellow-500";
+                    return (
+                      <motion.li
+                        key={friend.id}
+                        initial={{ opacity: 0, x: -12 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: i * 0.08 }}
+                        className="flex items-start gap-3 py-4 first:pt-0 last:pb-0"
                       >
-                        {friend.status === "Qo'shildi"
-                          ? `Qo'shildi • ${friend.reward}`
-                          : friend.status}
-                      </span>
-                      <p className="text-[11px] text-[var(--settings-text-muted)]">
-                        {friend.date}
-                      </p>
-                    </div>
-                  </motion.li>
-                ))}
+                        <span
+                          className="flex size-10 shrink-0 items-center justify-center rounded-full
+                                         border border-[var(--settings-border)]
+                                         bg-[var(--settings-card)]
+                                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                         shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)]
+                                         text-sm font-bold text-[var(--settings-text-muted)]"
+                        >
+                          {friend.name.charAt(0)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-sm font-bold tracking-[-0.01em]">
+                            {friend.name}
+                          </p>
+                          <p className="text-xs text-[var(--settings-text-muted)]">
+                            {friend.role}
+                          </p>
+                        </div>
+                        <div className="max-w-[50%] shrink-0 text-right">
+                          <span
+                            className={`mb-1 inline-block rounded-full px-2.5 py-1
+                                        text-[11px] font-semibold ${statusBadge}
+                                        shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]`}
+                          >
+                            {friend.status_color === "green"
+                              ? `${friend.status_display} • ${friend.reward}`
+                              : friend.status_display}
+                          </span>
+                          <p className="text-[11px] text-[var(--settings-text-muted)]">
+                            {friend.date}
+                          </p>
+                        </div>
+                      </motion.li>
+                    );
+                  })
+                )}
               </ul>
 
               <motion.div

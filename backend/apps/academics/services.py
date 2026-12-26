@@ -1,8 +1,9 @@
 """Transactional business services for lessons, homework submissions, and extra-lesson bookings."""
 
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import F, Q
 from django.utils import timezone
@@ -23,6 +24,56 @@ from apps.core.exceptions import BookingConflictError, DomainError
 from apps.gamification.models import CoinTransaction
 from apps.users.models import StudentProfile, User
 from apps.users.selectors import get_student_profile
+
+MAX_DAILY_STUDY_MINUTES = 1440
+HEARTBEAT_COOLDOWN_SECONDS = 50
+
+
+def _effective_activity_minutes(activity: WeeklyStudyActivity) -> int:
+    if activity.minutes > 0:
+        return int(activity.minutes)
+    return int(round(float(activity.hours) * 60))
+
+
+@transaction.atomic
+def add_study_activity_minutes(*, user: User, minutes: int, activity_date=None) -> WeeklyStudyActivity:
+    """Atomically increment daily study time in exact minutes and keep legacy `hours` synced."""
+    delta = max(0, int(minutes))
+    target_date = activity_date or timezone.localdate()
+    activity, _ = WeeklyStudyActivity.objects.select_for_update().get_or_create(
+        student=user,
+        date=target_date,
+        defaults={"hours": Decimal("0.0"), "minutes": 0},
+    )
+    if delta > 0:
+        current = _effective_activity_minutes(activity)
+        updated = min(MAX_DAILY_STUDY_MINUTES, current + delta)
+        activity.minutes = updated
+        activity.hours = min(
+            Decimal("24.0"),
+            (Decimal(updated) / Decimal(60)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP),
+        )
+        activity.save(update_fields=["minutes", "hours", "updated_at"])
+    return activity
+
+
+def record_activity_heartbeat(*, user: User) -> dict:
+    """Log +1 real active minute on the portal with server-side anti-spam cooldown."""
+    today = timezone.localdate()
+    cache_key = f"activity_hb:{user.id}"
+    if cache.add(cache_key, 1, timeout=HEARTBEAT_COOLDOWN_SECONDS):
+        activity = add_study_activity_minutes(user=user, minutes=1, activity_date=today)
+        logged = True
+    else:
+        activity = WeeklyStudyActivity.objects.filter(student=user, date=today).first()
+        logged = False
+    total_minutes = _effective_activity_minutes(activity) if activity else 0
+    return {
+        "date": today.isoformat(),
+        "minutes": total_minutes,
+        "hours": round(total_minutes / 60, 2),
+        "logged": logged,
+    }
 
 
 @transaction.atomic
@@ -49,22 +100,10 @@ def update_lesson_progress(
             status_code=403,
         )
 
-    first_lesson_id = (
-        Lesson.objects.filter(module__course_id=course.id)
-        .order_by("module__order", "order")
-        .values_list("id", flat=True)
-        .first()
-    )
-    default_status = (
-        LessonProgress.Status.START
-        if lesson.id == first_lesson_id
-        else LessonProgress.Status.LOCKED
-    )
-
     lp, _ = LessonProgress.objects.select_for_update().get_or_create(
         student=user,
         lesson=lesson,
-        defaults={"status": default_status},
+        defaults={"status": LessonProgress.Status.START},
     )
     if lp.status == LessonProgress.Status.LOCKED:
         raise DomainError("Yopiq darsni boshlab yoki tugallab bo'lmaydi.", code="lesson_locked")
@@ -75,13 +114,8 @@ def update_lesson_progress(
         if not lp.completed_at:
             lp.completed_at = timezone.now()
         if not lp.activity_logged:
-            activity, _ = WeeklyStudyActivity.objects.select_for_update().get_or_create(
-                student=user,
-                date=timezone.localdate(),
-                defaults={"hours": Decimal("0.0")},
-            )
-            activity.hours = min(Decimal("24.0"), activity.hours + Decimal("1.0"))
-            activity.save(update_fields=["hours", "updated_at"])
+            lesson_minutes = max(1, min(int(lesson.duration_minutes or 15), 120))
+            add_study_activity_minutes(user=user, minutes=lesson_minutes)
             lp.activity_logged = True
 
         next_lesson = (
@@ -129,10 +163,12 @@ def submit_homework(
             status_code=403,
         )
 
-    sub, _ = HomeworkSubmission.objects.select_for_update().get_or_create(
+    sub, created = HomeworkSubmission.objects.select_for_update().get_or_create(
         homework=homework,
         student=user,
     )
+    if created:
+        add_study_activity_minutes(user=user, minutes=10)
     old_name = sub.file.name if (file is not None and sub.file) else None
     old_storage = sub.file.storage if (file is not None and sub.file) else None
 
@@ -188,6 +224,8 @@ def complete_external_task(*, user: User, task_id: int, solution_url: str = "") 
         student=user,
         defaults={"solution_url": solution_url.strip()},
     )
+    if created:
+        add_study_activity_minutes(user=user, minutes=10)
     if not created and solution_url.strip() and completion.solution_url != solution_url.strip():
         completion.solution_url = solution_url.strip()
         completion.save(update_fields=["solution_url", "updated_at"])

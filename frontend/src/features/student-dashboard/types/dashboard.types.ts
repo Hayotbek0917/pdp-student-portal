@@ -39,7 +39,9 @@ export interface MiniGame {
 }
 export interface WeeklyActivity {
   day: string;
+  date?: string;
   hours: number;
+  minutes?: number;
   isToday?: boolean;
 }
 export interface LibraryItem {

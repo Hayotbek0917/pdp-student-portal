@@ -3,6 +3,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
+from apps.academics.services import add_study_activity_minutes
 from apps.communication.services import push_user_notification
 from apps.core.exceptions import DomainError, InsufficientBalanceError, OutOfStockError
 from apps.core.validators import normalize_uz_phone
@@ -74,6 +75,7 @@ def play_mini_game(*, user: User, game_id: int) -> dict:
     progress_obj.plays_count += 1
     progress_obj.progress = round(min(1.0, progress_obj.progress + 0.08), 2)
     progress_obj.save(update_fields=["plays_count", "progress", "updated_at"])
+    add_study_activity_minutes(user=user, minutes=2)
 
     transaction.on_commit(
         lambda: push_user_notification(

@@ -61,10 +61,6 @@ const GROUPS: GroupRow[] = [
   },
 ];
 
-/* ---------------- Helpers ---------------- */
-const fmt = (v: number) =>
-  new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(v);
-
 /* ---------------- UI bits ---------------- */
 function MetricCard({
   label,
@@ -140,7 +136,7 @@ function MetricCard({
 export default function DirectorBranchesPage() {
   const reduced = useReducedMotion() ?? false;
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const [, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.academics.views import (
+    ActivityHeartbeatView,
     BookingAvailabilityView,
     CancelBookingView,
     ExternalTaskCompleteView,
@@ -13,6 +14,7 @@ from apps.academics.views import (
 )
 
 urlpatterns = [
+    path("activity/heartbeat/", ActivityHeartbeatView.as_view(), name="activity-heartbeat"),
     path("lessons/", LessonsOverviewView.as_view(), name="lessons-overview"),
     path("lessons/<int:lesson_id>/progress/", LessonProgressUpdateView.as_view(), name="lesson-progress"),
     path("tasks/", TasksOverviewView.as_view(), name="tasks-overview"),

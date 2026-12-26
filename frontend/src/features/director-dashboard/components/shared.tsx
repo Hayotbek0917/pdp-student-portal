@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
+/* eslint-disable react-refresh/only-export-components */
 export const formatNum = (n: number) => n.toLocaleString("en-US");
 export const formatSum = (n: number) => `${formatNum(n)} so‘m`;
 
@@ -23,6 +24,7 @@ export const tooltipProps = {
     marginBottom: 4,
   },
 };
+/* eslint-enable react-refresh/only-export-components */
 
 /* ------------------------------------------------------------------ */
 /*  CHANGE (процент изменения)                                         */

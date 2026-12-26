@@ -97,15 +97,10 @@ const AddNewTask = ({
 }: AddNewTaskProps) => {
   const reduce = useReducedMotion() ?? false;
   const [group, setGroup] = useState(groups[0] ?? "");
+  const effectiveGroup = group || groups[0] || "";
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!group && groups.length > 0) {
-      setGroup(groups[0]);
-    }
-  }, [groups, group]);
 
   useEffect(() => {
     if (!open) return;
@@ -125,12 +120,12 @@ const AddNewTask = ({
     if (open) dialogRef.current?.focus();
   }, [open]);
 
-  const canSave = title.trim().length > 0 && group.length > 0;
+  const canSave = title.trim().length > 0 && effectiveGroup.length > 0;
 
   const handleSave = () => {
     if (!canSave) return;
     onSave?.({
-      group,
+      group: effectiveGroup,
       title: title.trim(),
       description: description.trim(),
     });

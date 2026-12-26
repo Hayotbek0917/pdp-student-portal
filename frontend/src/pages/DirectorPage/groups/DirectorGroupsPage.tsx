@@ -79,7 +79,7 @@ const toneBg = (tone: WeekPoint["tone"]) =>
 /* ---------------- Component ---------------- */
 export default function DirectorGroupsPage() {
   const reduced = useReducedMotion();
-  const [query, setQuery] = useState("");
+  const [query] = useState("");
 
   const filteredDebtors = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import {
   User,
   ArrowBigLeft,
@@ -12,6 +11,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { useBookingsQuery } from "../../../shared/api/queries/student.queries";
 
 const LessonHistorySkeleton = () => (
   <div className="max-w-6xl mx-auto">
@@ -98,55 +98,11 @@ const LessonHistorySkeleton = () => (
   </div>
 );
 
-// Demo ma'lumotlar — keyin API bilan almashtirasiz
-const HISTORY_LESSONS = [
-  {
-    id: 1,
-    date: "22.11.2025",
-    time: "16:00",
-    mentor: "Aziz Karimov",
-    status: "completed",
-  },
-  {
-    id: 2,
-    date: "20.11.2025",
-    time: "10:00",
-    mentor: "Aziz Karimov",
-    status: "completed",
-  },
-  {
-    id: 3,
-    date: "18.11.2025",
-    time: "14:30",
-    mentor: "Aziz Karimov",
-    status: "cancelled",
-  },
-  {
-    id: 4,
-    date: "15.11.2025",
-    time: "18:00",
-    mentor: "Aziz Karimov",
-    status: "completed",
-  },
-  {
-    id: 5,
-    date: "12.11.2025",
-    time: "11:30",
-    mentor: "Aziz Karimov",
-    status: "completed",
-  },
-];
-
 export default function LessonHistory() {
   const { t } = useTranslation("lessonBron");
   const navigate = useNavigate();
   const reduce = useReducedMotion() ?? false;
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: historyLessons = [], isLoading } = useBookingsQuery("history");
 
   return (
     <div className="min-h-screen bg-[var(--lesson-bron-bg)] text-[var(--lesson-bron-text)] p-4 sm:p-8 transition-colors duration-300">
@@ -219,69 +175,75 @@ export default function LessonHistory() {
 
             {/* O'tgan darslar ro'yxati */}
             <div className="space-y-3">
-              {HISTORY_LESSONS.map((lesson) => {
-                const isCancelled = lesson.status === "cancelled";
-                return (
-                  <div
-                    key={lesson.id}
-                    className="group relative overflow-hidden bg-[var(--lesson-bron-card)] rounded-2xl p-4 flex items-center justify-between gap-4 border border-[var(--border)] transition-colors duration-300 hover:border-[#00b533]/30"
-                  >
-                    {!reduce && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
-                                   -translate-x-full group-hover:translate-x-[320%]
-                                   transition-transform duration-[900ms]
-                                   bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
-                                   z-10"
-                      />
-                    )}
+              {historyLessons.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--lesson-bron-text-muted)]">
+                  O'tgan qo'shimcha darslar tarixi hali bo'sh.
+                </p>
+              ) : (
+                historyLessons.map((lesson) => {
+                  const isCancelled = lesson.status === "cancelled";
+                  return (
+                    <div
+                      key={lesson.id}
+                      className="group relative overflow-hidden bg-[var(--lesson-bron-card)] rounded-2xl p-4 flex items-center justify-between gap-4 border border-[var(--border)] transition-colors duration-300 hover:border-[#00b533]/30"
+                    >
+                      {!reduce && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
+                                     -translate-x-full group-hover:translate-x-[320%]
+                                     transition-transform duration-[900ms]
+                                     bg-gradient-to-r from-transparent via-[var(--pdp-shine)] to-transparent
+                                     z-10"
+                        />
+                      )}
 
-                    <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
-                      <div
-                        className={`size-11 shrink-0 rounded-full flex items-center justify-center
-                          ${isCancelled ? "bg-red-500/10 text-red-500" : "bg-[#00b533]/10 text-[#00b533]"}`}
-                      >
-                        {isCancelled ? (
-                          <XCircle className="size-5" />
-                        ) : (
-                          <CheckCircle2 className="size-5" />
-                        )}
-                      </div>
+                      <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
+                        <div
+                          className={`size-11 shrink-0 rounded-full flex items-center justify-center
+                            ${isCancelled ? "bg-red-500/10 text-red-500" : "bg-[#00b533]/10 text-[#00b533]"}`}
+                        >
+                          {isCancelled ? (
+                            <XCircle className="size-5" />
+                          ) : (
+                            <CheckCircle2 className="size-5" />
+                          )}
+                        </div>
 
-                      <div className="min-w-0">
-                        <p className="font-semibold text-sm truncate">
-                          {t("lesson")}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-[var(--lesson-bron-text-muted)]">
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="size-3.5" />
-                            {lesson.date}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="size-3.5" />
-                            {lesson.time}
-                          </span>
-                          <span className="truncate">{lesson.mentor}</span>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">
+                            {lesson.topic || t("lesson")}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-[var(--lesson-bron-text-muted)]">
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="size-3.5" />
+                              {lesson.date_formatted}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="size-3.5" />
+                              {lesson.time_slot}
+                            </span>
+                            <span className="truncate">{lesson.mentor_name}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="relative z-20 shrink-0">
-                      <span
-                        className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold
-                          ${
-                            isCancelled
-                              ? "bg-red-500/10 text-red-500 border border-red-500/20"
-                              : "bg-[#00b533]/10 text-[#00b533] border border-[#00b533]/20"
-                          }`}
-                      >
-                        {isCancelled ? t("cancelled") : t("completed")}
-                      </span>
+                      <div className="relative z-20 shrink-0">
+                        <span
+                          className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold
+                            ${
+                              isCancelled
+                                ? "bg-red-500/10 text-red-500 border border-red-500/20"
+                                : "bg-[#00b533]/10 text-[#00b533] border border-[#00b533]/20"
+                            }`}
+                        >
+                          {isCancelled ? t("cancelled") : t("completed")}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </motion.div>
         )}

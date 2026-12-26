@@ -621,7 +621,7 @@ export default function ChatPage() {
       ws?.close();
       wsRef.current = null;
     };
-  }, [activeChatId]);
+  }, [activeChatId, qc, userKey]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({

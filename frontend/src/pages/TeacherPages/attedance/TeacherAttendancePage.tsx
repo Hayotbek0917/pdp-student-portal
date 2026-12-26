@@ -544,6 +544,8 @@ const TeacherAttendancePage = () => {
   const { data: apiGroups = [], isError: groupsError } = useTeacherGroups();
   const [selectedGroup, setGroup] = useState(GROUPS[0] ?? "");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isFinalizing, setIsFinalizing] = useState(false);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
   const [day, setDay] = useState(String(new Date().getDate()).padStart(2, "0"));
   const [month, setMonth] = useState(MONTHS[new Date().getMonth()]);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -599,6 +601,7 @@ const TeacherAttendancePage = () => {
   const handleStatusChange = useCallback(
     async (id: number, status: AttendanceStatus) => {
       setActionError(null);
+      setSavedKey(null);
       const realStudentId = studentIdMap[id];
       if (activeGroupObj && realStudentId) {
         try {
@@ -614,6 +617,41 @@ const TeacherAttendancePage = () => {
     },
     [activeGroupObj, studentIdMap, targetDateIso, saveAttendanceMutation],
   );
+
+  const currentSheetKey = `${activeGroupObj?.id ?? ""}:${targetDateIso}`;
+
+  const handleFinishAttendance = useCallback(async () => {
+    if (!activeGroupObj || !rows.length) return;
+    setActionError(null);
+    setIsFinalizing(true);
+    try {
+      const records = rows
+        .map((r) => ({
+          student_id: studentIdMap[r.id],
+          status: r.status,
+        }))
+        .filter((rec): rec is { student_id: string; status: AttendanceStatus } =>
+          Boolean(rec.student_id),
+        );
+      await saveAttendanceMutation.mutateAsync({
+        groupId: activeGroupObj.id,
+        dateIso: targetDateIso,
+        records,
+      });
+      setSavedKey(currentSheetKey);
+    } catch {
+      setActionError("Davomatni yakunlashda xatolik yuz berdi.");
+    } finally {
+      setIsFinalizing(false);
+    }
+  }, [
+    activeGroupObj,
+    rows,
+    studentIdMap,
+    saveAttendanceMutation,
+    targetDateIso,
+    currentSheetKey,
+  ]);
 
   const dateColumns = [
     { title: "Kun", items: DAYS, value: day, set: setDay },
@@ -803,6 +841,27 @@ const TeacherAttendancePage = () => {
             </motion.ul>
           </motion.section>
           <Summary rows={rows} />
+          <motion.div variants={rise} className="flex justify-end">
+            <motion.button
+              type="button"
+              disabled={!rows.length || isFinalizing}
+              onClick={handleFinishAttendance}
+              whileHover={{ y: -1, scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              className={`${FOCUS} inline-flex items-center gap-2 rounded-[12px] border px-6 py-2.5 text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                savedKey === currentSheetKey
+                  ? "border-[#00b533] bg-[#00b533] text-white shadow-[0_6px_20px_-8px_rgba(0,181,51,0.6)]"
+                  : "border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] hover:border-[#00b533] hover:bg-[#00b533] hover:text-white"
+              }`}
+            >
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              {isFinalizing
+                ? "Saqlanmoqda..."
+                : savedKey === currentSheetKey
+                  ? "Yakunlandi"
+                  : "Yakunlash"}
+            </motion.button>
+          </motion.div>
         </motion.div>
 
         <ParentNotificationModal

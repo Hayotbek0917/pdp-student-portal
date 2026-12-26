@@ -13,13 +13,30 @@ import { TrendingUp, Calendar } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-function formatTotalHours(hours: number, t: TFunction<"dashboard">): string {
-  const totalMinutes = Math.round(hours * 60);
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
+function getItemMinutes(item: WeeklyActivity): number {
+  if (typeof item.minutes === "number" && Number.isFinite(item.minutes)) {
+    return Math.max(0, Math.round(item.minutes));
+  }
+  return Math.max(0, Math.round((item.hours || 0) * 60));
+}
+
+function formatTotalMinutes(
+  totalMinutes: number,
+  t: TFunction<"dashboard">,
+): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
   if (h && m) return t("weeklyActivity.hours", { h, m });
   if (h) return t("weeklyActivity.hoursOnly", { h });
   return t("weeklyActivity.minutesOnly", { m });
+}
+
+function formatShortDate(iso?: string): string {
+  if (!iso) return "";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return "";
+  return `${parts[2]}.${parts[1]}`;
 }
 
 function shortDay(label: string, t: TFunction<"dashboard">): string {
@@ -39,27 +56,27 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
   const items = safeArray(data);
   const reduce = useReducedMotion() ?? false;
 
-  const { maxHours, totalHours, bestIndex, averageHours } = useMemo(() => {
+  const { maxMinutes, totalMinutes, bestIndex, averageMinutes } = useMemo(() => {
     if (!items.length)
-      return { maxHours: 1, totalHours: 0, bestIndex: -1, averageHours: 0 };
-    let maxH = 1,
+      return { maxMinutes: 60, totalMinutes: 0, bestIndex: -1, averageMinutes: 0 };
+    let maxM = 1,
       sum = 0,
       best = -1,
-      bestH = -1;
+      bestM = 0;
     for (let i = 0; i < items.length; i++) {
-      const h = items[i].hours;
-      sum += h;
-      if (h > maxH) maxH = h;
-      if (h > bestH) {
-        bestH = h;
+      const m = getItemMinutes(items[i]);
+      sum += m;
+      if (m > maxM) maxM = m;
+      if (m > bestM) {
+        bestM = m;
         best = i;
       }
     }
     return {
-      maxHours: maxH,
-      totalHours: sum,
+      maxMinutes: maxM,
+      totalMinutes: sum,
       bestIndex: best,
-      averageHours: sum / items.length,
+      averageMinutes: sum / items.length,
     };
   }, [items]);
 
@@ -67,13 +84,13 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
 
   const ariaLabel =
     t("weeklyActivity.ariaLabel", {
-      total: formatTotalHours(totalHours, t),
+      total: formatTotalMinutes(totalMinutes, t),
     }) +
     (bestIndex >= 0
       ? " " +
         t("weeklyActivity.ariaBest", {
           day: items[bestIndex].day,
-          hours: formatTotalHours(items[bestIndex].hours, t),
+          hours: formatTotalMinutes(getItemMinutes(items[bestIndex]), t),
         })
       : "");
 
@@ -173,7 +190,7 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.10)]"
           >
             <Calendar className="size-3" aria-hidden />
-            {formatTotalHours(totalHours, t)}
+            {formatTotalMinutes(totalMinutes, t)}
           </motion.span>
           <span
             className="inline-flex items-center gap-1 shrink-0
@@ -181,9 +198,9 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
                        bg-[var(--pdp-card-border)]/40
                        text-[var(--pdp-lib-fg-muted)]
                        text-[0.66rem] font-semibold tabular-nums whitespace-nowrap"
-            title={`avg: ${formatTotalHours(averageHours, t)}`}
+            title={`avg: ${formatTotalMinutes(averageMinutes, t)}`}
           >
-            ~ {formatTotalHours(averageHours, t)}
+            ~ {formatTotalMinutes(averageMinutes, t)}
           </span>
         </div>
       </div>
@@ -206,9 +223,17 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
         </div>
 
         {items.map((item, i) => {
-          const heightPercent = Math.max((item.hours / maxHours) * 100, 4);
+          const itemMinutes = getItemMinutes(item);
+          const heightPercent =
+            itemMinutes > 0
+              ? Math.max((itemMinutes / maxMinutes) * 100, 6)
+              : 4;
           const isToday = !!item.isToday;
-          const isBest = i === bestIndex;
+          const isBest = i === bestIndex && itemMinutes > 0;
+          const shortDt = formatShortDate(item.date);
+          const tooltipText = shortDt
+            ? `${shortDt} · ${formatTotalMinutes(itemMinutes, t)}`
+            : formatTotalMinutes(itemMinutes, t);
 
           return (
             <div
@@ -228,7 +253,7 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
                            whitespace-nowrap tabular-nums
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_14px_-8px_rgba(0,0,0,0.5)] z-20"
               >
-                {formatTotalHours(item.hours, t)}
+                {tooltipText}
               </span>
 
               <div className="relative w-full h-full flex items-end">
@@ -244,7 +269,7 @@ function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
 
                 <motion.div
                   tabIndex={0}
-                  aria-label={`${item.day}: ${formatTotalHours(item.hours, t)}`}
+                  aria-label={`${item.day}: ${formatTotalMinutes(itemMinutes, t)}`}
                   className={[
                     "relative w-full origin-bottom",
                     "transition-[box-shadow,transform] duration-300",

@@ -1,4 +1,3 @@
-import { Moon, Sun } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useThemeStore } from "../../../shared/store/theme/useThemeStore";
 import shapka from "../../../shared/assets/images/shapka-sayta.jpeg";
@@ -10,10 +9,8 @@ import { TodayLessonsSchedule } from "../../../features/teacher-dashboard/compon
 import { useTeacherDashboard } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
 const TeacherDashboardPage = () => {
-  const { theme, toggleTheme } = useThemeStore();
+  const { theme } = useThemeStore();
   const reduce = useReducedMotion() ?? false;
   const isDark = theme === "dark";
   const authUser = useAuthStore((s) => s.user);

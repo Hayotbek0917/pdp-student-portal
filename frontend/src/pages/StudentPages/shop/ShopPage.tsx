@@ -1,5 +1,6 @@
 // i18nShopPage.tsx
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useMemo, useRef } from "react";
+import { isAxiosError } from "axios";
 import {
   motion,
   AnimatePresence,
@@ -12,6 +13,11 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import ItemDetailModal from "./ItemDetailModal";
 import { useTranslation } from "react-i18next";
+import {
+  useCreateShopOrderMutation,
+  useShopCatalogQuery,
+  useShopOrdersQuery,
+} from "../../../shared/api/queries/student.queries";
 
 import hoodieImg from "../../../shared/assets/images/huddie.png";
 import headcap from "../../../shared/assets/images/headcap.png";
@@ -26,6 +32,19 @@ import termiz from "../../../shared/assets/images/termiz.png";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
+const FALLBACK_IMAGES = [
+  hoodieImg,
+  headcap,
+  airpods,
+  coofe,
+  keyboardpox,
+  kolonka,
+  short,
+  mouse,
+  watch,
+  termiz,
+];
+
 const CATEGORY_KEYS = [
   { key: "all", value: "Barchasi" },
   { key: "clothes", value: "Kiyimlar" },
@@ -39,80 +58,9 @@ interface Product {
   price: number;
   category: string;
   image: string;
+  available_sizes?: string[];
+  stock?: number;
 }
-
-const PRODUCTS: Product[] = [
-  {
-    id: 1,
-    title: "PDP Premium Hoodie",
-    price: 850,
-    category: "Kiyimlar",
-    image: hoodieImg,
-  },
-  {
-    id: 2,
-    title: "PDP Ryukzak",
-    price: 650,
-    category: "Aksessuarlar",
-    image: headcap,
-  },
-  {
-    id: 3,
-    title: "Smart Termos PDP",
-    price: 350,
-    category: "Aksessuarlar",
-    image: airpods,
-  },
-  {
-    id: 4,
-    title: "Mexanik Klaviatura",
-    price: 1100,
-    category: "Texnika",
-    image: coofe,
-  },
-  {
-    id: 5,
-    title: "Mexanik Klaviatura",
-    price: 1100,
-    category: "Texnika",
-    image: keyboardpox,
-  },
-  {
-    id: 7,
-    title: "Simsiz Quloqchinlar",
-    price: 750,
-    category: "Texnika",
-    image: kolonka,
-  },
-  {
-    id: 8,
-    title: "Simsiz Quloqchinlar",
-    price: 750,
-    category: "Texnika",
-    image: short,
-  },
-  {
-    id: 9,
-    title: "Simsiz Quloqchinlar",
-    price: 750,
-    category: "Texnika",
-    image: mouse,
-  },
-  {
-    id: 10,
-    title: "Simsiz Quloqchinlar",
-    price: 750,
-    category: "Texnika",
-    image: watch,
-  },
-  {
-    id: 11,
-    title: "Simsiz Quloqchinlar",
-    price: 750,
-    category: "Texnika",
-    image: termiz,
-  },
-];
 
 const gridVariants: Variants = {
   hidden: {},
@@ -324,21 +272,63 @@ function ProductCard({
 export default function ShopPage() {
   const { t } = useTranslation("studentShop");
   const reduce = useReducedMotion() ?? false;
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: catalog, isLoading, isError } = useShopCatalogQuery();
+  const { data: orders = [] } = useShopOrdersQuery();
+  const createOrderMutation = useCreateShopOrderMutation();
+
   const [activeCategory, setActiveCategory] = useState<string>("Barchasi");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [processingIds, setProcessingIds] = useState<Set<number>>(new Set());
+  const products: Product[] = useMemo(
+    () =>
+      (catalog?.products ?? []).map((p, idx) => ({
+        id: p.id,
+        title: p.title,
+        price: p.price,
+        category: p.category,
+        image: p.image || FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length],
+        available_sizes: p.available_sizes,
+        stock: p.stock,
+      })),
+    [catalog],
+  );
 
-  const handleConfirmOrder = (productId: number) => {
-    setProcessingIds((prev) => {
-      const next = new Set(prev);
-      next.add(productId);
-      return next;
-    });
-    setSelectedProduct(null);
+  const processingIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const order of orders) {
+      if (order.status === "pending" || order.status === "processing") {
+        ids.add(order.product_id);
+      }
+    }
+    return ids;
+  }, [orders]);
+
+  const handleConfirmOrder = async (payload: {
+    productId: number;
+    size: string;
+    branch: string;
+    phone: string;
+    comment: string;
+  }) => {
+    setOrderError(null);
+    try {
+      await createOrderMutation.mutateAsync({
+        product_id: payload.productId,
+        size: payload.size,
+        branch: payload.branch,
+        phone: payload.phone,
+        comment: payload.comment,
+      });
+      setSelectedProduct(null);
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setOrderError(msg || "Buyurtmani rasmiylashtirishda xatolik yuz berdi.");
+    }
   };
 
   const categories = CATEGORY_KEYS.map((c) => ({
@@ -347,14 +337,9 @@ export default function ShopPage() {
     label: t(`categories.${c.key}`),
   }));
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
-
   const filteredProducts = useMemo(
     () =>
-      PRODUCTS.filter((p) => {
+      products.filter((p) => {
         const byCat =
           activeCategory === "Barchasi" || p.category === activeCategory;
         const bySearch = p.title
@@ -362,7 +347,7 @@ export default function ShopPage() {
           .includes(searchQuery.toLowerCase());
         return byCat && bySearch;
       }),
-    [activeCategory, searchQuery],
+    [products, activeCategory, searchQuery],
   );
 
   const emptyQuery = searchQuery || activeCategory;
@@ -498,6 +483,16 @@ export default function ShopPage() {
               >
                 <ShopSkeleton />
               </motion.div>
+            ) : isError ? (
+              <motion.div
+                key="error"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                role="alert"
+                className="rounded-[24px] border border-red-500/30 bg-red-500/10 p-6 text-center text-sm font-medium text-red-500"
+              >
+                Do'kon mahsulotlarini yuklashda xatolik yuz berdi.
+              </motion.div>
             ) : filteredProducts.length === 0 ? (
               <motion.div
                 key="empty"
@@ -568,8 +563,14 @@ export default function ShopPage() {
 
           <ItemDetailModal
             isOpen={!!selectedProduct}
-            onClose={() => setSelectedProduct(null)}
+            onClose={() => {
+              setSelectedProduct(null);
+              setOrderError(null);
+            }}
             product={selectedProduct}
+            userBalance={catalog?.user_coins ?? 0}
+            isSubmitting={createOrderMutation.isPending}
+            errorMessage={orderError}
             onConfirm={handleConfirmOrder}
           />
         </div>

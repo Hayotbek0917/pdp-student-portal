@@ -142,15 +142,10 @@ const AddNewLesson = ({
   const reduce = useReducedMotion() ?? false;
   const [day, setDay] = useState<string>(DAYS[0]);
   const [group, setGroup] = useState(groups[0] ?? "");
+  const effectiveGroup = group || groups[0] || "";
   const [time, setTime] = useState("18:30 - 20:30");
   const [room, setRoom] = useState("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!group && groups.length > 0) {
-      setGroup(groups[0]);
-    }
-  }, [groups, group]);
 
   useEffect(() => {
     if (!open) return;
@@ -172,7 +167,7 @@ const AddNewLesson = ({
 
   const canSave =
     day.length > 0 &&
-    group.length > 0 &&
+    effectiveGroup.length > 0 &&
     time.trim().length > 0 &&
     room.trim().length > 0;
 
@@ -180,7 +175,7 @@ const AddNewLesson = ({
     if (!canSave) return;
     onSave?.({
       day,
-      group,
+      group: effectiveGroup,
       time: time.trim(),
       room: room.trim(),
     });

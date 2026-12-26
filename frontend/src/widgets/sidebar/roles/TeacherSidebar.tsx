@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import { MessageSquareMore } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
-import { authApi } from "../../../features/auth/api/auth.api";
 import { teacherSidebarConfig } from "../config/teacher.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
 import { TypewriterText } from "../ui/TypewriterText";
@@ -16,10 +15,6 @@ export function TeacherSidebar(props: Props) {
   const openSupport = useSupportStore((s) => s.openSupport);
   const [showFirst, setShowFirst] = useState(true);
   const [showSecond, setShowSecond] = useState(false);
-  const handleLogout = async () => {
-    await authApi.logout();
-    window.location.href = "/auth";
-  };
 
   // Inside your JSX:
 
@@ -66,10 +61,6 @@ export function TeacherSidebar(props: Props) {
           </svg>
         </motion.div>
       )}
-
-      <button type="button" onClick={handleLogout} className="bg-red-800">
-        {t("logout", { defaultValue: "Chiqish" })}
-      </button>
 
       <Button
         onClick={openSupport}

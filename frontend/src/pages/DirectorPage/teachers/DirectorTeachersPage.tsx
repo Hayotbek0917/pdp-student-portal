@@ -440,10 +440,6 @@ export default function DirectorTeachersPage() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
 
-  useEffect(() => {
-    setPage(1);
-  }, [query, branch]);
-
   const avgAttendance = Math.round(
     TEACHERS.reduce((s, t) => s + t.attendance, 0) / TEACHERS.length,
   );

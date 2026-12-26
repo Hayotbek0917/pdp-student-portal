@@ -4,7 +4,7 @@ import Skeleton from "react-loading-skeleton";
 import { motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { useAttendance } from "../hooks/useDirectorData";
-import { Card, State, formatNum } from "./shared";
+import { State, formatNum } from "./shared";
 
 const cardSpring = {
   type: "spring",

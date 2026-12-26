@@ -37,8 +37,31 @@ export const queryKeys = {
       ["student", "mock-modules", userKey] as const,
     mockQuestions: (moduleId: number | null, userKey = "") =>
       ["student", "mock-questions", userKey, moduleId] as const,
+    trialQuestions: (tier?: "junior" | "middle" | "senior", userKey = "") =>
+      ["student", "trial-questions", userKey, tier ?? "all"] as const,
     notifications: (userKey = "") =>
       ["student", "notifications", userKey] as const,
+    certificates: (userKey = "") =>
+      ["student", "certificates", userKey] as const,
+    vacancies: (
+      params?: { page?: number; page_size?: number; search?: string },
+      userKey = "",
+    ) => ["student", "vacancies", userKey, params ?? null] as const,
+    events: (userKey = "") => ["student", "events", userKey] as const,
+    library: (
+      params?: { search?: string; type?: string },
+      userKey = "",
+    ) => ["student", "library", userKey, params ?? null] as const,
+    shopCatalog: (
+      params?: { category?: string; search?: string },
+      userKey = "",
+    ) => ["student", "shop-catalog", userKey, params ?? null] as const,
+    shopOrders: (userKey = "") => ["student", "shop-orders", userKey] as const,
+    bookingAvailability: (date: string, userKey = "") =>
+      ["student", "booking-availability", userKey, date] as const,
+    bookings: (tab: "upcoming" | "history", userKey = "") =>
+      ["student", "bookings", userKey, tab] as const,
+    referrals: (userKey = "") => ["student", "referrals", userKey] as const,
   },
 
   teacher: {

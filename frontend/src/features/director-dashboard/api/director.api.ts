@@ -1,4 +1,3 @@
-import { api } from "../../../shared/api/axiosInstance";
 import type {
   BranchAttendance,
   CourseDistributionItem,
@@ -188,43 +187,49 @@ const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 
 export const directorApi = {
   getStats: async (
-    _filters?: DirectorDashboardFilters,
+    filters?: DirectorDashboardFilters,
   ): Promise<DirectorStats> => {
+    void filters;
     await delay();
     return MOCK_STATS;
   },
 
   getBranchAttendance: async (
-    _filters?: DirectorDashboardFilters,
+    filters?: DirectorDashboardFilters,
   ): Promise<BranchAttendance[]> => {
+    void filters;
     await delay();
     return MOCK_BRANCH_ATTENDANCE;
   },
 
   getCourseDistribution: async (
-    _filters?: DirectorDashboardFilters,
+    filters?: DirectorDashboardFilters,
   ): Promise<CourseDistributionItem[]> => {
+    void filters;
     await delay();
     return MOCK_COURSE_DISTRIBUTION;
   },
 
   getMonthlyRevenue: async (
-    _filters?: DirectorDashboardFilters,
+    filters?: DirectorDashboardFilters,
   ): Promise<MonthlyRevenuePoint[]> => {
+    void filters;
     await delay();
     return MOCK_MONTHLY_REVENUE;
   },
 
   getStudentsByBranch: async (
-    _filters?: DirectorDashboardFilters,
+    filters?: DirectorDashboardFilters,
   ): Promise<StudentsByBranchItem[]> => {
+    void filters;
     await delay();
     return MOCK_STUDENTS_BY_BRANCH;
   },
 
   getIncome: async (
-    _filters?: DirectorDashboardFilters,
+    filters?: DirectorDashboardFilters,
   ): Promise<DirectorIncome> => {
+    void filters;
     await delay();
     return MOCK_INCOME;
   },

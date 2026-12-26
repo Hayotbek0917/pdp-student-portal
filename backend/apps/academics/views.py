@@ -27,6 +27,20 @@ from apps.academics.serializers import (
 from apps.core.permissions import IsStudent
 
 
+class ActivityHeartbeatView(APIView):
+    permission_classes = [IsAuthenticated, IsStudent]
+
+    @extend_schema(
+        tags=["Academics & Lessons"],
+        summary="Log Active Study Minute Heartbeat",
+        description="Records +1 real active study minute for the current day with server-side cooldown protection.",
+        request=None,
+        responses={200: dict},
+    )
+    def post(self, request):
+        return Response(services.record_activity_heartbeat(user=request.user))
+
+
 class LessonsOverviewView(APIView):
     permission_classes = [IsAuthenticated, IsStudent]
 

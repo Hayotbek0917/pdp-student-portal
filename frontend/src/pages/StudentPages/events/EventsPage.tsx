@@ -1,11 +1,11 @@
 // i18nEventsPage.tsx
 import {
   useState,
-  useEffect,
   useMemo,
   type PointerEvent,
   type MouseEvent,
 } from "react";
+import { isAxiosError } from "axios";
 import {
   motion,
   AnimatePresence,
@@ -26,51 +26,37 @@ import {
   Eye,
   CheckCircle2,
   CalendarDays,
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
+import {
+  useEventsQuery,
+  useRegisterEventMutation,
+} from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const EVENT_META = [
-  {
-    id: "№379955",
-    key: "e1",
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600&auto=format&fit=crop",
-    registeredCount: 124,
-    day: "28",
-    monthKey: "oct",
-    year: "2026",
-  },
-  {
-    id: "№112233",
-    key: "e2",
-    image:
-      "https://images.unsplash.com/photo-1591115765373-5207764f72e7?q=80&w=600&auto=format&fit=crop",
-    registeredCount: 350,
-    day: "05",
-    monthKey: "nov",
-    year: "2026",
-  },
-  {
-    id: "№998877",
-    key: "e3",
-    image:
-      "https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=600&auto=format&fit=crop",
-    registeredCount: 89,
-    day: "12",
-    monthKey: "dec",
-    year: "2026",
-  },
-] as const;
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600&auto=format&fit=crop";
 
-type EventKey = (typeof EVENT_META)[number]["key"];
+function parseEventDate(dateStr: string) {
+  // Backend sends "%d-%B, %Y" e.g. "28-October, 2026"
+  const match = /^(\d{1,2})-([A-Za-z]+),?\s*(\d{4})/.exec(dateStr.trim());
+  if (match) {
+    return {
+      day: match[1].padStart(2, "0"),
+      month: match[2].slice(0, 3).toLowerCase(),
+      year: match[3],
+    };
+  }
+  return { day: "—", month: "", year: "" };
+}
 
 type EventItem = {
-  id: string;
-  key: EventKey;
+  id: number;
   title: string;
   type: string;
   date: string;
@@ -81,12 +67,15 @@ type EventItem = {
   location: string;
   speaker: string;
   image: string;
+  isFree: boolean;
   registeredCount: number;
+  isRegistered: boolean;
 };
 
 const EventTicket = ({ event }: { event: EventItem }) => {
   const { t } = useTranslation("studentEvents");
-  const [isRegistered, setIsRegistered] = useState(false);
+  const registerMutation = useRegisterEventMutation();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const rotateX = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
   const rotateY = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
 
@@ -106,21 +95,32 @@ const EventTicket = ({ event }: { event: EventItem }) => {
     rotateY.set(0);
   };
 
-  const register = (e: MouseEvent) => {
-    setIsRegistered(true);
-    confetti({
-      particleCount: 70,
-      spread: 70,
-      origin: {
-        x: e.clientX / window.innerWidth,
-        y: e.clientY / window.innerHeight,
-      },
-      colors: ["#fbbf24", "#00b533", "#000000"],
-      disableForReducedMotion: true,
-    });
+  const register = async (e: MouseEvent) => {
+    if (registerMutation.isPending || event.isRegistered) return;
+    setErrorMsg(null);
+    const origin = {
+      x: e.clientX / window.innerWidth,
+      y: e.clientY / window.innerHeight,
+    };
+    try {
+      await registerMutation.mutateAsync(event.id);
+      confetti({
+        particleCount: 70,
+        spread: 70,
+        origin,
+        colors: ["#fbbf24", "#00b533", "#000000"],
+        disableForReducedMotion: true,
+      });
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setErrorMsg(msg || "Ro'yxatdan o'tishda xatolik yuz berdi.");
+    }
   };
 
-  const attendees = event.registeredCount + (isRegistered ? 1 : 0);
+  const attendees = event.registeredCount;
+  const isRegistered = event.isRegistered;
 
   return (
     <motion.article
@@ -194,16 +194,30 @@ const EventTicket = ({ event }: { event: EventItem }) => {
               transition={SPRING}
             >
               <button
+                type="button"
+                disabled={registerMutation.isPending}
                 onClick={register}
                 className="flex w-full items-center justify-center gap-2
              rounded-[16px] border-none bg-[#0a0c0d] px-5 py-2.5
              font-bold text-white
              shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_rgba(0,0,0,0.25)]
-             transition-colors hover:bg-[#131618]"
+             transition-colors hover:bg-[#131618] disabled:opacity-60"
               >
-                {t("ticket.register")}
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                {registerMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <>
+                    {t("ticket.register")}
+                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                  </>
+                )}
               </button>
+              {errorMsg && (
+                <p role="alert" className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-red-900">
+                  <AlertCircle className="size-3.5 shrink-0" />
+                  {errorMsg}
+                </p>
+              )}
             </motion.div>
           ) : (
             <motion.div
@@ -278,31 +292,30 @@ const EventsSkeleton = () => (
 
 export default function EventsPage() {
   const { t } = useTranslation("studentEvents");
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: apiEvents = [], isLoading, isError } = useEventsQuery();
 
   const events: EventItem[] = useMemo(
     () =>
-      EVENT_META.map((m) => ({
-        id: m.id,
-        key: m.key,
-        image: m.image,
-        registeredCount: m.registeredCount,
-        title: t(`items.${m.key}.title`),
-        type: t(`items.${m.key}.type`),
-        date: t(`items.${m.key}.date`),
-        time: t(`items.${m.key}.time`),
-        location: t(`items.${m.key}.location`),
-        speaker: t(`items.${m.key}.speaker`),
-        day: m.day,
-        month: t(`months.${m.monthKey}`),
-        year: m.year,
-      })),
-    [t],
+      apiEvents.map((m) => {
+        const parsed = parseEventDate(m.date);
+        return {
+          id: m.id,
+          image: m.image || FALLBACK_IMAGE,
+          registeredCount: m.registeredCount ?? 0,
+          isRegistered: Boolean(m.isRegistered),
+          isFree: m.is_free,
+          title: m.title,
+          type: m.type,
+          date: m.date,
+          time: m.time,
+          location: m.location,
+          speaker: m.speaker,
+          day: parsed.day,
+          month: parsed.month,
+          year: parsed.year,
+        };
+      }),
+    [apiEvents],
   );
 
   return (
@@ -329,11 +342,30 @@ export default function EventsPage() {
             </div>
           </motion.header>
 
+          {isError && (
+            <p
+              role="alert"
+              className="mb-4 flex items-center gap-2 rounded-[16px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500"
+            >
+              <AlertCircle className="size-4 shrink-0" />
+              Tadbirlarni yuklashda xatolik yuz berdi.
+            </p>
+          )}
+
           <AnimatePresence mode="wait">
             {isLoading ? (
               <motion.div key="skeleton" exit={{ opacity: 0 }}>
                 <EventsSkeleton />
               </motion.div>
+            ) : events.length === 0 ? (
+              <motion.p
+                key="empty"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="py-16 text-center text-sm text-[var(--settings-text-muted)]"
+              >
+                Hozircha faol tadbirlar mavjud emas.
+              </motion.p>
             ) : (
               <motion.div key="content" className="flex flex-col gap-6">
                 {events.map((event) => (

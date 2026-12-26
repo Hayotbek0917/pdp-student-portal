@@ -18,11 +18,11 @@ def test_dashboard_localization_and_contract(auth_client):
     assert data["name"] == "Azizbek Karimov"
     assert data["stats"]["coins"] == 2450
     assert len(data["weeklyActivity"]) == 7
-    assert any(s["title"] == "Mock Interview" for s in data["services"])
+    assert any(s["title"] == "Trial Interview" for s in data["services"])
 
     res_uz = auth_client.get("/api/v1/dashboard/?lang=uz")
     assert res_uz.status_code == 200
-    assert any(s["title"] == "Mock Intervyu" for s in res_uz.data["services"])
+    assert any(s["title"] == "Sinov suhbati" for s in res_uz.data["services"])
 
 
 @pytest.mark.django_db

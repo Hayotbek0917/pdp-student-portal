@@ -1,9 +1,11 @@
 """Services for Student & Teacher Mock Exams and Trial Interview Q&A Bank."""
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 
+from apps.academics.services import add_study_activity_minutes
 from apps.academics.teacher_selectors import get_authorized_group, get_teacher_groups_qs
 from apps.assessments.models import (
     MockAttempt,
@@ -74,6 +76,10 @@ def finish_mock_attempt(*, user: User, attempt_id, answers: dict) -> MockAttempt
     attempt.status = MockAttempt.Status.COMPLETED
     attempt.finished_at = timezone.now()
     attempt.save(update_fields=["answers", "status", "finished_at", "updated_at"])
+
+    elapsed_minutes = int((attempt.finished_at - attempt.started_at).total_seconds() // 60)
+    credited_minutes = max(1, min(max(elapsed_minutes, 1), int(attempt.module.duration_minutes or 45)))
+    add_study_activity_minutes(user=user, minutes=credited_minutes)
 
     if attempt.module.group:
         tids = [
@@ -153,6 +159,8 @@ def toggle_trial_question_learned(*, user: User, question_id: int) -> dict:
     prog.is_learned = not prog.is_learned
     prog.learned_at = timezone.now() if prog.is_learned else None
     prog.save(update_fields=["is_learned", "learned_at", "updated_at"])
+    if prog.is_learned and cache.add(f"tq_act:{user.id}:{question.id}", 1, timeout=86400):
+        add_study_activity_minutes(user=user, minutes=2)
     return {"question_id": question.id, "is_learned": prog.is_learned}
 
 

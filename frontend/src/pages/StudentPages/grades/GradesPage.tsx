@@ -610,14 +610,16 @@ export default function GradesPage() {
     year: month.year,
   });
 
-  // Считаем лучший и худший результат + средний по студентам
+  // Считаем лучший, худший и средний результат по посещаемости (davomat)
   const stats = useMemo<Stat[]>(() => {
     if (apiGrades && apiGrades.students.length) {
-      const sorted = [...apiGrades.students].sort((a, b) => b.score - a.score);
+      const sorted = [...apiGrades.students].sort(
+        (a, b) => b.attendance - a.attendance,
+      );
       const best = sorted[0];
       const worst = sorted[sorted.length - 1];
       const average = Math.round(
-        apiGrades.students.reduce((sum, s) => sum + s.score, 0) /
+        apiGrades.students.reduce((sum, s) => sum + s.attendance, 0) /
           apiGrades.students.length,
       );
       return [
@@ -625,13 +627,13 @@ export default function GradesPage() {
         {
           id: "highest-result",
           labelKey: "stats.highestResult",
-          value: best.score,
+          value: best.attendance,
           studentName: best.name,
         },
         {
           id: "lowest-result",
           labelKey: "stats.lowestResult",
-          value: worst.score,
+          value: worst.attendance,
           studentName: worst.name,
           isLow: true,
         },
@@ -674,7 +676,9 @@ export default function GradesPage() {
             </div>
 
             <div className="grid grid-cols-2 items-center gap-2 sm:flex">
-              <span className={`${PILL} truncate`}>{t("group.name")}</span>
+              <span className={`${PILL} truncate`}>
+                {apiGrades?.group_name || t("group.name")}
+              </span>
               <MonthPicker value={month} onChange={setMonth} />
             </div>
           </motion.header>

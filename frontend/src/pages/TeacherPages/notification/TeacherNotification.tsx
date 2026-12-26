@@ -363,8 +363,9 @@ const TeacherNotification = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!apiRooms) return;
+  const [syncedRooms, setSyncedRooms] = useState(apiRooms);
+  if (apiRooms && apiRooms !== syncedRooms) {
+    setSyncedRooms(apiRooms);
     const mapped: Chat[] = apiRooms.map((r) => ({
       id: r.id,
       name: r.name,
@@ -385,7 +386,7 @@ const TeacherNotification = () => {
     setActiveId((prev) =>
       prev && mapped.some((c) => c.id === prev) ? prev : (mapped[0]?.id ?? ""),
     );
-  }, [apiRooms]);
+  }
 
   const isUuid = /^[0-9a-f-]{36}$/i.test(activeId);
 
@@ -505,7 +506,7 @@ const TeacherNotification = () => {
       cancelled = true;
       ws?.close();
     };
-  }, [activeId, isUuid]);
+  }, [activeId, isUuid, qc, userKey]);
 
   const activeChat = chats.find((c) => c.id === activeId) ?? chats[0] ?? null;
   const totalUnread = chats.reduce((n, c) => n + (c.unread ?? 0), 0);

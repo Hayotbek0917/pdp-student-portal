@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { isAxiosError } from "axios";
 import {
   motion,
   AnimatePresence,
@@ -16,12 +18,19 @@ import {
   BookOpen,
   ChevronRight,
   X,
+  Loader2,
+  AlertCircle,
+  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../shared/ui/Button/Button";
-import { useStudentLessonsQuery } from "../../../shared/api/queries/student.queries";
+import {
+  useStudentLessonsQuery,
+  useUpdateLessonProgressMutation,
+} from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -154,52 +163,118 @@ const LessonsSkeleton = () => (
 function VideoModal({
   lesson,
   onClose,
+  onComplete,
+  isCompleting,
+  completeError,
 }: {
   lesson: Lesson | null;
   onClose: () => void;
+  onComplete: (lesson: Lesson) => void;
+  isCompleting: boolean;
+  completeError: string | null;
 }) {
   const { t } = useTranslation("studentLessons");
+  const [endedLessonId, setEndedLessonId] = useState<number | null>(null);
+  const [watchedState, setWatchedState] = useState<{
+    lessonId: number;
+    percent: number;
+  }>({ lessonId: -1, percent: 0 });
+  const videoEnded = Boolean(lesson && endedLessonId === lesson.id);
+  const isDone = lesson?.status === "done";
+  const watchedPercent =
+    videoEnded
+      ? 100
+      : lesson && watchedState.lessonId === lesson.id
+        ? watchedState.percent
+        : 0;
 
   useEffect(() => {
     if (!lesson) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.fullscreenElement) onClose();
+    };
+    const onMessage = (e: MessageEvent) => {
+      if (
+        !lesson.videoId ||
+        lesson.videoFileUrl ||
+        typeof e.data !== "string" ||
+        !e.origin.includes("youtube.com")
+      ) {
+        return;
+      }
+      try {
+        const msg = JSON.parse(e.data) as {
+          event?: string;
+          info?: {
+            playerState?: number;
+            currentTime?: number;
+            duration?: number;
+          };
+        };
+        if (msg.info?.playerState === 0) {
+          setEndedLessonId(lesson.id);
+          setWatchedState({ lessonId: lesson.id, percent: 100 });
+        } else if (
+          typeof msg.info?.currentTime === "number" &&
+          typeof msg.info?.duration === "number" &&
+          msg.info.duration > 0
+        ) {
+          const pct = Math.min(
+            99,
+            Math.round((msg.info.currentTime / msg.info.duration) * 100),
+          );
+          setWatchedState((prev) => ({
+            lessonId: lesson.id,
+            percent:
+              prev.lessonId === lesson.id ? Math.max(prev.percent, pct) : pct,
+          }));
+        }
+      } catch {
+        // ignore unrelated postMessage payloads
+      }
+    };
     document.addEventListener("keydown", onKey);
+    window.addEventListener("message", onMessage);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("message", onMessage);
       document.body.style.overflow = prev;
     };
   }, [lesson, onClose]);
 
-  return (
+  const content = (
     <AnimatePresence>
       {lesson && (
         <motion.div
           key="video-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-md"
+            className="absolute inset-0 bg-black/75 backdrop-blur-md"
             onClick={onClose}
           />
 
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={lesson.title}
             initial={{ opacity: 0, scale: 0.94, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 20 }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
-            className="relative z-10 w-full max-w-4xl overflow-hidden rounded-[28px]
+            className="relative z-10 flex w-full max-w-4xl max-h-[92dvh] flex-col overflow-hidden rounded-[24px]
                        border border-[var(--settings-border)]
                        ring-1 ring-inset ring-white/20
                        bg-[var(--settings-card)]
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_20px_60px_rgba(0,0,0,0.35)]"
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_20px_60px_rgba(0,0,0,0.45)]"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--settings-border)] px-4 py-3 sm:px-5">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--settings-border)] px-4 py-3 sm:px-5">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--settings-text-muted)]">
                   {t("videoModal.eyebrow")}
@@ -226,22 +301,48 @@ function VideoModal({
               </motion.button>
             </div>
 
-            <div className="relative aspect-video w-full bg-black">
+            <div className="relative aspect-video max-h-[calc(92dvh-136px)] w-full bg-black">
               {lesson.videoFileUrl ? (
                 <video
                   key={lesson.videoFileUrl}
                   src={lesson.videoFileUrl}
                   controls
                   autoPlay
+                  onTimeUpdate={(e) => {
+                    const el = e.currentTarget;
+                    if (!el.duration || Number.isNaN(el.duration)) return;
+                    const pct = Math.min(
+                      99,
+                      Math.round((el.currentTime / el.duration) * 100),
+                    );
+                    setWatchedState((prev) => ({
+                      lessonId: lesson.id,
+                      percent:
+                        prev.lessonId === lesson.id
+                          ? Math.max(prev.percent, pct)
+                          : pct,
+                    }));
+                  }}
+                  onEnded={() => {
+                    setEndedLessonId(lesson.id);
+                    setWatchedState({ lessonId: lesson.id, percent: 100 });
+                  }}
                   className="h-full w-full"
                 />
               ) : lesson.videoId ? (
                 <iframe
                   key={lesson.videoId}
-                  className="h-full w-full"
-                  src={`https://www.youtube.com/embed/${lesson.videoId}?autoplay=1&rel=0`}
+                  className="h-full w-full border-0"
+                  src={`https://www.youtube.com/embed/${lesson.videoId}?autoplay=1&rel=0&controls=1&fs=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
                   title={lesson.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  onLoad={(e) => {
+                    e.currentTarget.contentWindow?.postMessage(
+                      JSON.stringify({ event: "listening", id: lesson.id }),
+                      "*",
+                    );
+                  }}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen
                 />
               ) : (
@@ -250,11 +351,92 @@ function VideoModal({
                 </div>
               )}
             </div>
+
+            <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--settings-border)] bg-[var(--settings-card)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="min-w-0">
+                {completeError ? (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-1.5 text-xs font-medium text-red-500"
+                  >
+                    <AlertCircle className="size-4 shrink-0" />
+                    <span>{completeError}</span>
+                  </p>
+                ) : isDone ? null : videoEnded ? (
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#00b533]">
+                    <CheckCircle2 className="size-4 shrink-0" />
+                    <span>
+                      Video 100% ko‘rildi! «Darsni tugatish» tugmasini bosing.
+                    </span>
+                  </p>
+                ) : (
+                  <p className="flex items-center gap-1.5 text-xs text-[var(--settings-text-muted)]">
+                    <Clock className="size-3.5 shrink-0 text-[#00b533]" />
+                    <span>
+                      «Darsni tugatish» tugmasi video 100% tugagandan keyin
+                      chiqadi ({watchedPercent}%)
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {lesson.materialUrl && (
+                  <a
+                    href={lesson.materialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-[14px] border border-[var(--settings-border)]
+                               bg-[var(--settings-bg)] px-3.5 py-2 text-xs font-semibold
+                               text-[var(--settings-text)] transition-colors hover:border-[#00b533]/50 hover:text-[#00b533]"
+                  >
+                    <ExternalLink className="size-3.5" />
+                    Material
+                  </a>
+                )}
+                {isDone ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-[14px] border border-[#00b533]/25
+                               bg-[#00b533]/10 px-4 py-2 text-xs font-bold text-[#00b533]"
+                  >
+                    <CheckCircle2 className="size-4" />
+                    {t("statuses.done")}
+                  </span>
+                ) : videoEnded ? (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9, y: 4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={SPRING}
+                  >
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      disabled={isCompleting}
+                      onClick={() => onComplete(lesson)}
+                      className="gap-1.5 rounded-[14px] px-5 py-2 text-sm font-bold
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.3)]"
+                    >
+                      {isCompleting ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="size-4" />
+                      )}
+                      Darsni tugatish
+                    </Button>
+                  </motion.div>
+                ) : null}
+              </div>
+            </div>
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : null;
 }
 
 function LessonRow({
@@ -437,21 +619,41 @@ function LessonRow({
 
       <div className="relative z-20 mt-1 flex shrink-0 items-center gap-2 sm:mt-0">
         {lesson.status === "done" && (
-          <motion.button
-            type="button"
-            onClick={() => canPlay && onPlay(lesson)}
-            disabled={!canPlay}
-            whileHover={reduce ? undefined : { scale: 1.04 }}
-            whileTap={reduce ? undefined : { scale: 0.96 }}
-            transition={SPRING}
-            className="inline-flex items-center gap-1.5 rounded-[14px]
-                       border border-[#00b533]/20 bg-[#00b533]/10 px-3.5 py-2
-                       text-xs font-semibold text-[#00b533]
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
-                       transition-colors hover:bg-[#00b533]/15"
-          >
-            <CheckCircle2 className="size-4" /> {t("statuses.done")}
-          </motion.button>
+          <>
+            <motion.button
+              type="button"
+              onClick={() => canPlay && onPlay(lesson)}
+              disabled={!canPlay}
+              whileHover={reduce ? undefined : { scale: 1.04 }}
+              whileTap={reduce ? undefined : { scale: 0.96 }}
+              transition={SPRING}
+              className="inline-flex items-center gap-1.5 rounded-[14px]
+                         border border-[var(--settings-border)]
+                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                         bg-[var(--settings-bg)] px-3.5 py-2
+                         text-xs font-semibold text-[var(--settings-text)]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                         transition-colors hover:border-[#00b533]/40 hover:text-[#00b533]
+                         disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className="size-3.5" /> Qaytadan ko'rish
+            </motion.button>
+            <motion.button
+              type="button"
+              onClick={() => canPlay && onPlay(lesson)}
+              disabled={!canPlay}
+              whileHover={reduce ? undefined : { scale: 1.04 }}
+              whileTap={reduce ? undefined : { scale: 0.96 }}
+              transition={SPRING}
+              className="inline-flex items-center gap-1.5 rounded-[14px]
+                         border border-[#00b533]/20 bg-[#00b533]/10 px-3.5 py-2
+                         text-xs font-semibold text-[#00b533]
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]
+                         transition-colors hover:bg-[#00b533]/15"
+            >
+              <CheckCircle2 className="size-4" /> {t("statuses.done")}
+            </motion.button>
+          </>
         )}
         {lesson.status === "continue" && (
           <Button
@@ -495,7 +697,9 @@ function LessonRow({
 export default function LessonsPage() {
   const { t } = useTranslation("studentLessons");
   const { data: res, isLoading } = useStudentLessonsQuery();
-  const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const updateProgressMutation = useUpdateLessonProgressMutation();
+  const [activeLessonId, setActiveLessonId] = useState<number | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
   const reduce = useReducedMotion() ?? false;
 
   const lessons = useMemo<Lesson[]>(
@@ -513,6 +717,30 @@ export default function LessonsPage() {
       })),
     [res],
   );
+  const activeLesson = useMemo(
+    () => lessons.find((l) => l.id === activeLessonId) ?? null,
+    [lessons, activeLessonId],
+  );
+
+  const handleOpenLesson = (lesson: Lesson) => {
+    setCompleteError(null);
+    setActiveLessonId(lesson.id);
+  };
+
+  const handleCompleteLesson = async (lesson: Lesson) => {
+    setCompleteError(null);
+    try {
+      await updateProgressMutation.mutateAsync({
+        lessonId: lesson.id,
+        payload: { status: "done", progress_percent: 100 },
+      });
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setCompleteError(msg || "Darsni tugatishda xatolik yuz berdi.");
+    }
+  };
   const apiStudentInfo = res?.student_info ?? null;
   const studentName = apiStudentInfo?.name ?? "";
   const studentRole = apiStudentInfo?.role ?? "";
@@ -687,7 +915,7 @@ export default function LessonsPage() {
                       lesson={lesson}
                       index={i}
                       reduce={reduce}
-                      onPlay={setActiveLesson}
+                      onPlay={handleOpenLesson}
                     />
                   ))}
                 </motion.ul>
@@ -697,7 +925,16 @@ export default function LessonsPage() {
         </div>
       </div>
 
-      <VideoModal lesson={activeLesson} onClose={() => setActiveLesson(null)} />
+      <VideoModal
+        lesson={activeLesson}
+        onClose={() => {
+          setCompleteError(null);
+          setActiveLessonId(null);
+        }}
+        onComplete={handleCompleteLesson}
+        isCompleting={updateProgressMutation.isPending}
+        completeError={completeError}
+      />
     </MotionConfig>
   );
 }

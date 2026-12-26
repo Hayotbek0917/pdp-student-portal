@@ -10,7 +10,6 @@ import {
   MapPin,
   Phone,
   Save,
-  ShieldCheck,
   User,
   X,
 } from "lucide-react";

@@ -415,12 +415,21 @@ class Command(BaseCommand):
         )
 
         # 10. Library, Events, Vacancies, Services
+        import json
+        from pathlib import Path
+
+        from apps.content.library_catalog import ALL_BOOKS, CATEGORY_LABELS
+
+        covers_file = Path(__file__).resolve().parents[3] / "content" / "library_covers.json"
+        book_covers = (
+            json.loads(covers_file.read_text(encoding="utf-8"))
+            if covers_file.exists()
+            else {}
+        )
+
         for title, author, rtype, meta, in_stock in [
             ("PDP Podcast #14 — Senior Engineering", "PDP Media", "podcast", "42 daqiqa", True),
             ("Clean Architecture in React", "PDP Video", "video", "18 dars", True),
-            ("Clean Code", "Robert C. Martin", "book", "Mavjud", True),
-            ("You Don't Know JS", "Kyle Simpson", "book", "Mavjud", True),
-            ("Designing Data-Intensive Applications", "Martin Kleppmann", "book", "Kutilyapti", False),
         ]:
             LibraryResource.objects.get_or_create(
                 title=title,
@@ -430,6 +439,21 @@ class Command(BaseCommand):
                     "meta": meta,
                     "in_stock": in_stock,
                     "stock_count": 6 if in_stock else 0,
+                },
+            )
+
+        for entry in ALL_BOOKS:
+            img_url = book_covers.get(entry["title"], "")
+            LibraryResource.objects.update_or_create(
+                title=entry["title"],
+                defaults={
+                    "author": entry["author"],
+                    "resource_type": "book",
+                    "meta": f"{entry['year']} · {CATEGORY_LABELS[entry['category']]}",
+                    "description": entry["summary"],
+                    "image_url": img_url if len(img_url) <= 200 else "",
+                    "in_stock": True,
+                    "stock_count": 6,
                 },
             )
 
@@ -469,7 +493,7 @@ class Command(BaseCommand):
             )
 
         services_seed = [
-            ("Mock Intervyu", "Мок-интервью", "Mock Interview", "Texnik suhbatga tayyorlaning", "Подготовка к техсобеседованию", "Prepare for technical interviews", "MessageSquare", "/mock", 1),
+            ("Sinov suhbati", "Пробное собеседование", "Trial Interview", "Texnik suhbatga tayyorlaning", "Подготовка к техсобеседованию", "Prepare for technical interviews", "MessageSquare", "/exam", 1),
             ("PDP Do'kon", "PDP Магазин", "PDP Shop", "Tangalarni sovg'alarga almashtiring", "Обменяйте монеты на мерч", "Redeem coins for merch", "ShoppingBag", "/shop", 2),
             ("Sertifikatlar", "Сертификаты", "Certificates", "Kurs sertifikatlarini yuklab oling", "Скачайте сертификаты курса", "Download course certificates", "Award", "/profile", 3),
             ("Tadbirlar", "События", "Events", "Bepul master-klass va konferensiyalar", "Бесплатные мастер-классы", "Free masterclasses & meetups", "Award", "/events", 4),
@@ -550,18 +574,23 @@ class Command(BaseCommand):
                 "created_by": main_teacher,
             },
         )
-        TrialQuestion.objects.get_or_create(
-            course=frontend_course,
-            tier=TrialQuestion.Tier.JUNIOR,
-            order=1,
-            defaults={
-                "title": "Virtual DOM nima va nega tez?",
-                "level": "Junior",
-                "stat": "Tez-tez so'raladi",
-                "short_answer": "Virtual DOM bu real DOM ning xotiradagi yengil nusxasi; React diffing orqali faqat o'zgargan qismlarni yangilaydi.",
-                "created_by": main_teacher,
-            },
-        )
+        from apps.assessments.trial_questions_catalog import ALL_TRIAL_QUESTIONS
+
+        for entry in ALL_TRIAL_QUESTIONS:
+            TrialQuestion.objects.update_or_create(
+                course=frontend_course,
+                tier=entry["tier"],
+                title=entry["title"],
+                defaults={
+                    "order": entry["order"],
+                    "level": entry["level"],
+                    "stat": entry["stat"],
+                    "short_answer": entry["short_answer"],
+                    "code_example": entry["code_example"],
+                    "tip": entry["tip"],
+                    "created_by": main_teacher,
+                },
+            )
 
         # 13. Real-time Chat & Notifications
         if not ChatRoom.objects.filter(participants=student, room_type=ChatRoom.RoomType.DIRECT).exists():

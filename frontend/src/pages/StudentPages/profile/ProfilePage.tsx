@@ -1,5 +1,6 @@
 // i18nProfilePage.tsx
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useRef, type ChangeEvent, type ReactNode } from "react";
+import { isAxiosError } from "axios";
 import {
   motion,
   AnimatePresence,
@@ -19,7 +20,6 @@ import {
   Edit3,
   Camera,
   Briefcase,
-  CheckCircle2,
   Lock,
   Eye,
   X,
@@ -31,58 +31,26 @@ import {
   Plus,
   Check,
   Pencil,
+  AlertCircle,
+  Send,
+  Trash2,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { authApi } from "../../../features/auth/api/auth.api";
-import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
+import {
+  useCertificatesQuery,
+  useDeleteAvatarMutation,
+  useStudentProfileQuery,
+  useUpdateStudentSettingsMutation,
+  useUploadAvatarMutation,
+  type StudentProfileResponse,
+} from "../../../shared/api/queries/student.queries";
+import type { CertificateItem } from "../../../shared/api/student.api";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import { useTranslation } from "react-i18next";
-
-type LiveProfile = {
-  name?: string;
-  role_title?: string;
-  email?: string;
-  phone?: string;
-  location?: string;
-  city?: string;
-  joined_date?: string;
-  bio?: string;
-  skills?: string[];
-};
-
-const STUDENT_DATA = {
-  name: "",
-  role: "",
-  email: "",
-  phone: "",
-  location: "",
-  joinedDate: "",
-  bio: "",
-  stats: { rank: 0, points: 0, courses: 0, certificates: 0 },
-  skills: [] as string[],
-  recentActivity: [] as Array<{
-    id: number;
-    text: string;
-    date: string;
-    icon: LucideIcon;
-  }>,
-};
-
-const USER_BALANCE = 400000;
-
-interface Certificate {
-  id: number;
-  title: string;
-  progress: number;
-}
-
-const CERTIFICATES: Certificate[] = [
-  { id: 1, title: "Foundation C++", progress: 100 },
-  { id: 2, title: "Python Backend Course", progress: 0 },
-];
 
 const stagger: Variants = {
   hidden: {},
@@ -147,14 +115,8 @@ function Card({
   );
 }
 
-function BillingBlock() {
+function BillingBlock({ balanceValue }: { balanceValue: number }) {
   const { t } = useTranslation("studentProfile");
-  const [balance, setBalance] = useState(0);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setBalance(USER_BALANCE), 200);
-    return () => clearTimeout(timer);
-  }, []);
 
   return (
     <div className="mt-6 border-t border-[var(--settings-border)] pt-6">
@@ -169,7 +131,7 @@ function BillingBlock() {
                       [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.16)]"
         >
           <NumberFlow
-            value={balance}
+            value={Number.isFinite(balanceValue) ? balanceValue : 0}
             format={{ style: "currency", currency: "UZS" }}
           />
         </p>
@@ -178,12 +140,61 @@ function BillingBlock() {
   );
 }
 
-function HeroCard({ profile }: { profile: LiveProfile | null }) {
+const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+function HeroCard({ profile }: { profile: StudentProfileResponse | null }) {
   const { t } = useTranslation("studentProfile");
   const authUser = useAuthStore((s) => s.user);
+  const uploadAvatarMutation = useUploadAvatarMutation();
+  const deleteAvatarMutation = useDeleteAvatarMutation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const isAvatarBusy =
+    uploadAvatarMutation.isPending || deleteAvatarMutation.isPending;
+
   const displayName = profile?.name || authUser?.full_name || "";
   const displayRole = profile?.role_title || "";
   const displayBio = profile?.bio || "";
+  const balanceValue = Number(profile?.balance_uzs ?? 0);
+
+  const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setAvatarError(null);
+
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+      setAvatarError("Faqat JPG, PNG yoki WEBP rasm yuklang.");
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      setAvatarError("Rasm hajmi 5 MB dan oshmasligi kerak.");
+      return;
+    }
+
+    try {
+      await uploadAvatarMutation.mutateAsync(file);
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setAvatarError(msg || "Rasm yuklashda xatolik yuz berdi.");
+    }
+  };
+
+  const handleAvatarDelete = async () => {
+    if (!profile?.avatar_url || isAvatarBusy) return;
+    setAvatarError(null);
+    try {
+      await deleteAvatarMutation.mutateAsync();
+    } catch (err: unknown) {
+      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(err)
+        ? err.response?.data?.error?.message || err.response?.data?.detail
+        : undefined;
+      setAvatarError(msg || "Rasmni o'chirishda xatolik yuz berdi.");
+    }
+  };
 
   return (
     <Card className="shadow-lg">
@@ -194,42 +205,109 @@ function HeroCard({ profile }: { profile: LiveProfile | null }) {
 
       <div className="-mt-14 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:text-left">
         <div className="relative shrink-0">
-          <div
-            className="flex size-28 items-center justify-center rounded-full
-                          border-4 border-[#00b533] bg-[var(--settings-card)]
-                          ring-1 ring-white/20 dark:ring-white/10
-                          shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_14px_rgba(0,0,0,0.18)]
-                          sm:size-32"
+          <button
+            type="button"
+            onClick={() => !isAvatarBusy && fileInputRef.current?.click()}
+            disabled={isAvatarBusy}
+            aria-label={
+              profile?.avatar_url ? "Rasmni o'zgartirish" : "Rasm qo'yish"
+            }
+            title={
+              profile?.avatar_url ? "Rasmni o'zgartirish" : "Rasm qo'yish"
+            }
+            className="flex size-28 items-center justify-center overflow-hidden rounded-full
+                       border-4 border-[#00b533] bg-[var(--settings-card)]
+                       ring-1 ring-white/20 dark:ring-white/10
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_14px_rgba(0,0,0,0.18)]
+                       transition-opacity hover:opacity-90 disabled:opacity-70
+                       cursor-pointer sm:size-32"
           >
-            <User className="size-14 text-gray-400" />
-          </div>
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={displayName}
+                className="size-full object-cover"
+              />
+            ) : (
+              <User className="size-14 text-gray-400" />
+            )}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleAvatarChange}
+            className="hidden"
+          />
+          {profile?.avatar_url && (
+            <motion.button
+              type="button"
+              onClick={handleAvatarDelete}
+              disabled={isAvatarBusy}
+              aria-label="Rasmni o'chirish"
+              title="Rasmni o'chirish"
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              transition={SPRING}
+              className="absolute bottom-0 left-0 rounded-full bg-red-600 p-2.5 text-white
+                         shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)]
+                         hover:bg-red-700 disabled:opacity-60"
+            >
+              {deleteAvatarMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Trash2 className="size-4" />
+              )}
+            </motion.button>
+          )}
           <motion.button
             type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isAvatarBusy}
             aria-label={t("hero.changeAvatarAria")}
+            title={
+              profile?.avatar_url ? "Rasmni o'zgartirish" : "Rasm qo'yish"
+            }
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             transition={SPRING}
             className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2.5 text-white
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)]
-                       hover:bg-[#00992b]"
+                       hover:bg-[#00992b] disabled:opacity-60"
           >
-            <Camera className="size-4" />
+            {uploadAvatarMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Camera className="size-4" />
+            )}
           </motion.button>
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
+          <h2 className="break-words [overflow-wrap:anywhere] text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
             {displayName}
           </h2>
           <p className="font-semibold text-[#00b533]">{displayRole}</p>
         </div>
-        <Button
-          variant="secondary"
-          className="shrink-0 gap-2 rounded-[14px] px-4 py-2.5
-                     shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
-        >
-          <Edit3 className="size-4" /> {t("hero.edit")}
-        </Button>
+        <Link to="/settings" className="shrink-0">
+          <Button
+            variant="secondary"
+            className="shrink-0 gap-2 rounded-[14px] px-4 py-2.5
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.10)]"
+          >
+            <Edit3 className="size-4" /> {t("hero.edit")}
+          </Button>
+        </Link>
       </div>
+
+      {avatarError && (
+        <p
+          role="alert"
+          className="mt-3 flex items-center gap-1.5 text-xs font-medium text-red-500"
+        >
+          <AlertCircle className="size-3.5 shrink-0" />
+          {avatarError}
+        </p>
+      )}
 
       <p
         className="mt-4 break-words text-center text-sm leading-relaxed
@@ -238,17 +316,18 @@ function HeroCard({ profile }: { profile: LiveProfile | null }) {
         {displayBio}
       </p>
 
-      <BillingBlock />
+      <BillingBlock balanceValue={balanceValue} />
     </Card>
   );
 }
 
 function CertificatesSection({ studentName }: { studentName: string }) {
   const { t } = useTranslation("studentProfile");
-  const [selected, setSelected] = useState<Certificate | null>(null);
+  const { data: certificates = [], isLoading } = useCertificatesQuery();
+  const [selected, setSelected] = useState<CertificateItem | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const open = (cert: Certificate) => {
+  const open = (cert: CertificateItem) => {
     setSelected(cert);
     dialog.current?.showModal();
   };
@@ -259,95 +338,107 @@ function CertificatesSection({ studentName }: { studentName: string }) {
         <Award className="size-5 text-[#00b533]" /> {t("certificates.title")}
       </h3>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {CERTIFICATES.map((c) => {
-          const unlocked = c.progress === 100;
-          return (
-            <motion.button
-              key={c.id}
-              type="button"
-              onClick={unlocked ? () => open(c) : undefined}
-              aria-disabled={!unlocked}
-              aria-label={
-                unlocked
-                  ? t("certificates.openAria", { title: c.title })
-                  : t("certificates.lockedAria", { title: c.title })
-              }
-              whileHover={unlocked ? { y: -4 } : undefined}
-              whileTap={
-                unlocked ? { scale: 0.97 } : { x: [0, -6, 6, -4, 4, 0] }
-              }
-              transition={SPRING}
-              className={`relative min-w-0 overflow-hidden rounded-[20px] border-2
-                          bg-[var(--settings-bg)] p-2
-                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                          shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.08)]
-                          ${
-                            unlocked
-                              ? "border-[#00b533]"
-                              : "cursor-not-allowed border-[var(--settings-border)]"
-                          }`}
-            >
-              <div
-                className="relative flex h-full min-h-52 items-center justify-center
-                              overflow-hidden rounded-[14px]
-                              border border-dashed border-[var(--settings-border)]
-                              bg-[var(--settings-card)] p-3"
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Skeleton height={220} borderRadius={20} />
+          <Skeleton height={220} borderRadius={20} />
+        </div>
+      ) : certificates.length === 0 ? (
+        <p className="py-6 text-center text-sm text-[var(--settings-text-muted)]">
+          Sertifikatlar hali mavjud emas.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {certificates.map((c) => {
+            const unlocked = c.progress === 100;
+            const imgSrc = c.certificate_url || certificate;
+            return (
+              <motion.button
+                key={c.id}
+                type="button"
+                onClick={unlocked ? () => open(c) : undefined}
+                aria-disabled={!unlocked}
+                aria-label={
+                  unlocked
+                    ? t("certificates.openAria", { title: c.title })
+                    : t("certificates.lockedAria", { title: c.title })
+                }
+                whileHover={unlocked ? { y: -4 } : undefined}
+                whileTap={
+                  unlocked ? { scale: 0.97 } : { x: [0, -6, 6, -4, 4, 0] }
+                }
+                transition={SPRING}
+                className={`relative min-w-0 overflow-hidden rounded-[20px] border-2
+                            bg-[var(--settings-bg)] p-2
+                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                            shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.08)]
+                            ${
+                              unlocked
+                                ? "border-[#00b533]"
+                                : "cursor-not-allowed border-[var(--settings-border)]"
+                            }`}
               >
-                <img
-                  src={certificate}
-                  alt={c.title}
-                  loading="lazy"
-                  draggable={false}
-                  className={`h-full max-h-44 w-full object-contain transition-all duration-500
-                    ${
-                      unlocked
-                        ? "opacity-100 drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
-                        : "select-none opacity-40 blur-[6px] grayscale"
-                    }`}
-                />
+                <div
+                  className="relative flex h-full min-h-52 items-center justify-center
+                                overflow-hidden rounded-[14px]
+                                border border-dashed border-[var(--settings-border)]
+                                bg-[var(--settings-card)] p-3"
+                >
+                  <img
+                    src={imgSrc}
+                    alt={c.title}
+                    loading="lazy"
+                    draggable={false}
+                    className={`h-full max-h-44 w-full object-contain transition-all duration-500
+                      ${
+                        unlocked
+                          ? "opacity-100 drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
+                          : "select-none opacity-40 blur-[6px] grayscale"
+                      }`}
+                  />
 
-                {!unlocked && (
-                  <div
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-2
-                                  bg-[var(--settings-card)]/40 p-4 text-center"
-                  >
-                    <span
-                      className="rounded-full border border-[var(--settings-border)]
-                                     bg-[var(--settings-card)] p-3
-                                     ring-1 ring-white/10 dark:ring-white/[0.06]
-                                     shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_rgba(0,0,0,0.16)]"
+                  {!unlocked && (
+                    <div
+                      className="absolute inset-0 flex flex-col items-center justify-center gap-2
+                                    bg-[var(--settings-card)]/40 p-4 text-center"
                     >
-                      <Lock className="size-5" />
+                      <span
+                        className="rounded-full border border-[var(--settings-border)]
+                                       bg-[var(--settings-card)] p-3
+                                       ring-1 ring-white/10 dark:ring-white/[0.06]
+                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_rgba(0,0,0,0.16)]"
+                      >
+                        <Lock className="size-5" />
+                      </span>
+                      <p className="break-words text-sm font-bold">{c.title}</p>
+                      <p className="text-xs text-[var(--settings-text-muted)]">
+                        {t("certificates.lockedHint")}
+                      </p>
+                    </div>
+                  )}
+
+                  {unlocked && (
+                    <span
+                      className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2
+                                     items-center gap-1.5 rounded-full
+                                     bg-[var(--settings-card)]/90 px-3 py-1
+                                     text-xs font-semibold text-[#00b533]
+                                     ring-1 ring-white/20 backdrop-blur-md
+                                     shadow-[0_2px_8px_rgba(0,0,0,0.16)]"
+                    >
+                      <Eye className="size-3.5" /> {t("certificates.view")}
                     </span>
-                    <p className="break-words text-sm font-bold">{c.title}</p>
-                    <p className="text-xs text-[var(--settings-text-muted)]">
-                      {t("certificates.lockedHint")}
-                    </p>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                {unlocked && (
-                  <span
-                    className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2
-                                   items-center gap-1.5 rounded-full
-                                   bg-[var(--settings-card)]/90 px-3 py-1
-                                   text-xs font-semibold text-[#00b533]
-                                   ring-1 ring-white/20 backdrop-blur-md
-                                   shadow-[0_2px_8px_rgba(0,0,0,0.16)]"
-                  >
-                    <Eye className="size-3.5" /> {t("certificates.view")}
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-2 truncate px-1 text-left text-sm font-bold tracking-[-0.01em]">
-                {c.title}
-              </p>
-            </motion.button>
-          );
-        })}
-      </div>
+                <p className="mt-2 truncate px-1 text-left text-sm font-bold tracking-[-0.01em]">
+                  {c.title}
+                </p>
+              </motion.button>
+            );
+          })}
+        </div>
+      )}
 
       <dialog
         ref={dialog}
@@ -367,7 +458,7 @@ function CertificatesSection({ studentName }: { studentName: string }) {
           <X className="size-5" />
         </button>
         <img
-          src={certificate}
+          src={selected?.certificate_url || certificate}
           alt={selected?.title ?? t("certificates.certificateAlt")}
           className="mx-auto max-h-56 w-full object-contain
                      drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
@@ -383,11 +474,26 @@ function CertificatesSection({ studentName }: { studentName: string }) {
   );
 }
 
-function SkillsSection() {
+function SkillsSection({ initialSkills }: { initialSkills: string[] }) {
   const { t } = useTranslation("studentProfile");
-  const [skills, setSkills] = useState<string[]>(STUDENT_DATA.skills);
+  const updateSettingsMutation = useUpdateStudentSettingsMutation();
+  const [draftSkills, setDraftSkills] = useState<string[] | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const skills = draftSkills ?? initialSkills;
+
+  const persistSkills = async (next: string[]) => {
+    setSaveError(null);
+    setDraftSkills(next);
+    try {
+      await updateSettingsMutation.mutateAsync({ skills: next });
+      setDraftSkills(null);
+    } catch {
+      setSaveError("Ko'nikmalarni saqlashda xatolik yuz berdi.");
+    }
+  };
 
   const addSkill = () => {
     const trimmed = draft.trim();
@@ -396,12 +502,14 @@ function SkillsSection() {
       setDraft("");
       return;
     }
-    setSkills((prev) => [...prev, trimmed]);
+    const next = [...skills, trimmed];
     setDraft("");
+    void persistSkills(next);
   };
 
   const removeSkill = (skill: string) => {
-    setSkills((prev) => prev.filter((s) => s !== skill));
+    const next = skills.filter((s) => s !== skill);
+    void persistSkills(next);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -524,18 +632,24 @@ function SkillsSection() {
           </motion.button>
         </motion.div>
       )}
+      {saveError && (
+        <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-500">
+          <AlertCircle className="size-3.5 shrink-0" />
+          {saveError}
+        </p>
+      )}
     </Card>
   );
 }
 
-function ContactSection({ profile }: { profile: LiveProfile | null }) {
+function ContactSection({ profile }: { profile: StudentProfileResponse | null }) {
   const { t } = useTranslation("studentProfile");
   const authUser = useAuthStore((s) => s.user);
 
   const contacts: { label: string; value: string; icon: LucideIcon }[] = [
     {
       label: t("contacts.labels.email"),
-      value: profile?.email || "—",
+      value: profile?.backup_email || profile?.email || "—",
       icon: Mail,
     },
     {
@@ -545,9 +659,20 @@ function ContactSection({ profile }: { profile: LiveProfile | null }) {
     },
     {
       label: t("contacts.labels.location"),
-      value: profile?.location || profile?.city || "—",
+      value: profile?.city || profile?.location || "—",
       icon: MapPin,
     },
+    ...(profile?.telegram
+      ? [
+          {
+            label: "Telegram",
+            value: profile.telegram.startsWith("@")
+              ? profile.telegram
+              : `@${profile.telegram}`,
+            icon: Send,
+          },
+        ]
+      : []),
     {
       label: t("contacts.labels.joined"),
       value: profile?.joined_date || "—",
@@ -698,7 +823,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
-                  <SkillsSection />
+                  <SkillsSection initialSkills={profile?.skills ?? []} />
                   <ContactSection profile={profile} />
                   <LogoutSection />
                 </div>

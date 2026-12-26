@@ -16,6 +16,7 @@ export const settings = {
     backupEmail: "Backup Email",
     telegram: "Telegram",
     save: "Save",
+    saved: "Saved",
     subtitle: "Personal account information",
   },
   security: {

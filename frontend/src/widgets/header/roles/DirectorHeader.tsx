@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   Bell,
-  CircleHelp,
   Menu,
   Building2,
   CalendarRange,

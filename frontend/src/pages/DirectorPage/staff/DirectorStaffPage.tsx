@@ -448,10 +448,6 @@ export default function DirectorStaffPage() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
 
-  useEffect(() => {
-    setPage(1);
-  }, [query, branch]);
-
   const activeCount = STAFF.filter((s) => s.status === "active").length;
   const vacationCount = STAFF.filter((s) => s.status === "vacation").length;
   const activePct = Math.round((activeCount / STAFF.length) * 100);

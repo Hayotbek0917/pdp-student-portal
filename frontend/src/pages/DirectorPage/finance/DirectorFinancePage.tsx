@@ -377,10 +377,6 @@ export default function DirectorFinancePage() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
 
-  useEffect(() => {
-    setPage(1);
-  }, [query, branch, period]);
-
   const totalDebt = 184_500_000;
   const debtorCount = 42;
   const avgOverdue = 11.4;
@@ -400,7 +396,8 @@ export default function DirectorFinancePage() {
   const toggleOne = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };

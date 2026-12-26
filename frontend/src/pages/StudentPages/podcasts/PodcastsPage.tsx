@@ -1,67 +1,36 @@
 // i18nPodcastsPage.tsx
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   motion,
   AnimatePresence,
   MotionConfig,
   type Variants,
 } from "framer-motion";
-import { MicrochipIcon, Play, Search, X } from "lucide-react";
-import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
-import "react-loading-skeleton/dist/skeleton.css";
+import {
+  ExternalLink,
+  Maximize2,
+  MicrochipIcon,
+  Minimize2,
+  Play,
+  Search,
+  X,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
+import {
+  PODCAST_VIDEOS,
+  type PodcastLang,
+  type PodcastVideo,
+} from "./podcastsCatalog";
 
-// ─── Namuna videolar (YouTube ID lari) ───
-interface Video {
-  id: number;
-  youtubeId: string;
-  title: string;
-  author: string;
-  views: string;
-  date: string;
-}
-
-const YOUTUBE_VIDEOS: Video[] = [
-  {
-    id: 1,
-    youtubeId: "RVnSo4Vuqv4",
-    title: "React 19 yangiliklari: Server Components va Actions",
-    author: "PDP Academy",
-    views: "12K ko'rishlar",
-    date: "2 kun oldin",
-  },
-  {
-    id: 2,
-    youtubeId: "RVnSo4Vuqv4",
-    title: "JavaScript-da tezkor kod yozish sirlari",
-    author: "Sardor Mirzayev",
-    views: "8.5K ko'rishlar",
-    date: "1 hafta oldin",
-  },
-  {
-    id: 3,
-    youtubeId: "RVnSo4Vuqv4",
-    title: "Karyera va IT: Junior-dan Middle-ga qanday o'tish mumkin?",
-    author: "Azizbek Karimov",
-    views: "24K ko'rishlar",
-    date: "3 hafta oldin",
-  },
-  {
-    id: 4,
-    youtubeId: "RVnSo4Vuqv4",
-    title: "Dizayn tizimlari va UI/UX asoslari",
-    author: "Madina Ergasheva",
-    views: "15K ko'rishlar",
-    date: "1 oy oldin",
-  },
-];
+type LangTab = "all" | PodcastLang;
 
 const stagger: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.08 } },
+  show: { transition: { staggerChildren: 0.02 } },
 };
 const rise: Variants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 16 },
   show: {
     opacity: 1,
     y: 0,
@@ -69,26 +38,13 @@ const rise: Variants = {
   },
 };
 
-const VideoSkeleton = () => (
-  <SkeletonTheme
-    baseColor="var(--settings-border)"
-    highlightColor="var(--settings-card)"
-  >
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-      {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-        <Skeleton key={i} height={300} borderRadius={24} />
-      ))}
-    </div>
-  </SkeletonTheme>
-);
-
 // maxresdefault bo'lmasa hqdefault ishlatiladi
 function Poster({
   video,
   title,
   onPlay,
 }: {
-  video: Video;
+  video: PodcastVideo;
   title: string;
   onPlay: () => void;
 }) {
@@ -99,13 +55,33 @@ function Poster({
     <>
       <img
         src={src}
-        alt=""
+        alt={video.title}
         loading="lazy"
         onError={() =>
           setSrc(`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`)
         }
         className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />
+      <span
+        className={`pointer-events-none absolute left-2.5 top-2.5 rounded-full px-2 py-0.5
+                    text-[10px] font-bold uppercase tracking-[0.1em] backdrop-blur-md
+                    ring-1 ring-inset ring-white/20 ${
+                      video.lang === "uz"
+                        ? "bg-[#00b533]/85 text-white"
+                        : "bg-sky-600/85 text-white"
+                    }`}
+      >
+        {video.lang === "uz" ? "UZ" : "EN"}
+      </span>
+      {video.duration && (
+        <span
+          className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md
+                     bg-black/80 px-1.5 py-0.5 text-[11px] font-semibold
+                     tabular-nums text-white backdrop-blur-sm"
+        >
+          {video.duration}
+        </span>
+      )}
       <button
         type="button"
         onClick={onPlay}
@@ -116,7 +92,7 @@ function Poster({
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.92 }}
           transition={{ type: "spring", stiffness: 300, damping: 18 }}
-          className="flex size-10 items-center justify-center rounded-full bg-red-600 text-white shadow-xl sm:size-12"
+          className="flex size-11 items-center justify-center rounded-full bg-red-600 text-white shadow-xl sm:size-12"
         >
           <Play className="ml-0.5 size-4 fill-current sm:size-5" />
         </motion.span>
@@ -130,7 +106,7 @@ function VideoCard({
   playing,
   onPlay,
 }: {
-  video: Video;
+  video: PodcastVideo;
   playing: boolean;
   onPlay: () => void;
 }) {
@@ -139,7 +115,7 @@ function VideoCard({
       layout
       variants={rise}
       whileHover={{ y: -4 }}
-      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[24px]
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[22px]
                   border bg-[var(--settings-card)] p-3 shadow-sm
                   transition-[border-color,box-shadow] duration-300 hover:shadow-lg
                   ${
@@ -151,21 +127,26 @@ function VideoCard({
       {playing && (
         <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#00b533]/10 blur-3xl" />
       )}
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-black">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-black">
         <Poster video={video} title={video.title} onPlay={onPlay} />
       </div>
 
-      <div className="mt-3 min-w-0 px-0.5 pb-1">
+      <div className="mt-3 min-w-0 flex-1 flex flex-col justify-between px-0.5 pb-1">
         <h3
           className="line-clamp-2 break-words text-sm font-bold leading-snug
-                     transition-colors group-hover:text-[#00b533] sm:text-base"
+                     transition-colors group-hover:text-[#00b533]"
           title={video.title}
         >
           {video.title}
         </h3>
-        <p className="mt-1 truncate text-xs font-medium text-[var(--settings-text-muted)]">
-          {video.author}
-        </p>
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs font-medium text-[var(--settings-text-muted)]">
+          <span className="truncate">{video.author}</span>
+          {video.views && (
+            <span className="shrink-0 tabular-nums opacity-75">
+              {video.views.replace(" views", "")}
+            </span>
+          )}
+        </div>
       </div>
     </motion.article>
   );
@@ -173,57 +154,72 @@ function VideoCard({
 
 export default function PodcastsPage() {
   const { t } = useTranslation("studentPodcasts");
-  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeVideo, setActiveVideo] = useState<Video | null>(null);
+  const [activeLang, setActiveLang] = useState<LangTab>("all");
+  const [activeVideo, setActiveVideo] = useState<PodcastVideo | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  const openFullscreen = (video: Video) => {
+  const openPlayer = (video: PodcastVideo) => {
     setActiveVideo(video);
-    requestAnimationFrame(() => {
-      overlayRef.current?.requestFullscreen?.().catch(() => {});
-    });
+    setIsExpanded(false);
   };
 
-  const closeFullscreen = () => {
+  const closePlayer = () => {
     if (document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {});
     }
     setActiveVideo(null);
+    setIsExpanded(false);
   };
 
   useEffect(() => {
-    const onFullscreenChange = () => {
-      if (!document.fullscreenElement) setActiveVideo(null);
-    };
+    if (!activeVideo) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeFullscreen();
+      if (e.key === "Escape" && !document.fullscreenElement) {
+        closePlayer();
+      }
     };
-    document.addEventListener("fullscreenchange", onFullscreenChange);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [activeVideo]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const filteredVideos = YOUTUBE_VIDEOS.filter(
-    (video) =>
-      video.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      video.author.toLowerCase().includes(searchQuery.toLowerCase()),
+  const counts = useMemo(
+    () => ({
+      all: PODCAST_VIDEOS.length,
+      uz: PODCAST_VIDEOS.filter((v) => v.lang === "uz").length,
+      en: PODCAST_VIDEOS.filter((v) => v.lang === "en").length,
+    }),
+    [],
   );
+
+  const filteredVideos = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return PODCAST_VIDEOS.filter((video) => {
+      const matchesLang = activeLang === "all" || video.lang === activeLang;
+      const matchesSearch =
+        !q ||
+        video.title.toLowerCase().includes(q) ||
+        video.author.toLowerCase().includes(q);
+      return matchesLang && matchesSearch;
+    });
+  }, [activeLang, searchQuery]);
+
+  const tabs: { id: LangTab; label: string; count: number }[] = [
+    { id: "all", label: "Barchasi", count: counts.all },
+    { id: "uz", label: "O'zbekcha", count: counts.uz },
+    { id: "en", label: "Inglizcha", count: counts.en },
+  ];
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
+          <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <span
                 className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
@@ -233,9 +229,14 @@ export default function PodcastsPage() {
               >
                 <MicrochipIcon className="size-5" />
               </span>
-              <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                {t("page.title")}
-              </h1>
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                  {t("page.title")}
+                </h1>
+                <p className="text-xs text-[var(--settings-text-muted)]">
+                  Jami {filteredVideos.length} ta IT podkast
+                </p>
+              </div>
             </div>
 
             <div className="group relative w-full shrink-0 sm:w-72">
@@ -261,17 +262,62 @@ export default function PodcastsPage() {
             </div>
           </div>
 
+          {/* Language filter tabs */}
+          <div
+            role="tablist"
+            aria-label="Podkast tili"
+            className="mb-7 flex w-full items-center gap-1.5 overflow-x-auto rounded-[16px]
+                       border border-[var(--settings-border)] bg-[var(--settings-card)] p-1.5
+                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.06)]
+                       [scrollbar-width:none] sm:w-fit"
+          >
+            {tabs.map((tab) => {
+              const active = activeLang === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveLang(tab.id)}
+                  className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap
+                             rounded-[12px] px-4 py-2 text-sm font-semibold transition-colors
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40"
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="podcasts-lang-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-[12px] bg-[#00b533]
+                                 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,181,51,0.3)]"
+                    />
+                  )}
+                  <span
+                    className={
+                      active
+                        ? "text-white"
+                        : "text-[var(--settings-text-muted)]"
+                    }
+                  >
+                    {tab.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-[var(--settings-bg)] text-[var(--settings-text-muted)]"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <AnimatePresence mode="wait">
-            {isLoading ? (
-              <motion.div
-                key="skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <VideoSkeleton />
-              </motion.div>
-            ) : filteredVideos.length === 0 ? (
+            {filteredVideos.length === 0 ? (
               <motion.div
                 key="empty"
                 initial={{ opacity: 0 }}
@@ -284,18 +330,18 @@ export default function PodcastsPage() {
               </motion.div>
             ) : (
               <motion.div
-                key="content"
+                key={`content-${activeLang}`}
                 variants={stagger}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
               >
                 {filteredVideos.map((video) => (
                   <VideoCard
                     key={video.id}
                     video={video}
                     playing={activeVideo?.id === video.id}
-                    onPlay={() => openFullscreen(video)}
+                    onPlay={() => openPlayer(video)}
                   />
                 ))}
               </motion.div>
@@ -304,35 +350,104 @@ export default function PodcastsPage() {
         </div>
       </div>
 
-      <AnimatePresence>
-        {activeVideo && (
-          <motion.div
-            ref={overlayRef}
-            key="fullscreen-player"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black"
-          >
-            <button
-              type="button"
-              onClick={closeFullscreen}
-              aria-label={t("player.close")}
-              className="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20"
-            >
-              <X className="size-5" />
-            </button>
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {activeVideo && (
+              <motion.div
+                key="podcast-player-modal"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={closePlayer}
+                className={`fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 backdrop-blur-sm ${
+                  isExpanded ? "p-0" : "p-3 sm:p-6"
+                }`}
+              >
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={activeVideo.title}
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className={`flex flex-col overflow-hidden bg-[#0b0f17] ring-1 ring-white/10 shadow-2xl ${
+                    isExpanded
+                      ? "size-full rounded-none"
+                      : "w-full max-w-5xl max-h-[92dvh] rounded-[20px]"
+                  }`}
+                >
+                  {/* Top control bar — keeps X/Resize completely separate from YouTube's Settings/CC/Volume buttons */}
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#0d131d] px-4 py-2.5 text-white">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold leading-tight">
+                        {activeVideo.title}
+                      </p>
+                      <p className="truncate text-xs text-white/60">
+                        {activeVideo.author}
+                        {activeVideo.duration ? ` · ${activeVideo.duration}` : ""}
+                      </p>
+                    </div>
 
-            <iframe
-              className="size-full border-0"
-              src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?autoplay=1&rel=0`}
-              title={activeVideo.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
-          </motion.div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <a
+                        href={`https://www.youtube.com/watch?v=${activeVideo.youtubeId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="YouTube'da ochish"
+                        title="YouTube'da ochish"
+                        className="inline-flex size-9 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+                      >
+                        <ExternalLink className="size-4" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setIsExpanded((v) => !v)}
+                        aria-label={isExpanded ? "Kichraytirish" : "Kattalashtirish"}
+                        title={isExpanded ? "Kichraytirish" : "Kattalashtirish"}
+                        className="inline-flex size-9 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+                      >
+                        {isExpanded ? (
+                          <Minimize2 className="size-4" />
+                        ) : (
+                          <Maximize2 className="size-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={closePlayer}
+                        aria-label={t("player.close")}
+                        title={t("player.close")}
+                        className="inline-flex size-9 items-center justify-center rounded-xl bg-red-600/90 text-white transition hover:bg-red-600"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* YouTube player — ALL native controls (quality, speed, CC, volume, fullscreen) remain fully clickable */}
+                  <div
+                    className={`relative w-full bg-black ${
+                      isExpanded ? "min-h-0 flex-1" : "aspect-video max-h-[calc(92dvh-60px)]"
+                    }`}
+                  >
+                    <iframe
+                      className="size-full border-0"
+                      src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?autoplay=1&rel=0&controls=1&fs=1&playsinline=1`}
+                      title={activeVideo.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                    />
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </MotionConfig>
   );
 }

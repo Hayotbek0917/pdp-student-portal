@@ -292,6 +292,16 @@ class AvatarUploadView(APIView):
         )
         return Response(UserSummarySerializer(user, context={"request": request}).data)
 
+    @extend_schema(
+        tags=["Profile & Settings"],
+        summary="Delete Profile Avatar",
+        description="Removes the authenticated user's profile picture.",
+        responses={200: UserSummarySerializer},
+    )
+    def delete(self, request):
+        user = services.delete_avatar(user=request.user)
+        return Response(UserSummarySerializer(user, context={"request": request}).data)
+
 
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]

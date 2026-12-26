@@ -575,6 +575,7 @@ class WeeklyStudyActivity(TimeStampedModel):
     )
     date = models.DateField(db_index=True)
     hours = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    minutes = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         db_table = "academics_weekly_activity"
@@ -584,5 +585,9 @@ class WeeklyStudyActivity(TimeStampedModel):
             models.CheckConstraint(
                 condition=Q(hours__gte=0, hours__lte=24),
                 name="chk_weekly_activity_hours_range",
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(minutes__gte=0, minutes__lte=1440),
+                name="chk_weekly_activity_minutes_range",
+            ),
         ]

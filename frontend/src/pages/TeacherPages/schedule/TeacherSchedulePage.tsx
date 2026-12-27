@@ -9,6 +9,7 @@ import {
   AnimatePresence,
   MotionConfig,
   motion,
+  spring,
   useMotionValue,
   useSpring,
 } from "framer-motion";
@@ -16,6 +17,7 @@ import NumberFlow from "@number-flow/react";
 import {
   BookOpen,
   Calendar,
+  CalendarDays,
   Clock,
   Layers,
   MapPin,
@@ -344,9 +346,22 @@ const TeacherSchedulePage = () => {
             className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div>
-              <h1 className="font-heading text-[26px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[32px]">
-                Haftalik dars jadvali
-              </h1>
+              <div className="flex items-start gap-3">
+                <motion.span
+                  initial={{ rotate: -180, scale: 0 }}
+                  animate={{ rotate: 0, scale: 1 }}
+                  transition={spring}
+                  className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                >
+                  <CalendarDays className="size-5" aria-hidden="true" />
+                </motion.span>
+                <div>
+                  <h1 className="font-heading text-[26px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[32px]">
+                    Haftalik dars jadvali
+                  </h1>
+                </div>
+              </div>
+
               <p
                 className={`mt-1 flex items-center gap-1.5 text-[13px] ${MUTED}`}
               >

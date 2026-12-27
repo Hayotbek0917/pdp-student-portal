@@ -1,6 +1,7 @@
 // i18nVideosPage.tsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import {
   ExternalLink,
@@ -10,10 +11,13 @@ import {
   PlaySquare,
   Search,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
+import { usePagination } from "../../../shared/hooks/usePagination";
 import {
   TUTORIAL_VIDEOS,
   type TutorialVideo,
@@ -43,7 +47,6 @@ const VideoSkeleton = () => (
   </SkeletonTheme>
 );
 
-// maxresdefault bo'lmasa hqdefault ishlatiladi
 function Poster({ id, className }: { id: string; className: string }) {
   const [src, setSrc] = useState(
     `https://img.youtube.com/vi/${id}/maxresdefault.jpg`,
@@ -79,14 +82,7 @@ const LangBadge = ({ lang }: { lang: VideoLang }) => (
   </span>
 );
 
-// ─── Asosiy video: keng kinematik banner ───
-function Hero({
-  video,
-  onOpen,
-}: {
-  video: TutorialVideo;
-  onOpen: () => void;
-}) {
+function Hero({ video, onOpen }: { video: TutorialVideo; onOpen: () => void }) {
   return (
     <motion.article
       layout
@@ -130,12 +126,13 @@ function Hero({
   );
 }
 
-// ─── Galereya kartasi ───
 function GalleryCard({
   video,
+  index,
   onOpen,
 }: {
   video: TutorialVideo;
+  index: number;
   onOpen: () => void;
 }) {
   return (
@@ -170,18 +167,23 @@ function GalleryCard({
       </button>
 
       <div className="flex flex-1 flex-col justify-between gap-2 px-1 pb-1 pt-3">
-        <h3
-          className="line-clamp-2 text-sm font-bold leading-snug text-[var(--settings-text)] transition-colors group-hover:text-[#00b533]"
-          title={video.title}
-        >
-          <button
-            type="button"
-            onClick={onOpen}
-            className="text-left focus-visible:outline-none"
+        <div className="flex items-start justify-between gap-2">
+          <h3
+            className="line-clamp-2 text-sm font-bold leading-snug text-[var(--settings-text)] transition-colors group-hover:text-[#00b533]"
+            title={video.title}
           >
-            {video.title}
-          </button>
-        </h3>
+            <button
+              type="button"
+              onClick={onOpen}
+              className="text-left focus-visible:outline-none"
+            >
+              {video.title}
+            </button>
+          </h3>
+          <span className="shrink-0 text-[10px] font-bold tabular-nums text-[var(--settings-text-muted)] opacity-60">
+            #{String(index + 1).padStart(2, "0")}
+          </span>
+        </div>
         <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--settings-text-muted)]">
           <span className="truncate">{video.author}</span>
           {video.views && (
@@ -195,12 +197,91 @@ function GalleryCard({
   );
 }
 
+function Pagination({
+  page,
+  totalPages,
+  canPrev,
+  canNext,
+  prev,
+  next,
+  setPage,
+}: {
+  page: number;
+  totalPages: number;
+  canPrev: boolean;
+  canNext: boolean;
+  prev: () => void;
+  next: () => void;
+  setPage: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1,
+  );
+
+  return (
+    <nav
+      aria-label="Pagination"
+      className="mt-8 flex flex-wrap items-center justify-center gap-2"
+    >
+      <button
+        type="button"
+        onClick={prev}
+        disabled={!canPrev}
+        className="inline-flex items-center gap-1 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 sm:px-4 py-2 text-sm font-semibold text-[var(--settings-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+      >
+        <ChevronLeft className="size-4" />
+        <span className="hidden sm:inline">Oldingi</span>
+      </button>
+
+      <div className="flex items-center gap-1">
+        {pages.map((p, idx) => (
+          <span key={p} className="flex items-center gap-1">
+            {idx > 0 && pages[idx - 1] !== p - 1 && (
+              <span className="px-1 text-[var(--settings-text-muted)]">…</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setPage(p)}
+              aria-current={p === page ? "page" : undefined}
+              className={`min-w-9 rounded-[12px] px-3 py-2 text-sm font-bold tabular-nums transition-colors ${
+                p === page
+                  ? "bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                  : "border border-[var(--settings-border)] bg-[var(--settings-card)] text-[var(--settings-text-muted)] hover:border-[#00b533] hover:text-[#00b533]"
+              }`}
+            >
+              {p}
+            </button>
+          </span>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={next}
+        disabled={!canNext}
+        className="inline-flex items-center gap-1 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 sm:px-4 py-2 text-sm font-semibold text-[var(--settings-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+      >
+        <span className="hidden sm:inline">Keyingi</span>
+        <ChevronRight className="size-4" />
+      </button>
+    </nav>
+  );
+}
+
 export default function VideosPage() {
   const { t, ready } = useLazyTranslation("studentVideos");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeLang, setActiveLang] = useState<LangTab>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get("q") ?? "",
+  );
+  const [activeLang, setActiveLang] = useState<LangTab>(
+    () => (searchParams.get("lang") as LangTab) || "all",
+  );
   const [activeVideo, setActiveVideo] = useState<TutorialVideo | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const openPlayer = (video: TutorialVideo) => {
     setActiveVideo(video);
@@ -214,6 +295,17 @@ export default function VideosPage() {
     setActiveVideo(null);
     setIsExpanded(false);
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement !== inputRef.current) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!activeVideo) return;
@@ -252,9 +344,43 @@ export default function VideosPage() {
     });
   }, [activeLang, searchQuery]);
 
+  const PAGE_SIZE = 12;
+  const { page, setPage, totalPages, range, canPrev, canNext, prev, next } =
+    usePagination({ total: filteredVideos.length, pageSize: PAGE_SIZE });
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeLang, searchQuery, setPage]);
+
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (searchQuery) next.set("q", searchQuery);
+    else next.delete("q");
+    if (activeLang !== "all") next.set("lang", activeLang);
+    else next.delete("lang");
+    if (page > 1) next.set("page", String(page));
+    else next.delete("page");
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, activeLang, page]);
+
+  useEffect(() => {
+    const p = Number(searchParams.get("page") ?? "1");
+    if (Number.isFinite(p) && p > 1) setPage(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!ready) return <VideoSkeleton />;
 
-  const [featured, ...rest] = filteredVideos;
+  const pagedVideos = filteredVideos.slice(range.start, range.end);
+
+  // Hero показываем только на первой странице без фильтров и поиска
+  const showHero = page === 1 && activeLang === "all" && !searchQuery.trim();
+  const featured = showHero ? pagedVideos[0] : undefined;
+  const gridVideos = showHero ? pagedVideos.slice(1) : pagedVideos;
+
   const tabs: { id: LangTab; label: string; count: number }[] = [
     { id: "all", label: "Barchasi", count: counts.all },
     { id: "uz", label: "O'zbekcha", count: counts.uz },
@@ -265,7 +391,6 @@ export default function VideosPage() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
         <div className="mx-auto max-w-7xl">
-          {/* Sarlavha va Qidiruv */}
           <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <span
@@ -289,27 +414,35 @@ export default function VideosPage() {
             <div className="group relative w-full shrink-0 sm:w-72">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />
               <input
+                ref={inputRef}
                 type="text"
                 placeholder={t("search.placeholder")}
                 aria-label={t("search.ariaLabel")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
+                className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-16 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
               />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label={t("search.clear")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
+              <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      inputRef.current?.focus();
+                    }}
+                    aria-label={t("search.clear")}
+                    className="rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+                <kbd className="hidden sm:inline-flex items-center rounded-md border border-[var(--settings-border)] bg-[var(--settings-bg)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--settings-text-muted)]">
+                  /
+                </kbd>
+              </div>
             </div>
           </div>
 
-          {/* Language filter tabs */}
           <div
             role="tablist"
             aria-label="Video tili"
@@ -335,7 +468,11 @@ export default function VideosPage() {
                   {active && (
                     <motion.span
                       layoutId="videos-lang-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                      }}
                       className="absolute inset-0 -z-10 rounded-[12px] bg-[#00b533]
                                  shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,181,51,0.3)]"
                     />
@@ -364,11 +501,12 @@ export default function VideosPage() {
           </div>
 
           <AnimatePresence mode="wait">
-            {!featured ? (
+            {filteredVideos.length === 0 ? (
               <motion.div
                 key="empty"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 className="py-20 text-center"
               >
                 <p className="text-lg text-[var(--settings-text-muted)]">
@@ -377,23 +515,37 @@ export default function VideosPage() {
               </motion.div>
             ) : (
               <motion.div
-                key={`content-${activeLang}`}
+                key={`content-${activeLang}-${page}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="space-y-6"
               >
-                <Hero video={featured} onOpen={() => openPlayer(featured)} />
-                {rest.length > 0 && (
+                {featured && (
+                  <Hero video={featured} onOpen={() => openPlayer(featured)} />
+                )}
+
+                {gridVideos.length > 0 && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                    {rest.map((video) => (
+                    {gridVideos.map((video, i) => (
                       <GalleryCard
                         key={video.id}
                         video={video}
+                        index={range.start + (showHero ? i + 1 : i)}
                         onOpen={() => openPlayer(video)}
                       />
                     ))}
                   </div>
                 )}
+
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  canPrev={canPrev}
+                  canNext={canNext}
+                  prev={prev}
+                  next={next}
+                  setPage={setPage}
+                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -456,7 +608,9 @@ export default function VideosPage() {
                       <button
                         type="button"
                         onClick={() => setIsExpanded((v) => !v)}
-                        aria-label={isExpanded ? "Kichraytirish" : "Kattalashtirish"}
+                        aria-label={
+                          isExpanded ? "Kichraytirish" : "Kattalashtirish"
+                        }
                         title={isExpanded ? "Kichraytirish" : "Kattalashtirish"}
                         className="inline-flex size-9 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
                       >

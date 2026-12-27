@@ -26,6 +26,7 @@ import {
 } from "motion/react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { usePagination } from "../../../shared/hooks/usePagination";
 import { useTranslation } from "react-i18next";
 import { useLibraryQuery } from "../../../shared/api/queries/student.queries";
 import type { LibraryResourceItem } from "../../../shared/api/student.api";
@@ -53,7 +54,8 @@ const COVER_STYLES: Record<
 > = {
   uzbek: {
     bg: "from-[#064e3b] via-[#043927] to-[#022118]",
-    spine: "bg-gradient-to-b from-[#d4af37]/80 via-[#f5d77f]/60 to-[#9c7b1e]/80",
+    spine:
+      "bg-gradient-to-b from-[#d4af37]/80 via-[#f5d77f]/60 to-[#9c7b1e]/80",
     badge: "bg-[#f5d77f]/15 text-[#f5d77f] border-[#f5d77f]/30",
     accent: "text-[#f5d77f]",
     border: "border-[#d4af37]/25",
@@ -197,14 +199,12 @@ function BookCover({
                       text-[9px] font-bold uppercase tracking-[0.12em] ${style.badge}`}
         >
           <Icon className="size-2.5" />
-          {category === "it"
-            ? "IT"
-            : category === "uzbek"
-              ? "O'zbek"
-              : "Jahon"}
+          {category === "it" ? "IT" : category === "uzbek" ? "O'zbek" : "Jahon"}
         </span>
         {year && (
-          <span className={`text-[10px] font-semibold tabular-nums opacity-80 ${style.accent}`}>
+          <span
+            className={`text-[10px] font-semibold tabular-nums opacity-80 ${style.accent}`}
+          >
             {year.replace("-yil", "")}
           </span>
         )}
@@ -222,7 +222,9 @@ function BookCover({
       </div>
 
       <div className="relative z-10 flex items-center justify-between gap-2 pb-1">
-        <p className={`truncate text-[11px] font-medium opacity-85 ${style.accent}`}>
+        <p
+          className={`truncate text-[11px] font-medium opacity-85 ${style.accent}`}
+        >
           {book.author}
         </p>
         <BookOpen className={`size-3.5 shrink-0 opacity-60 ${style.accent}`} />
@@ -463,7 +465,8 @@ function BookDetailModal({
                                  bg-green-500/10 px-3 py-1 text-xs font-semibold
                                  text-green-600 dark:text-green-400 border border-green-500/20"
                     >
-                      <CheckCircle2 className="size-3.5" /> {t("status.available")}
+                      <CheckCircle2 className="size-3.5" />{" "}
+                      {t("status.available")}
                     </span>
                     <span
                       className="inline-flex items-center gap-1.5 rounded-full
@@ -586,6 +589,80 @@ function BookDetailModal({
     : null;
 }
 
+function Pagination({
+  page,
+  totalPages,
+  canPrev,
+  canNext,
+  prev,
+  next,
+  setPage,
+}: {
+  page: number;
+  totalPages: number;
+  canPrev: boolean;
+  canNext: boolean;
+  prev: () => void;
+  next: () => void;
+  setPage: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1,
+  );
+
+  return (
+    <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+      <button
+        type="button"
+        onClick={prev}
+        disabled={!canPrev}
+        className="rounded-[12px] border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1A2235]
+                   px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200
+                   disabled:opacity-40 disabled:cursor-not-allowed
+                   hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+      >
+        Oldingi
+      </button>
+
+      <div className="flex items-center gap-1">
+        {pages.map((p, idx) => (
+          <span key={p} className="flex items-center gap-1">
+            {idx > 0 && pages[idx - 1] !== p - 1 && (
+              <span className="px-1 text-gray-400">…</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setPage(p)}
+              aria-current={p === page ? "page" : undefined}
+              className={`min-w-9 rounded-[12px] px-3 py-2 text-sm font-bold tabular-nums transition-colors ${
+                p === page
+                  ? "bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                  : "border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1A2235] text-gray-600 dark:text-gray-300 hover:border-[#00b533] hover:text-[#00b533]"
+              }`}
+            >
+              {p}
+            </button>
+          </span>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={next}
+        disabled={!canNext}
+        className="rounded-[12px] border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1A2235]
+                   px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200
+                   disabled:opacity-40 disabled:cursor-not-allowed
+                   hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+      >
+        Keyingi
+      </button>
+    </div>
+  );
+}
+
 export default function LibraryPage() {
   const { t } = useTranslation("studentLibrary");
   const [searchQuery, setSearchQuery] = useState("");
@@ -639,10 +716,27 @@ export default function LibraryPage() {
     });
   }, [availableBooks, activeCategory, searchQuery]);
 
+  const PAGE_SIZE = 12;
+  const { page, setPage, totalPages, range, canPrev, canNext, prev, next } =
+    usePagination({ total: filteredBooks.length, pageSize: PAGE_SIZE });
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeCategory, searchQuery, setPage]);
+
+  const pagedBooks = useMemo(
+    () => filteredBooks.slice(range.start, range.end),
+    [filteredBooks, range.start, range.end],
+  );
+
   const tabs: { id: FilterTab; label: string; count: number }[] = [
     { id: "all", label: "Barchasi", count: counts.all },
     { id: "uzbek", label: BOOK_CATEGORY_LABELS.uzbek, count: counts.uzbek },
-    { id: "foreign", label: BOOK_CATEGORY_LABELS.foreign, count: counts.foreign },
+    {
+      id: "foreign",
+      label: BOOK_CATEGORY_LABELS.foreign,
+      count: counts.foreign,
+    },
     { id: "it", label: BOOK_CATEGORY_LABELS.it, count: counts.it },
   ];
 
@@ -772,7 +866,11 @@ export default function LibraryPage() {
                   {active && (
                     <motion.span
                       layoutId="library-category-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                      }}
                       className="absolute inset-0 -z-10 rounded-[12px] bg-[#00b533]
                                  shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,181,51,0.3)]"
                     />
@@ -821,23 +919,34 @@ export default function LibraryPage() {
               </motion.div>
             ) : filteredBooks.length > 0 ? (
               <motion.div
-                key={`grid-${activeCategory}`}
+                key={`grid-${activeCategory}-${page}`}
                 variants={gridVariants}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6"
               >
-                <AnimatePresence mode="popLayout">
-                  {filteredBooks.map((book, index) => (
-                    <BookCard
-                      key={book.id}
-                      book={book}
-                      index={index}
-                      reduce={reduce}
-                      onClick={() => setSelectedBook(book)}
-                    />
-                  ))}
-                </AnimatePresence>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+                  <AnimatePresence mode="popLayout">
+                    {pagedBooks.map((book, i) => (
+                      <BookCard
+                        key={book.id}
+                        book={book}
+                        index={range.start + i}
+                        reduce={reduce}
+                        onClick={() => setSelectedBook(book)}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </div>
+
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  canPrev={canPrev}
+                  canNext={canNext}
+                  prev={prev}
+                  next={next}
+                  setPage={setPage}
+                />
               </motion.div>
             ) : (
               <motion.div

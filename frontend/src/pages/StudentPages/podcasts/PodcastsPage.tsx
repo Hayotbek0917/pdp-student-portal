@@ -1,22 +1,30 @@
 // i18nPodcastsPage.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   motion,
   AnimatePresence,
   MotionConfig,
+  useReducedMotion,
   type Variants,
 } from "framer-motion";
 import {
   ExternalLink,
   Maximize2,
-  MicrochipIcon,
   Minimize2,
   Play,
   Search,
   X,
+  Headphones,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  User,
+  Sparkles,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { usePagination } from "../../../shared/hooks/usePagination";
 import {
   PODCAST_VIDEOS,
   type PodcastLang,
@@ -24,6 +32,8 @@ import {
 } from "./podcastsCatalog";
 
 type LangTab = "all" | PodcastLang;
+
+const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 const stagger: Variants = {
   hidden: {},
@@ -36,9 +46,9 @@ const rise: Variants = {
     y: 0,
     transition: { type: "spring", stiffness: 260, damping: 24 },
   },
+  exit: { opacity: 0, y: -6, transition: { duration: 0.12 } },
 };
 
-// maxresdefault bo'lmasa hqdefault ishlatiladi
 function Poster({
   video,
   title,
@@ -103,10 +113,12 @@ function Poster({
 
 function VideoCard({
   video,
+  index,
   playing,
   onPlay,
 }: {
   video: PodcastVideo;
+  index: number;
   playing: boolean;
   onPlay: () => void;
 }) {
@@ -125,24 +137,41 @@ function VideoCard({
                   }`}
     >
       {playing && (
-        <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#00b533]/10 blur-3xl" />
+        <>
+          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#00b533]/10 blur-3xl" />
+          <span className="absolute right-2.5 top-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-[#00b533] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white shadow-lg">
+            <span className="size-1.5 animate-pulse rounded-full bg-white" />
+            Jonli
+          </span>
+        </>
       )}
+
       <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-black">
         <Poster video={video} title={video.title} onPlay={onPlay} />
       </div>
 
       <div className="mt-3 min-w-0 flex-1 flex flex-col justify-between px-0.5 pb-1">
-        <h3
-          className="line-clamp-2 break-words text-sm font-bold leading-snug
-                     transition-colors group-hover:text-[#00b533]"
-          title={video.title}
-        >
-          {video.title}
-        </h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3
+            className="line-clamp-2 break-words text-sm font-bold leading-snug
+                       transition-colors group-hover:text-[#00b533]"
+            title={video.title}
+          >
+            {video.title}
+          </h3>
+          <span className="shrink-0 text-[10px] font-bold tabular-nums text-[var(--settings-text-muted)] opacity-60">
+            #{String(index + 1).padStart(2, "0")}
+          </span>
+        </div>
+
         <div className="mt-2 flex items-center justify-between gap-2 text-xs font-medium text-[var(--settings-text-muted)]">
-          <span className="truncate">{video.author}</span>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <User className="size-3 shrink-0 opacity-70" />
+            <span className="truncate">{video.author}</span>
+          </span>
           {video.views && (
-            <span className="shrink-0 tabular-nums opacity-75">
+            <span className="inline-flex shrink-0 items-center gap-1 tabular-nums opacity-75">
+              <Sparkles className="size-3" />
               {video.views.replace(" views", "")}
             </span>
           )}
@@ -152,12 +181,92 @@ function VideoCard({
   );
 }
 
+function Pagination({
+  page,
+  totalPages,
+  canPrev,
+  canNext,
+  prev,
+  next,
+  setPage,
+}: {
+  page: number;
+  totalPages: number;
+  canPrev: boolean;
+  canNext: boolean;
+  prev: () => void;
+  next: () => void;
+  setPage: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1,
+  );
+
+  return (
+    <nav
+      aria-label="Pagination"
+      className="mt-8 flex flex-wrap items-center justify-center gap-2"
+    >
+      <button
+        type="button"
+        onClick={prev}
+        disabled={!canPrev}
+        className="inline-flex items-center gap-1 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 sm:px-4 py-2 text-sm font-semibold text-[var(--settings-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+      >
+        <ChevronLeft className="size-4" />
+        <span className="hidden sm:inline">Oldingi</span>
+      </button>
+
+      <div className="flex items-center gap-1">
+        {pages.map((p, idx) => (
+          <span key={p} className="flex items-center gap-1">
+            {idx > 0 && pages[idx - 1] !== p - 1 && (
+              <span className="px-1 text-[var(--settings-text-muted)]">…</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setPage(p)}
+              aria-current={p === page ? "page" : undefined}
+              className={`min-w-9 rounded-[12px] px-3 py-2 text-sm font-bold tabular-nums transition-colors ${
+                p === page
+                  ? "bg-[#00b533] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                  : "border border-[var(--settings-border)] bg-[var(--settings-card)] text-[var(--settings-text-muted)] hover:border-[#00b533] hover:text-[#00b533]"
+              }`}
+            >
+              {p}
+            </button>
+          </span>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={next}
+        disabled={!canNext}
+        className="inline-flex items-center gap-1 rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-card)] px-3 sm:px-4 py-2 text-sm font-semibold text-[var(--settings-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#00b533] hover:text-[#00b533] transition-colors"
+      >
+        <span className="hidden sm:inline">Keyingi</span>
+        <ChevronRight className="size-4" />
+      </button>
+    </nav>
+  );
+}
+
 export default function PodcastsPage() {
   const { t } = useTranslation("studentPodcasts");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeLang, setActiveLang] = useState<LangTab>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get("q") ?? "",
+  );
+  const [activeLang, setActiveLang] = useState<LangTab>(
+    () => (searchParams.get("lang") as LangTab) || "all",
+  );
   const [activeVideo, setActiveVideo] = useState<PodcastVideo | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  const reduce = useReducedMotion() ?? false;
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const openPlayer = (video: PodcastVideo) => {
     setActiveVideo(video);
@@ -171,6 +280,17 @@ export default function PodcastsPage() {
     setActiveVideo(null);
     setIsExpanded(false);
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement !== inputRef.current) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!activeVideo) return;
@@ -209,6 +329,39 @@ export default function PodcastsPage() {
     });
   }, [activeLang, searchQuery]);
 
+  const PAGE_SIZE = 12;
+  const { page, setPage, totalPages, range, canPrev, canNext, prev, next } =
+    usePagination({ total: filteredVideos.length, pageSize: PAGE_SIZE });
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeLang, searchQuery, setPage]);
+
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (searchQuery) next.set("q", searchQuery);
+    else next.delete("q");
+    if (activeLang !== "all") next.set("lang", activeLang);
+    else next.delete("lang");
+    if (page > 1) next.set("page", String(page));
+    else next.delete("page");
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, activeLang, page]);
+
+  useEffect(() => {
+    const p = Number(searchParams.get("page") ?? "1");
+    if (Number.isFinite(p) && p > 1) setPage(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const pagedVideos = useMemo(
+    () => filteredVideos.slice(range.start, range.end),
+    [filteredVideos, range.start, range.end],
+  );
+
   const tabs: { id: LangTab; label: string; count: number }[] = [
     { id: "all", label: "Barchasi", count: counts.all },
     { id: "uz", label: "O'zbekcha", count: counts.uz },
@@ -219,48 +372,65 @@ export default function PodcastsPage() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[var(--settings-bg)] p-4 text-[var(--settings-text)] transition-colors duration-300 sm:p-8">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-white/20 pb-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3">
-              <span
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
-                 bg-[#00b533]/10 text-[#00b533]
-                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
-              >
-                <MicrochipIcon className="size-5" />
-              </span>
-              <div>
-                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                  {t("page.title")}
-                </h1>
-                <p className="text-xs text-[var(--settings-text-muted)]">
-                  Jami {filteredVideos.length} ta IT podkast
-                </p>
+          {/* Header */}
+          <motion.header
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 220, damping: 24 }}
+            className="mb-6 border-b border-white/20 pb-4"
+          >
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="flex items-center gap-3">
+                <span
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-[14px]
+                   bg-[#00b533]/10 text-[#00b533]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.08)]"
+                >
+                  <Headphones className="size-5" />
+                </span>
+                <div>
+                  <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                    {t("page.title")}
+                  </h1>
+                  <p className="text-xs text-[var(--settings-text-muted)]">
+                    Jami {filteredVideos.length} ta IT podkast
+                  </p>
+                </div>
+              </div>
+
+              <div className="group relative w-full shrink-0 sm:w-72">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  placeholder={t("search.placeholder")}
+                  aria-label={t("search.ariaLabel")}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-16 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
+                />
+                <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        inputRef.current?.focus();
+                      }}
+                      aria-label={t("search.clear")}
+                      className="rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  )}
+                  <kbd className="hidden sm:inline-flex items-center rounded-md border border-[var(--settings-border)] bg-[var(--settings-bg)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--settings-text-muted)]">
+                    /
+                  </kbd>
+                </div>
               </div>
             </div>
-
-            <div className="group relative w-full shrink-0 sm:w-72">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#00b533]" />
-              <input
-                type="text"
-                placeholder={t("search.placeholder")}
-                aria-label={t("search.ariaLabel")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)] py-3 pl-10 pr-10 text-base outline-none transition-all focus:border-[#00b533] focus:ring-2 focus:ring-[#00b533]/15 sm:py-2.5 sm:text-sm"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label={t("search.clear")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--settings-text-muted)] hover:bg-[var(--settings-bg)]"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
-            </div>
-          </div>
+          </motion.header>
 
           {/* Language filter tabs */}
           <div
@@ -288,7 +458,11 @@ export default function PodcastsPage() {
                   {active && (
                     <motion.span
                       layoutId="podcasts-lang-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                      }}
                       className="absolute inset-0 -z-10 rounded-[12px] bg-[#00b533]
                                  shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,181,51,0.3)]"
                     />
@@ -322,6 +496,7 @@ export default function PodcastsPage() {
                 key="empty"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 className="py-20 text-center"
               >
                 <p className="text-lg text-[var(--settings-text-muted)]">
@@ -330,20 +505,32 @@ export default function PodcastsPage() {
               </motion.div>
             ) : (
               <motion.div
-                key={`content-${activeLang}`}
+                key={`content-${activeLang}-${page}`}
                 variants={stagger}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
               >
-                {filteredVideos.map((video) => (
-                  <VideoCard
-                    key={video.id}
-                    video={video}
-                    playing={activeVideo?.id === video.id}
-                    onPlay={() => openPlayer(video)}
-                  />
-                ))}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                  {pagedVideos.map((video, i) => (
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      index={range.start + i}
+                      playing={activeVideo?.id === video.id}
+                      onPlay={() => openPlayer(video)}
+                    />
+                  ))}
+                </div>
+
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  canPrev={canPrev}
+                  canNext={canNext}
+                  prev={prev}
+                  next={next}
+                  setPage={setPage}
+                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -379,7 +566,6 @@ export default function PodcastsPage() {
                       : "w-full max-w-5xl max-h-[92dvh] rounded-[20px]"
                   }`}
                 >
-                  {/* Top control bar — keeps X/Resize completely separate from YouTube's Settings/CC/Volume buttons */}
                   <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#0d131d] px-4 py-2.5 text-white">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold leading-tight">
@@ -387,7 +573,9 @@ export default function PodcastsPage() {
                       </p>
                       <p className="truncate text-xs text-white/60">
                         {activeVideo.author}
-                        {activeVideo.duration ? ` · ${activeVideo.duration}` : ""}
+                        {activeVideo.duration
+                          ? ` · ${activeVideo.duration}`
+                          : ""}
                       </p>
                     </div>
 
@@ -405,7 +593,9 @@ export default function PodcastsPage() {
                       <button
                         type="button"
                         onClick={() => setIsExpanded((v) => !v)}
-                        aria-label={isExpanded ? "Kichraytirish" : "Kattalashtirish"}
+                        aria-label={
+                          isExpanded ? "Kichraytirish" : "Kattalashtirish"
+                        }
                         title={isExpanded ? "Kichraytirish" : "Kattalashtirish"}
                         className="inline-flex size-9 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
                       >
@@ -427,10 +617,11 @@ export default function PodcastsPage() {
                     </div>
                   </div>
 
-                  {/* YouTube player — ALL native controls (quality, speed, CC, volume, fullscreen) remain fully clickable */}
                   <div
                     className={`relative w-full bg-black ${
-                      isExpanded ? "min-h-0 flex-1" : "aspect-video max-h-[calc(92dvh-60px)]"
+                      isExpanded
+                        ? "min-h-0 flex-1"
+                        : "aspect-video max-h-[calc(92dvh-60px)]"
                     }`}
                   >
                     <iframe

@@ -1,12 +1,14 @@
+// StudentHeader.tsx
 import { useRef, useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Menu, Search, Bell, MessageCircle, X } from "lucide-react";
+import { Menu, Search, Bell, MessageCircle, X, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
-import { User } from "lucide-react";
 import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
+import { NotificationBadge } from "../../../shared/components/NotificationBadge";
+import { useNotificationsWs } from "../../../shared/hooks/useNotificationsWs";
 
 export interface StudentHeaderProps {
   onOpenMobileMenu: () => void;
@@ -22,6 +24,9 @@ export function StudentHeader({
   const { t } = useTranslation();
   const reduce = useReducedMotion() ?? false;
   const { data: profile } = useStudentProfileQuery();
+
+  // Один WS на всё приложение (хедер всегда смонтирован)
+  useNotificationsWs();
 
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,7 +76,6 @@ export function StudentHeader({
           <Menu className="h-5 w-5" />
         </motion.button>
 
-        {/* Поиск — Apple-style capsule */}
         <motion.div
           whileFocus={reduce ? undefined : { scale: 1.01 }}
           transition={SPRING}
@@ -153,12 +157,9 @@ export function StudentHeader({
           aria-label={t("common.notifications", "Уведомления")}
         >
           <Bell className="h-4 w-4" />
-          <span
-            aria-hidden
-            className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#00B533]
-                       shadow-[0_0_6px_#00B533]"
-          />
+          <NotificationBadge />
         </Link>
+
         <Link
           to="/chat"
           className="inline-flex h-9 w-9 items-center justify-center rounded-[12px]

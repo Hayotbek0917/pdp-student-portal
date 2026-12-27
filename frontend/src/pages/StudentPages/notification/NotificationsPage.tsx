@@ -121,10 +121,7 @@ export default function NotificationsPage() {
             const n = payload.notification as NotificationItem;
             qc.setQueryData<NotificationItem[]>(
               queryKeys.student.notifications(userKey),
-              (prev) => [
-                n,
-                ...(prev ?? []).filter((item) => item.id !== n.id),
-              ],
+              (prev) => [n, ...(prev ?? []).filter((item) => item.id !== n.id)],
             );
           }
         } catch {

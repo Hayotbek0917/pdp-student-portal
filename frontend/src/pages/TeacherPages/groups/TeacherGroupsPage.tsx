@@ -28,8 +28,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTeacherGroups } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
-
-/* ───────────── константы (цвета НЕ тронуты) ───────────── */
+import AddGroupModal from "./ui/AddGroupModal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
@@ -85,8 +84,6 @@ const MUTED = "text-[var(--pdp-stat-fg-muted)]";
 const FOCUS =
   "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)]";
 
-/* ───────────── variants (как в Attendance) ───────────── */
-
 const stagger: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.07 } },
@@ -96,8 +93,6 @@ const rise: Variants = {
   show: { opacity: 1, y: 0, scale: 1, transition: spring },
 };
 
-/* ───────────── NumberFlow-обёртка ───────────── */
-
 function Num({ value, suffix }: { value: number; suffix?: string }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -106,8 +101,6 @@ function Num({ value, suffix }: { value: number; suffix?: string }) {
   }, [value]);
   return <NumberFlow value={shown} suffix={suffix} />;
 }
-
-/* ───────────── Popover (тот же паттерн, что в Attendance) ───────────── */
 
 function Popover({
   text,
@@ -217,8 +210,6 @@ function Option({
   );
 }
 
-/* ───────────── StatBox с glow-за-курсором ───────────── */
-
 function StatBox({
   label,
   value,
@@ -276,8 +267,6 @@ function StatBox({
   );
 }
 
-/* ───────────── Ring ───────────── */
-
 function Ring({
   value,
   label,
@@ -329,8 +318,6 @@ function Ring({
     </div>
   );
 }
-
-/* ───────────── GroupCard: без variants/initial/exit — рулит родитель ───────────── */
 
 const GroupCard = memo(function GroupCard({
   group,
@@ -517,11 +504,10 @@ const GroupCard = memo(function GroupCard({
   );
 });
 
-/* ───────────── страница ───────────── */
-
 const TeacherGroupsPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [filter, setFilter] = useState<FilterId>("all");
+  const [openModal, setOpenModal] = useState(false);
   const { data: apiGroups, isError: groupsError } = useTeacherGroups();
   const activeGroups: Group[] = apiGroups
     ? apiGroups.map((g) => ({
@@ -569,7 +555,6 @@ const TeacherGroupsPage = () => {
   return (
     <MotionConfig reducedMotion="user">
       <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
-        {/* фоновые свечения — те же цвета */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
@@ -610,24 +595,32 @@ const TeacherGroupsPage = () => {
           animate="show"
           className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5"
         >
-          {/* ── заголовок + фильтр ── */}
           <motion.header
             variants={rise}
             className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div>
-              <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
-                Mening guruhlarim
-              </h1>
-              <p
-                className={`mt-1 flex items-center gap-1.5 text-[13px] ${MUTED}`}
+            <div className="flex items-start gap-3">
+              <motion.span
+                initial={{ rotate: -180, scale: 0 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={spring}
+                className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
               >
-                <Clock className="size-3.5" aria-hidden="true" />
-                {today}, {now.getDate()}-{MONTHS[now.getMonth()]},{" "}
-                {now.getFullYear()}
-              </p>
+                <Users className="size-5" aria-hidden="true" />
+              </motion.span>
+              <div>
+                <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                  Mening guruhlarim
+                </h1>
+                <p
+                  className={`mt-1 flex items-center gap-1.5 text-[13px] ${MUTED}`}
+                >
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  {today}, {now.getDate()}-{MONTHS[now.getMonth()]},{" "}
+                  {now.getFullYear()}
+                </p>
+              </div>
             </div>
-
             <div className="flex flex-wrap items-center gap-2">
               <Popover
                 text={activeFilterLabel}
@@ -656,10 +649,19 @@ const TeacherGroupsPage = () => {
                   </ul>
                 )}
               </Popover>
+              <motion.button
+                type="button"
+                onClick={() => setOpenModal(true)}
+                whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                transition={spring}
+                className={`${FOCUS} inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] px-3.5 py-2 text-[12px] font-bold text-[var(--pdp-lib-accent-fg)] hover:border-[var(--pdp-card-hover-br)]`}
+              >
+                + Guruh qo'shish
+              </motion.button>
             </div>
           </motion.header>
 
-          {/* ── Stats ── */}
           <motion.section
             variants={stagger}
             className="grid grid-cols-1 gap-3 sm:grid-cols-3"
@@ -669,7 +671,6 @@ const TeacherGroupsPage = () => {
             ))}
           </motion.section>
 
-          {/* ── Панель с группами ── */}
           <motion.section
             variants={rise}
             className={`${CARD} group relative overflow-hidden rounded-[22px]`}
@@ -716,11 +717,12 @@ const TeacherGroupsPage = () => {
                   role="alert"
                   className="relative z-10 mx-4 mb-3 rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500 sm:mx-5"
                 >
-                  Guruhlarni yuklab bo'lmadi (server/API xatosi). Backend yangilanganini (`git pull` + `migrate`) va port `8000` da ishlayotganini tekshiring.
+                  Guruhlarni yuklab bo'lmadi (server/API xatosi). Backend
+                  yangilanganini (`git pull` + `migrate`) va port `8000` da
+                  ishlayotganini tekshiring.
                 </p>
               )}
 
-              {/* ── СЕТКА: AnimatePresence на контейнере с key={filter} ── */}
               <div className="relative z-10 px-4 pb-4 sm:px-5 sm:pb-5">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
@@ -767,6 +769,8 @@ const TeacherGroupsPage = () => {
             </div>
           </motion.section>
         </motion.div>
+
+        <AddGroupModal open={openModal} onClose={() => setOpenModal(false)} />
       </main>
     </MotionConfig>
   );

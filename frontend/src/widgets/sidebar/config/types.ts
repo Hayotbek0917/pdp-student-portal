@@ -7,4 +7,9 @@ export interface SidebarNavItem {
   badge?: string | number;
 }
 
-export type SidebarRole = "student" | "teacher" | "admin" | "director";
+export type SidebarRole =
+  | "student"
+  | "teacher"
+  | "admin"
+  | "director"
+  | "support";

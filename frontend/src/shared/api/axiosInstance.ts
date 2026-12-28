@@ -1,3 +1,4 @@
+// axiosInstance.ts
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "../store/auth/useAuthStore";
 import { clearAllQueries } from "../../app/providers/queryClient";
@@ -5,9 +6,14 @@ import { clearAllQueries } from "../../app/providers/queryClient";
 const ACCESS_KEY = "pdp_access_token";
 const REFRESH_KEY = "pdp_refresh_token";
 
+const DEV_BYPASS_AUTH = true;
+
 export const tokenStorage = {
-  getAccess: () => localStorage.getItem(ACCESS_KEY),
-  getRefresh: () => localStorage.getItem(REFRESH_KEY),
+  getAccess: () =>
+    localStorage.getItem(ACCESS_KEY) ?? (DEV_BYPASS_AUTH ? "dev-token" : null),
+  getRefresh: () =>
+    localStorage.getItem(REFRESH_KEY) ??
+    (DEV_BYPASS_AUTH ? "dev-refresh" : null),
   setTokens: (access: string, refresh: string) => {
     localStorage.setItem(ACCESS_KEY, access);
     localStorage.setItem(REFRESH_KEY, refresh);
@@ -53,7 +59,12 @@ api.interceptors.response.use(
     ) {
       original._retry = true;
       const refresh = tokenStorage.getRefresh();
-      if (!refresh) {
+      if (
+        !refresh ||
+        refresh === "dev-refresh" ||
+        refresh === "mock-parent-refresh-token" ||
+        refresh === "mock-director-refresh-token"
+      ) {
         clearAllQueries();
         tokenStorage.clear();
         useAuthStore.getState().clearAuth();

@@ -14,7 +14,7 @@ export const sidebar = {
   navAria: "Главная навигация",
   expand: "Развернуть меню",
   mock: "Мок тест",
-  trialexam: "Пробный Экзамен",
+  trialexam: "Попросы Собеседования ",
   collapse: "Свернуть меню",
   support: "Написать нам",
   vacancy: "Вакансии",

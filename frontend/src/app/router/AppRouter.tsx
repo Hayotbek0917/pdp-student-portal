@@ -102,34 +102,34 @@ const TeacherSettings = lazy(
 
 // Director Pages
 const DirectorDashboardPage = lazy(
-  () => import("../../pages/DirectorPage/dashboard/DirectorPage"),
+  () => import("../../pages/DirectorPages/dashboard/DirectorPage"),
 );
 const DirectorStudentsPage = lazy(
-  () => import("../../pages/DirectorPage/students/DirectorStudentsPage"),
+  () => import("../../pages/DirectorPages/students/DirectorStudentsPage"),
 );
 const DirectorGroupsPageDetail = lazy(
-  () => import("../../pages/DirectorPage/groups/DirectorGroupsPageDetail"),
+  () => import("../../pages/DirectorPages/groups/DirectorGroupsPageDetail"),
 );
 const DirectorTeachersPage = lazy(
-  () => import("../../pages/DirectorPage/teachers/DirectorTeachersPage"),
+  () => import("../../pages/DirectorPages/teachers/DirectorTeachersPage"),
 );
 const DirectorStaffPage = lazy(
-  () => import("../../pages/DirectorPage/staff/DirectorStaffPage"),
+  () => import("../../pages/DirectorPages/staff/DirectorStaffPage"),
 );
 const DirectorNotifciation = lazy(
-  () => import("../../pages/DirectorPage/notification/DirectorNotifciation"),
+  () => import("../../pages/DirectorPages/notification/DirectorNotifciation"),
 );
 const DirectorFinancePage = lazy(
-  () => import("../../pages/DirectorPage/finance/DirectorFinancePage"),
+  () => import("../../pages/DirectorPages/finance/DirectorFinancePage"),
 );
 const DirectorProfilePage = lazy(
-  () => import("../../pages/DirectorPage/profile/DirectorProfilePage"),
+  () => import("../../pages/DirectorPages/profile/DirectorProfilePage"),
 );
 const DirectorBranchesPageDetail = lazy(
-  () => import("../../pages/DirectorPage/branches/DirectorBranchesPageDetail"),
+  () => import("../../pages/DirectorPages/branches/DirectorBranchesPageDetail"),
 );
 const DirectorSettingsPage = lazy(
-  () => import("../../pages/DirectorPage/settings/DirectorSettingsPage"),
+  () => import("../../pages/DirectorPages/settings/DirectorSettingsPage"),
 );
 
 function PageFallback() {

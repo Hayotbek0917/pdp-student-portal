@@ -17,5 +17,5 @@ export * from "./api/director.api";
 export * from "./models/director.queries";
 
 // page
-export { default } from "../../pages/DirectorPage/dashboard/DirectorPage";
-export { default as DirectorDashboardPage } from "../../pages/DirectorPage/dashboard/DirectorPage";
+export { default } from "../../pages/DirectorPages/dashboard/DirectorPage";
+export { default as DirectorDashboardPage } from "../../pages/DirectorPages/dashboard/DirectorPage";

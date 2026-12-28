@@ -1,23 +1,26 @@
+// useAuthStore.ts
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type UserRole = "student" | "teacher" | "director";
+export type UserRole = "student" | "teacher" | "director" | "parent";
+
+export interface AuthUser {
+  full_name?: string;
+  phone?: string;
+}
 
 interface AuthState {
   role: UserRole | null;
-  user: { full_name?: string; phone?: string } | null;
-  setUserRole: (
-    role: UserRole,
-    user?: { full_name?: string; phone?: string },
-  ) => void;
+  user: AuthUser | null;
+  setUserRole: (role: UserRole, user?: AuthUser) => void;
   clearAuth: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      role: null,
-      user: null,
+      role: "parent",
+      user: { full_name: "Parent User", phone: "+998901224222" },
       setUserRole: (role, user = undefined) => set({ role, user }),
       clearAuth: () => set({ role: null, user: null }),
     }),

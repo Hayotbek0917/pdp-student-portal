@@ -5,7 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.academics.models import (
@@ -21,8 +21,7 @@ from apps.academics.models import (
 from apps.academics.selectors import SLOT_TIMES
 from apps.communication.services import push_user_notification
 from apps.core.exceptions import BookingConflictError, DomainError
-from apps.gamification.models import CoinTransaction
-from apps.users.models import StudentProfile, User
+from apps.users.models import User
 from apps.users.selectors import get_student_profile
 
 MAX_DAILY_STUDY_MINUTES = 1440
@@ -230,27 +229,11 @@ def complete_external_task(*, user: User, task_id: int, solution_url: str = "") 
         completion.solution_url = solution_url.strip()
         completion.save(update_fields=["solution_url", "updated_at"])
 
-    awarded = 0
-    if created and task.coin_reward > 0:
-        locked_profile, _ = StudentProfile.objects.select_for_update().get_or_create(user=user)
-        locked_profile.coins = F("coins") + task.coin_reward
-        locked_profile.points = F("points") + (task.coin_reward * 2)
-        locked_profile.save(update_fields=["coins", "points", "updated_at"])
-        locked_profile.refresh_from_db(fields=["coins"])
-        CoinTransaction.objects.create(
-            student=user,
-            amount=task.coin_reward,
-            balance_after=locked_profile.coins,
-            source=CoinTransaction.Source.HOMEWORK,
-            reason=f"Masala yechildi: {task.title}",
-        )
-        awarded = task.coin_reward
-
     return {
         "task_id": task.id,
         "is_completed": True,
         "already_completed": not created,
-        "coins_awarded": awarded,
+        "coins_awarded": 0,
     }
 
 

@@ -19,12 +19,17 @@ import {
   XCircle,
   RotateCcw,
 } from "lucide-react";
+import { isAxiosError } from "axios";
 import {
   CHALLENGES,
   DEBUG_LEVELS,
   type Challenge,
   type Level,
 } from "./Debug-data";
+import {
+  useClaimMiniGameRewardMutation,
+  useCoinsOverviewQuery,
+} from "../../shared/api/queries/student.queries";
 
 const START = 60;
 const store = {
@@ -84,6 +89,18 @@ type Stage = "pick" | "fix" | "result";
 type Verdict = { ok: boolean; title: string; why: string };
 
 export default function DebugDetective() {
+  const { data: coinsOverview } = useCoinsOverviewQuery();
+  const claimRewardMutation = useClaimMiniGameRewardMutation();
+
+  const bugGameId = useMemo(() => {
+    const found = coinsOverview?.games.find(
+      (g) =>
+        g.title.toLowerCase().includes("bug") ||
+        g.title.toLowerCase().includes("detective"),
+    );
+    return found?.id ?? 3;
+  }, [coinsOverview]);
+
   const [level, setLevel] = useState<Level>("easy");
   const [phase, setPhase] = useState<Phase>("idle");
   const [stage, setStage] = useState<Stage>("pick");
@@ -103,6 +120,13 @@ export default function DebugDetective() {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [auto, setAuto] = useState(4);
   const [shake, setShake] = useState(0);
+  const [rewardState, setRewardState] = useState<{
+    earned: number;
+    balance: number | null;
+    message: string;
+    isError?: boolean;
+  } | null>(null);
+  const rewardClaimedRef = useRef(false);
   const t0 = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const finishRef = useRef<(p: "won" | "lost") => void>(() => {});
@@ -117,6 +141,8 @@ export default function DebugDetective() {
   };
 
   const start = useCallback(() => {
+    rewardClaimedRef.current = false;
+    setRewardState(null);
     setQueue(shuffle(CHALLENGES[level]));
     setQi(0);
     setSel(0);
@@ -140,19 +166,61 @@ export default function DebugDetective() {
         setBest(score);
         store.set(`dd-best-${level}`, String(score));
       }
-      if (p === "won")
+      if (p === "won") {
         confetti({
           particleCount: 130,
           spread: 80,
           origin: { y: 0.6 },
           disableForReducedMotion: true,
         });
+      }
+      if (!rewardClaimedRef.current) {
+        rewardClaimedRef.current = true;
+        claimRewardMutation
+          .mutateAsync({
+            gameId: bugGameId,
+            payload: {
+              won: p === "won",
+              score,
+              fixed_count: fixed,
+              level,
+            },
+          })
+          .then((res) => {
+            setRewardState({
+              earned: res.earned_coins,
+              balance: res.new_coin_balance,
+              message:
+                res.message ||
+                (res.earned_coins > 0
+                  ? `+${res.earned_coins} tanga qo'shildi!`
+                  : "Hech qanday tanga ayrilmadi."),
+            });
+          })
+          .catch((err: unknown) => {
+            const m = isAxiosError<{ error?: { message?: string } }>(err)
+              ? err.response?.data?.error?.message
+              : undefined;
+            setRewardState({
+              earned: 0,
+              balance: coinsOverview?.coins ?? null,
+              message:
+                m ||
+                (p === "won"
+                  ? "Tangani saqlashda xatolik yuz berdi."
+                  : "Hech qanday tanga ayrilmadi."),
+              isError: p === "won",
+            });
+          });
+      }
     },
-    [score, best, level],
+    [score, best, level, fixed, bugGameId, claimRewardMutation, coinsOverview?.coins],
   );
 
   const next = useCallback(() => {
-    if (qi + 1 >= target) return finish("won");
+    if (qi + 1 >= target) {
+      return finish(target > 0 && fixed >= target ? "won" : "lost");
+    }
     setQi((i) => i + 1);
     setSel(0);
     setWrongLines([]);
@@ -161,7 +229,7 @@ export default function DebugDetective() {
     setMsg(null);
     setStage("pick");
     t0.current = performance.now();
-  }, [qi, target, finish]);
+  }, [qi, target, fixed, finish]);
 
   useEffect(() => {
     finishRef.current = finish;
@@ -526,14 +594,34 @@ export default function DebugDetective() {
                 <span className="text-sm text-[#7d78b5]">
                   yoki <kbd className="tr-kbd">Enter</kbd> bosing
                 </span>
+                <span className="rounded-full bg-[#00b533]/10 px-2.5 py-1 text-xs font-bold text-[#4ade80] ring-1 ring-[#00b533]/30">
+                  G‘alaba: +3 tanga · +3 ball · Yutqazsa: 0
+                </span>
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-[#ffc933]">
                   <Trophy size={15} /> Rekord: {best}
                 </span>
               </div>
               {dead && (
-                <p className="mt-4 text-sm text-[#cfcaff]">
-                  Natija: <b>{score}</b> ball · {fixed} ta tuzatildi
-                </p>
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm text-[#cfcaff]">
+                    Natija: <b>{score}</b> ball · {fixed} ta tuzatildi
+                  </p>
+                  <p
+                    className={`inline-flex rounded-full px-3.5 py-1.5 text-xs font-extrabold ring-1 ${
+                      rewardState && rewardState.earned > 0
+                        ? "bg-[#00b533]/15 text-[#4ade80] ring-[#00b533]/40"
+                        : "bg-white/10 text-[#cfcaff] ring-white/20"
+                    }`}
+                  >
+                    {rewardState
+                      ? rewardState.earned > 0
+                        ? `🪙 +${rewardState.earned} tanga · +${rewardState.earned} ball qo‘shildi!${rewardState.balance !== null ? ` · Jami: ${rewardState.balance}` : ""}`
+                        : `🪙 ${rewardState.message}`
+                      : phase === "won"
+                        ? "🪙 +3 tanga hisoblanmoqda..."
+                        : "🪙 0 tanga — hech qanday tanga ayrilmadi"}
+                  </p>
+                </div>
               )}
             </div>
             <aside className="rounded-2xl border border-[#2d2368] bg-[#07041a]/70 p-4">

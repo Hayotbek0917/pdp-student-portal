@@ -236,6 +236,19 @@ class ParentNotificationSerializer(serializers.ModelSerializer):
         ]
 
 
+class TeacherGiftCoinsSerializer(serializers.Serializer):
+    group_id = serializers.IntegerField()
+    student_id = serializers.UUIDField()
+    coins = serializers.IntegerField(min_value=0, max_value=1000, default=0)
+    points = serializers.IntegerField(min_value=0, max_value=1000, default=0)
+    reason = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if attrs.get("coins", 0) <= 0 and attrs.get("points", 0) <= 0:
+            raise serializers.ValidationError("Kamida tanga yoki ball miqdori 0 dan katta bo'lishi kerak.")
+        return attrs
+
+
 class ScheduleSlotBriefSerializer(serializers.ModelSerializer):
     weekday_name = serializers.CharField(source="get_weekday_display", read_only=True)
 

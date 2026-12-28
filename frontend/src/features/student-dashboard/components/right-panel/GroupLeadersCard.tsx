@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { GroupLeader } from "../../types/dashboard.types";
 import asdImage from "../../../../shared/assets/images/asd123.jpg";
@@ -78,10 +79,10 @@ function LeaderRow({
       }}
       aria-label={rowAria}
       className="group/row relative isolate overflow-hidden
-                 flex items-center gap-2.5
-                 rounded-[16px]
-                 px-[clamp(0.5rem,0.3vw+0.35rem,0.7rem)]
-                 py-[clamp(0.35rem,0.2vw+0.3rem,0.55rem)]
+                 flex flex-1 items-center gap-3
+                 rounded-[18px]
+                 px-[clamp(0.65rem,0.4vw+0.45rem,0.85rem)]
+                 py-[clamp(0.65rem,0.4vw+0.5rem,0.85rem)]
                  border border-transparent
                  bg-[var(--pdp-card-bg)]
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -108,7 +109,7 @@ function LeaderRow({
         />
       </span>
 
-      <div className="relative z-20 flex items-center gap-2 min-w-0 flex-1">
+      <div className="relative z-20 flex items-center gap-2.5 min-w-0 flex-1">
         <div className="relative shrink-0">
           {isTop3 && (
             <span
@@ -119,13 +120,13 @@ function LeaderRow({
           <img
             src={asdImage}
             alt={leader.name}
-            className="relative size-[clamp(1.5rem,0.9vw+1rem,1.85rem)] rounded-full object-cover
+            className="relative size-[clamp(2rem,1.2vw+1.25rem,2.45rem)] rounded-full object-cover
                        ring-1 ring-white/20 dark:ring-white/10
                        shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
           />
         </div>
 
-        <span className="min-w-0 flex-1 text-[clamp(0.72rem,0.4vw+0.6rem,0.85rem)] font-semibold text-[var(--pdp-lib-fg)] truncate tracking-[-0.01em]">
+        <span className="min-w-0 flex-1 text-[clamp(0.84rem,0.45vw+0.68rem,0.96rem)] font-semibold text-[var(--pdp-lib-fg)] truncate tracking-[-0.01em]">
           {leader.name}
         </span>
       </div>
@@ -133,7 +134,7 @@ function LeaderRow({
       <span
         className={[
           "relative z-20 shrink-0 tabular-nums text-right",
-          "text-[clamp(0.68rem,0.4vw+0.55rem,0.8rem)]",
+          "text-[clamp(0.8rem,0.45vw+0.65rem,0.92rem)]",
           "min-w-[3ch]",
           isTop3
             ? "font-bold text-[var(--pdp-lib-fg)]"
@@ -143,7 +144,7 @@ function LeaderRow({
         <span ref={pointsRef}>0</span>
         {isTop3 && (
           <Trophy
-            className="inline-block ml-1 size-3 text-[var(--pdp-stat-coin)] align-[-1px]"
+            className="inline-block ml-1.5 size-3.5 text-[var(--pdp-stat-coin)] align-[-2px]"
             aria-hidden
           />
         )}
@@ -161,15 +162,19 @@ export const GroupLeadersCard = memo(function GroupLeadersCard({
   if (!items.length) return null;
 
   return (
-    <motion.section
+    <Link
+      to="/rating"
+      className="block rounded-[28px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/60"
+    >
+      <motion.section
       initial={reduce ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: EASE }}
       aria-labelledby="group-leaders-heading"
       style={{ minHeight: CARD_HEIGHT }}
-      className={`group/card relative isolate overflow-hidden
+      className={`group/card relative isolate overflow-hidden flex flex-col
                  bg-[var(--pdp-card-bg)] text-[var(--pdp-lib-fg)]
-                 border border-[var(--pdp-card-border)]3
+                 border border-[var(--pdp-card-border)]
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  rounded-[28px]
                  p-[clamp(0.8rem,0.6vw+0.5rem,1.05rem)]
@@ -224,7 +229,7 @@ export const GroupLeadersCard = memo(function GroupLeadersCard({
         </span>
       </div>
 
-      <ol className="relative z-20 space-y-[clamp(6px,0.5vw,10px)]">
+      <ol className="relative z-20 flex flex-1 flex-col justify-between gap-[clamp(8px,0.6vw,12px)]">
         {items.map((leader, i) => (
           <LeaderRow
             key={leader.id}
@@ -239,7 +244,8 @@ export const GroupLeadersCard = memo(function GroupLeadersCard({
           />
         ))}
       </ol>
-    </motion.section>
+      </motion.section>
+    </Link>
   );
 });
 

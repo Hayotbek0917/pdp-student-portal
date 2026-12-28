@@ -351,11 +351,9 @@ const lineVariants: Variants = {
 
 function Greeting({
   greeting,
-  subtitle,
   isDark,
 }: {
   greeting: string;
-  subtitle: string;
   isDark: boolean;
 }) {
   const reduce = useReducedMotion();
@@ -395,14 +393,6 @@ function Greeting({
             </span>
           </motion.h1>
         </div>
-        <motion.p
-          variants={lineVariants}
-          className={`pl-[15px] text-xs sm:pl-[16px] sm:text-sm lg:pl-[17px] ${
-            isDark ? "text-white/60" : "text-[var(--foreground)]/70"
-          }`}
-        >
-          {subtitle}
-        </motion.p>
       </motion.div>
     </motion.div>
   );
@@ -503,7 +493,6 @@ export default function DashboardPage() {
         </div>
         <Greeting
           greeting={t("welcome.greeting", { name: student?.name ?? "" })}
-          subtitle={t("welcome.subtitle")}
           isDark={isDark}
         />
         <div className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-4 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-5 lg:px-8 lg:pt-5">

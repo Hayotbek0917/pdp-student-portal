@@ -119,17 +119,6 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
           </span>
           {t("library2.title")}
         </motion.h3>
-
-        <motion.span
-          initial={reduce ? false : { opacity: 0, scale: 0.85 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4, ease: EASE, delay: 0.15 }}
-          className="text-[11px] sm:text-xs text-[var(--pdp-lib-fg-muted)]
-                     px-2.5 py-1 rounded-full border border-[var(--pdp-card-border)]
-                     bg-[var(--pdp-card-bg)]"
-        >
-          {t("library2.count", { count: list.length })}
-        </motion.span>
       </div>
 
       <motion.div
@@ -234,7 +223,7 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
 
                 <div
                   className="relative z-20 shrink-0 size-16 sm:size-20 flex items-center justify-center
-                           bg-white/40 dark:bg-black/20 rounded-xl
+                           bg-white/40 dark:bg-black/20 rounded-xl p-2.5
                            shadow-[0_4px_12px_-4px_rgba(0,0,0,0.15)] dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.5)]
                            border border-white/50 dark:border-white/10
                            backdrop-blur-md overflow-hidden group/img"
@@ -243,7 +232,7 @@ function LibrarySectionBase({ items }: LibrarySectionProps) {
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 512 512"
-                    className="relative z-10 w-full h-full rounded-lg drop-shadow select-none pointer-events-none
+                    className="relative z-10 w-full h-full drop-shadow select-none pointer-events-none
      transition-all duration-500 ease-out
      group-hover:scale-105 group-hover:drop-shadow-lg"
                   >

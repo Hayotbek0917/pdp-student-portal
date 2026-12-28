@@ -227,3 +227,55 @@ export interface TeacherProfileData {
   telegram: string;
   is_available_for_booking: boolean;
 }
+
+export interface TeacherGroupDetailStudent {
+  id: string;
+  full_name: string;
+  phone: string;
+  initials: string;
+  coins: number;
+  points: number;
+  attendance_percent: number;
+  avg_grade: number;
+  latest_status: string | null;
+}
+
+export interface TeacherGroupDetailPayload {
+  id: number;
+  name: string;
+  course_id: number;
+  course_title: string;
+  branch_name: string;
+  room: string;
+  schedule_text: string;
+  next_lesson_title: string;
+  progress: number;
+  students_count: number;
+  students: TeacherGroupDetailStudent[];
+}
+
+export interface TeacherCoinGiftItem {
+  id: string;
+  student_id: string;
+  student_name: string;
+  student_initials: string;
+  group_name: string;
+  amount: number;
+  balance_after: number;
+  reason: string;
+  created_at: string;
+}
+
+export interface TeacherGiftCoinsResponse {
+  id: string;
+  student_id: string;
+  student_name: string;
+  group_id: number;
+  group_name: string;
+  coins_awarded: number;
+  points_awarded: number;
+  new_coins: number;
+  new_points: number;
+  reason: string;
+  created_at: string;
+}

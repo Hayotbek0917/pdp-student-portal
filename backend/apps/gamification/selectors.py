@@ -15,6 +15,7 @@ from apps.gamification.models import (
     ShopOrder,
     ShopProduct,
 )
+from apps.users.constants import UserRole
 from apps.users.models import StudentProfile, User
 from apps.users.selectors import get_student_profile
 
@@ -22,7 +23,9 @@ from apps.users.selectors import get_student_profile
 def get_student_rank(profile: StudentProfile) -> int:
     """Compute global rank using dense ranking consistent with `get_leaderboard`."""
     higher_tiers = (
-        StudentProfile.objects.filter(user__is_active=True, points__gt=profile.points)
+        StudentProfile.objects.filter(
+            user__is_active=True, user__role=UserRole.STUDENT, points__gt=profile.points
+        )
         .aggregate(tiers=Count("points", distinct=True))["tiers"]
         or 0
     )
@@ -52,6 +55,14 @@ def get_coins_and_games_overview(user: User) -> dict:
         for p in MiniGameProgress.objects.filter(student=user, game__in=games)
     }
 
+    def _reward_label(g: MiniGame) -> str:
+        title_l = (g.title or "").lower()
+        if "typing" in title_l:
+            return "1: +3 · 2: +2 · 3: +1 tanga/ball"
+        if "bug" in title_l or "detective" in title_l:
+            return "+3 tanga · +3 ball"
+        return f"+{g.reward_coins} tanga"
+
     game_rows = [
         {
             "id": g.id,
@@ -59,7 +70,7 @@ def get_coins_and_games_overview(user: User) -> dict:
             "description": g.description,
             "icon": g.icon,
             "reward": g.reward_coins,
-            "reward_label": f"+{g.reward_coins} tanga",
+            "reward_label": _reward_label(g),
             "difficulty": g.difficulty,
             "image_url": g.image_url or None,
             "progress": progress_map.get(g.id, 0.0),
@@ -81,7 +92,8 @@ def get_leaderboard(user: User, *, scope: str = "all") -> dict:
     """Compute leaderboard using PostgreSQL `DenseRank()` window function."""
     profile = get_student_profile(user)
     qs = StudentProfile.objects.select_related("user", "branch", "group").filter(
-        user__is_active=True
+        user__is_active=True,
+        user__role=UserRole.STUDENT,
     )
 
     if scope == "my":
@@ -112,6 +124,7 @@ def get_leaderboard(user: User, *, scope: str = "all") -> dict:
             "name": sp.user.full_name,
             "role": sp.role_title.split("·")[0].strip(),
             "days": sp.active_days_count,
+            "coins": sp.coins,
             "score": sp.points,
             "place": sp.place,
             "initials": sp.user.initials,

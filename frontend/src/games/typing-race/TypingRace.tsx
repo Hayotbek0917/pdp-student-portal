@@ -28,6 +28,7 @@ import {
   Star,
   Trophy,
 } from "lucide-react";
+import { isAxiosError } from "axios";
 import {
   progressOf,
   rankScore,
@@ -35,6 +36,11 @@ import {
   type RacerMeta,
 } from "./raceHelpers";
 import { randomText } from "./Typing-words";
+import {
+  useClaimMiniGameRewardMutation,
+  useCoinsOverviewQuery,
+  useTypingRaceOpponentsQuery,
+} from "../../shared/api/queries/student.queries";
 
 const Scene = lazy(() => import("./Scene"));
 
@@ -77,7 +83,7 @@ const ME: RacerMeta = {
   color: "#ffc933",
   isPlayer: true,
 };
-const RACERS: RacerMeta[] = [BOTS[0], BOTS[1], ME, BOTS[2], BOTS[3]];
+const PLACE_COIN_REWARDS: Record<number, number> = { 1: 3, 2: 2, 3: 1 };
 
 /* ---------- animation presets ---------- */
 const spring = { type: "spring", stiffness: 260, damping: 22 } as const;
@@ -148,6 +154,27 @@ function getInitialLevel(): Level {
 }
 
 export default function TypingRace() {
+  const { data: opponentsData } = useTypingRaceOpponentsQuery();
+  const { data: coinsOverview } = useCoinsOverviewQuery();
+  const claimRewardMutation = useClaimMiniGameRewardMutation();
+
+  const opponents = useMemo(() => {
+    if (opponentsData && opponentsData.length >= 4) return opponentsData;
+    return BOTS;
+  }, [opponentsData]);
+
+  const racers: RacerMeta[] = useMemo(
+    () => [opponents[0], opponents[1], ME, opponents[2], opponents[3]],
+    [opponents],
+  );
+
+  const typingGameId = useMemo(() => {
+    const found = coinsOverview?.games.find((g) =>
+      g.title.toLowerCase().includes("typing"),
+    );
+    return found?.id ?? 1;
+  }, [coinsOverview]);
+
   const [text, setText] = useState(() => randomText());
   const words = useMemo(() => text.split(" "), [text]);
   const [status, setStatus] = useState<Status>("idle");
@@ -161,6 +188,13 @@ export default function TypingRace() {
     () => Number(store.get(`tr-best-${getInitialLevel()}`)) || 0,
   );
   const [isRecord, setIsRecord] = useState(false);
+  const [rewardState, setRewardState] = useState<{
+    earned: number;
+    balance: number | null;
+    message: string;
+    isError?: boolean;
+  } | null>(null);
+  const rewardClaimedRef = useRef(false);
   const [raceMeta, setRaceMeta] = useState<{
     start: number;
     end: number | null;
@@ -217,11 +251,13 @@ export default function TypingRace() {
     speeds: raceMeta.speeds,
     player: playerProgress,
   };
-  const ranked = RACERS.map((x) => ({
-    ...x,
-    p: progressOf(raceSnapshot, x, nowMs),
-    score: rankScore(raceSnapshot, x, nowMs),
-  })).sort((a, b) => b.score - a.score);
+  const ranked = racers
+    .map((x) => ({
+      ...x,
+      p: progressOf(raceSnapshot, x, nowMs),
+      score: rankScore(raceSnapshot, x, nowMs),
+    }))
+    .sort((a, b) => b.score - a.score);
   const place = ranked.findIndex((x) => x.isPlayer) + 1;
 
   /* ---------- effects ---------- */
@@ -235,6 +271,8 @@ export default function TypingRace() {
       speeds: {},
       player: 0,
     };
+    rewardClaimedRef.current = false;
+    setRewardState(null);
     setRaceMeta({ start: 0, end: null, speeds: {} });
     setNowMs(0);
     setText(t);
@@ -275,16 +313,67 @@ export default function TypingRace() {
   }, [status]);
 
   useEffect(() => {
-    if (status !== "done" || place !== 1) return;
-    confetti({
-      particleCount: 140,
-      spread: 80,
-      startVelocity: 45,
-      origin: { y: 0.65 },
-      colors: [...BOTS.map((b) => b.color), ME.color],
-      disableForReducedMotion: true,
-    });
-  }, [status, place]);
+    if (status !== "done") return;
+    if (place === 1) {
+      confetti({
+        particleCount: 140,
+        spread: 80,
+        startVelocity: 45,
+        origin: { y: 0.65 },
+        colors: [...opponents.map((b) => b.color), ME.color],
+        disableForReducedMotion: true,
+      });
+    }
+    if (rewardClaimedRef.current) return;
+    rewardClaimedRef.current = true;
+    const expected = PLACE_COIN_REWARDS[place] ?? 0;
+    claimRewardMutation
+      .mutateAsync({
+        gameId: typingGameId,
+        payload: {
+          place,
+          wpm,
+          accuracy,
+          level,
+        },
+      })
+      .then((res) => {
+        setRewardState({
+          earned: res.earned_coins,
+          balance: res.new_coin_balance,
+          message:
+            res.message ||
+            (res.earned_coins > 0
+              ? `+${res.earned_coins} tanga qo'shildi!`
+              : "Tanga ayrilmadi."),
+        });
+      })
+      .catch((err: unknown) => {
+        const msg = isAxiosError<{ error?: { message?: string } }>(err)
+          ? err.response?.data?.error?.message
+          : undefined;
+        setRewardState({
+          earned: 0,
+          balance: coinsOverview?.coins ?? null,
+          message:
+            msg ||
+            (expected > 0
+              ? "Tangani saqlashda xatolik yuz berdi."
+              : "Tanga ayrilmadi."),
+          isError: expected > 0,
+        });
+      });
+  }, [
+    status,
+    place,
+    opponents,
+    typingGameId,
+    wpm,
+    accuracy,
+    level,
+    claimRewardMutation,
+    coinsOverview?.coins,
+  ]);
 
   /* ---------- input ---------- */
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -296,7 +385,7 @@ export default function TypingRace() {
       const t = performance.now();
       startTime = t;
       const speeds = Object.fromEntries(
-        BOTS.map((b) => [
+        opponents.map((b) => [
           b.id,
           b.wpm * LEVELS[level].k * (0.85 + Math.random() * 0.3),
         ]),
@@ -404,7 +493,7 @@ export default function TypingRace() {
         </motion.header>
         <motion.div className="tr-stage" ref={stageRef} variants={hero}>
           <Suspense fallback={<div className="h-full w-full" />}>
-            <Scene racers={RACERS} race={race} />
+            <Scene racers={racers} race={race} />
           </Suspense>
 
           <ul className="tr-board">
@@ -485,6 +574,22 @@ export default function TypingRace() {
                     🔥 Yangi rekord!
                   </motion.p>
                 )}
+                <motion.p
+                  variants={pop}
+                  className={`m-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold ring-1 ${
+                    (rewardState?.earned ?? PLACE_COIN_REWARDS[place] ?? 0) > 0
+                      ? "bg-[#00b533]/15 text-[#4ade80] ring-[#00b533]/40"
+                      : "bg-white/10 text-[#cfcaff] ring-white/20"
+                  }`}
+                >
+                  {rewardState
+                    ? rewardState.earned > 0
+                      ? `🪙 +${rewardState.earned} tanga · +${rewardState.earned} ball qo'shildi!${rewardState.balance !== null ? ` · Jami: ${rewardState.balance}` : ""}`
+                      : `🪙 ${rewardState.message}`
+                    : (PLACE_COIN_REWARDS[place] ?? 0) > 0
+                      ? `🪙 +${PLACE_COIN_REWARDS[place]} tanga hisoblanmoqda...`
+                      : "🪙 0 tanga — tanga ayrilmadi"}
+                </motion.p>
                 <motion.ol variants={pop} className="tr-standings">
                   {ranked.map((x, i) => (
                     <li
@@ -553,9 +658,14 @@ export default function TypingRace() {
                 </button>
               ))}
             </div>
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#ffc933]">
-              <Trophy size={14} aria-hidden /> Rekord: {best} WPM
-            </span>
+            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+              <span className="rounded-full bg-[#00b533]/10 px-2.5 py-1 text-[#4ade80] ring-1 ring-[#00b533]/30">
+                1: +3 tanga/+3 ball · 2: +2/+2 · 3: +1/+1 · Yutqazsa: 0
+              </span>
+              <span className="flex items-center gap-1.5 text-[#ffc933]">
+                <Trophy size={14} aria-hidden /> Rekord: {best} WPM
+              </span>
+            </div>
           </div>
           <p className="tr-text">
             {words.map((w, i) => (

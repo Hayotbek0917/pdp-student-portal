@@ -6,7 +6,7 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import { Menu, Search, Bell, X, ChevronDown, Check, Users } from "lucide-react";
+import { Menu, Bell, X, ChevronDown, Check, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
@@ -40,9 +40,6 @@ export function TeacherHeader({
   const { t } = useTranslation();
   const reduce = useReducedMotion() ?? false;
 
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
   const [groupOpen, setGroupOpen] = useState(false);
   const { data: apiGroups } = useTeacherGroups();
   const groups = useMemo(
@@ -72,18 +69,6 @@ export function TeacherHeader({
       "0 8px 24px -12px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.10)",
     ],
   );
-
-  /* ⌘K / Ctrl+K */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   /* Закрытие dropdown */
   useEffect(() => {
@@ -140,7 +125,7 @@ export function TeacherHeader({
         "px-4 sm:gap-4 sm:px-6 lg:px-8",
       )}
     >
-      {/* ── LEFT: burger + search ── */}
+      {/* ── LEFT: burger ── */}
       <motion.div
         variants={stagger}
         initial="hidden"
@@ -193,88 +178,6 @@ export function TeacherHeader({
             )}
           </AnimatePresence>
         </motion.button>
-
-        {/* ── ГЛАВНЫЙ ЭЛЕМЕНТ: Поиск ── */}
-        <motion.div
-          variants={item}
-          className="group relative min-w-0 flex-1 max-w-md"
-        >
-          {/* Glow под полем при фокусе */}
-          <motion.div
-            aria-hidden
-            className="pointer-events-none absolute -inset-px rounded-[15px] opacity-0
-                       transition-opacity duration-300 group-focus-within:opacity-100"
-            style={{
-              background:
-                "radial-gradient(60% 120% at 50% 50%, color-mix(in srgb, #00B533 22%, transparent), transparent 70%)",
-            }}
-          />
-
-          <Search
-            className={cn(
-              "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2",
-              "text-[var(--muted-foreground)] transition-colors",
-              "group-focus-within:text-[#00B533]",
-            )}
-          />
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("common.search", "Qidirish...")}
-            aria-label={t("common.search", "Поиск")}
-            className={cn(
-              "w-full rounded-[14px] py-2 pl-10 pr-16 text-xs sm:text-sm",
-              "border border-[var(--border)] bg-[var(--card)]/80",
-              "ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]",
-              "shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]",
-              "backdrop-blur-xl outline-none transition-all duration-200",
-              "focus:border-[#00B533] focus:ring-2 focus:ring-[#00B533]/20",
-              "placeholder:text-[var(--muted-foreground)]",
-            )}
-          />
-
-          <div className="absolute inset-y-0 right-2 flex items-center gap-1">
-            <AnimatePresence mode="wait" initial={false}>
-              {query ? (
-                <motion.button
-                  key="clear"
-                  type="button"
-                  initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={reduce ? undefined : { opacity: 0, scale: 0.8 }}
-                  transition={{ duration: 0.15 }}
-                  onClick={() => {
-                    setQuery("");
-                    inputRef.current?.focus();
-                  }}
-                  aria-label={t("common.clear", "Очистить")}
-                  className="rounded-md p-1 text-[var(--muted-foreground)] transition-colors
-                             hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </motion.button>
-              ) : (
-                <motion.kbd
-                  key="kbd"
-                  initial={reduce ? false : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={reduce ? undefined : { opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.15 }}
-                  className="hidden sm:inline-flex items-center rounded-md
-                             border border-white/10 dark:border-white/[0.06]
-                             bg-[var(--muted)] px-1.5 py-0.5
-                             text-[10px] font-semibold text-[var(--muted-foreground)] tabular-nums
-                             shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                >
-                  ⌘ K
-                </motion.kbd>
-              )}
-            </AnimatePresence>
-          </div>
-        </motion.div>
       </motion.div>
 
       {/* ── RIGHT: group selector → language → theme → bell → profile ── */}

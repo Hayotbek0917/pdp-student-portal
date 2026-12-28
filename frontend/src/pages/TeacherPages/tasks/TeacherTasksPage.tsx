@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import {
+  AnimatePresence,
   motion,
   useMotionTemplate,
   useMotionValue,
@@ -14,9 +15,11 @@ import {
   Circle,
   CheckCircle2,
   ExternalLink,
-  Coins,
   Clock,
   Flame,
+  Users,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
 import AddNewTask from "./ui/AddNewTask";
@@ -573,12 +576,8 @@ const ProblemRow = memo(function ProblemRow({
             </div>
 
             <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold">
-              <span className="inline-flex items-center gap-1 tabular-nums text-[var(--pdp-hw-coin)]">
-                +{item.points}
-                <Coins className="size-3.5" aria-hidden="true" />
-              </span>
               <span className="tabular-nums text-[var(--pdp-stat-fg-muted)]">
-                • {item.solved}/{item.total} yechdi
+                {item.solved}/{item.total} yechdi
               </span>
             </div>
           </div>
@@ -654,12 +653,44 @@ const TeacherTasksPage = () => {
   const reduce = useReducedMotion() ?? false;
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [logicModalOpen, setLogicModalOpen] = useState(false);
+  const [groupMenuOpen, setGroupMenuOpen] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<number | undefined>(
+    undefined,
+  );
+  const groupMenuRef = useRef<HTMLDivElement>(null);
   const { data: groupsList = [], isError: groupsError } = useTeacherGroups();
-  const { data: hwData = [], isError: hwError } = useTeacherHomeworksQuery();
+  const { data: hwData = [], isError: hwError } =
+    useTeacherHomeworksQuery(selectedGroupId);
   const { data: probData = [], isError: probError } = useTeacherProblemsQuery();
   const createHomeworkMutation = useCreateHomeworkMutation();
   const createProblemMutation = useCreateProblemMutation();
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!groupMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        groupMenuRef.current &&
+        !groupMenuRef.current.contains(e.target as Node)
+      ) {
+        setGroupMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setGroupMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [groupMenuOpen]);
+
+  const selectedGroupLabel =
+    selectedGroupId !== undefined
+      ? (groupsList.find((g) => g.id === selectedGroupId)?.name ?? "Guruh")
+      : "Guruh";
 
   const homeworkList: HomeworkItem[] = hwData.map((h) => ({
     id: String(h.id),
@@ -736,7 +767,7 @@ const TeacherTasksPage = () => {
           initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EASE }}
-          className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+          className="relative z-30 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
         >
           <div className="flex items-start gap-3">
             <span
@@ -759,6 +790,94 @@ const TeacherTasksPage = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Guruh tanlash dropdown */}
+            <div ref={groupMenuRef} className="relative">
+              <motion.button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={groupMenuOpen}
+                onClick={() => setGroupMenuOpen((v) => !v)}
+                whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                transition={SPRING}
+                className="pdp-focus inline-flex items-center gap-2 rounded-[12px]
+                           border border-[var(--pdp-card-border)]
+                           bg-[var(--pdp-card-bg)] px-4 py-2.5
+                           text-[12px] font-semibold text-[var(--foreground)]
+                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                           shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
+                           transition-[border-color,color] duration-300
+                           hover:border-[var(--pdp-card-hover-br)]
+                           hover:text-[var(--pdp-lib-accent-fg)]
+                           focus-visible:outline-2 focus-visible:outline-offset-2
+                           focus-visible:outline-[var(--pdp-card-ring)]"
+              >
+                <Users className="size-4 text-[var(--pdp-lib-accent-fg)]" aria-hidden="true" />
+                <span>{selectedGroupLabel}</span>
+                <ChevronDown
+                  className={`size-3.5 transition-transform duration-200 ${groupMenuOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </motion.button>
+
+              <AnimatePresence>
+                {groupMenuOpen && (
+                  <motion.ul
+                    role="listbox"
+                    aria-label="Guruhni tanlash"
+                    initial={reduce ? false : { opacity: 0, y: -8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={reduce ? undefined : { opacity: 0, y: -6, scale: 0.96 }}
+                    transition={SPRING}
+                    className="absolute right-0 z-40 mt-2 min-w-[180px] overflow-hidden rounded-[14px]
+                               border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5
+                               shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+                  >
+                    <li role="option" aria-selected={selectedGroupId === undefined}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedGroupId(undefined);
+                          setGroupMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] font-semibold transition-colors ${
+                          selectedGroupId === undefined
+                            ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                            : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
+                        }`}
+                      >
+                        <span>Barcha guruhlar</span>
+                        {selectedGroupId === undefined && (
+                          <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                      </button>
+                    </li>
+                    {groupsList.map((g) => (
+                      <li key={g.id} role="option" aria-selected={selectedGroupId === g.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedGroupId(g.id);
+                            setGroupMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] font-semibold transition-colors ${
+                            selectedGroupId === g.id
+                              ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                              : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
+                          }`}
+                        >
+                          <span className="truncate">{g.name}</span>
+                          {selectedGroupId === g.id && (
+                            <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
+            </div>
+
             <motion.button
               type="button"
               onClick={() => setTaskModalOpen(true)}
@@ -934,7 +1053,7 @@ const TeacherTasksPage = () => {
                 : "custom") as "leetcode" | "kep" | "custom",
               difficulty: data.difficulty,
               link: normalizedUrl,
-              coin_reward: data.points,
+              coin_reward: 0,
             });
           } catch {
             setActionError("Masalani yaratishda xatolik yuz berdi.");

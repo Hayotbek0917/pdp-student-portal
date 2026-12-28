@@ -1,7 +1,10 @@
 import { api } from "../../../shared/api/axiosInstance";
 import type {
   TeacherAttendancePayload,
+  TeacherCoinGiftItem,
   TeacherDashboardData,
+  TeacherGiftCoinsResponse,
+  TeacherGroupDetailPayload,
   TeacherGroupItem,
   TeacherGroupLessonsPayload,
   TeacherHomeworkItem,
@@ -22,6 +25,34 @@ export const teacherApi = {
     const { data } = await api.get<TeacherGroupItem[]>("/teacher/groups/", {
       params,
     });
+    return data;
+  },
+
+  getGroupDetail: async (groupId: number) => {
+    const { data } = await api.get<TeacherGroupDetailPayload>(
+      `/teacher/groups/${groupId}/`,
+    );
+    return data;
+  },
+
+  getCoinGifts: async (groupId?: number | null) => {
+    const { data } = await api.get<TeacherCoinGiftItem[]>("/teacher/coins/", {
+      params: groupId ? { group_id: groupId } : undefined,
+    });
+    return data;
+  },
+
+  giftCoins: async (payload: {
+    group_id: number;
+    student_id: string;
+    coins: number;
+    points: number;
+    reason?: string;
+  }) => {
+    const { data } = await api.post<TeacherGiftCoinsResponse>(
+      "/teacher/coins/",
+      payload,
+    );
     return data;
   },
 

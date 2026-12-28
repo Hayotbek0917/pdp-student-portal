@@ -9,7 +9,6 @@ import {
   AnimatePresence,
   MotionConfig,
   motion,
-  spring,
   useMotionValue,
   useSpring,
 } from "framer-motion";
@@ -350,7 +349,7 @@ const TeacherSchedulePage = () => {
                 <motion.span
                   initial={{ rotate: -180, scale: 0 }}
                   animate={{ rotate: 0, scale: 1 }}
-                  transition={spring}
+                  transition={{ type: "spring", stiffness: 300, damping: 28 }}
                   className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                 >
                   <CalendarDays className="size-5" aria-hidden="true" />

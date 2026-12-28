@@ -8,32 +8,26 @@ import {
   animate,
   useReducedMotion,
 } from "framer-motion";
-import { Trophy, Flame, Crown, CalendarDays } from "lucide-react";
+import { Trophy, Flame, Crown, Coins } from "lucide-react";
 import confetti from "canvas-confetti";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
+import { useLeaderboardQuery } from "../../../shared/api/queries/student.queries";
+import type {
+  LeaderboardRowDto,
+  MyRankDto,
+} from "../../../shared/api/student.api";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
-const TOP_3: Array<{
-  id: number;
+type PodiumUser = {
+  id: string;
   name: string;
   score: string;
   place: 1 | 2 | 3;
   initials: string;
-}> = [];
-
-const LEADERBOARD: Array<{
-  id: number;
-  name: string;
-  role: string;
-  days: number;
-  score: number;
-  initials: string;
-}> = [];
-
-const MY_RANK = { place: 0, name: "", score: 0, initials: "" };
+};
 
 type TabKey = "my" | "all" | "filial";
 
@@ -92,7 +86,7 @@ function CountUp({ value }: { value: number }) {
   return <>{n.toLocaleString()}</>;
 }
 
-function PodiumColumn({ user }: { user: (typeof TOP_3)[number] }) {
+function PodiumColumn({ user }: { user: PodiumUser }) {
   const { t } = useLazyTranslation("studentRating");
   const place = user.place as 1 | 2 | 3;
   const s = PODIUM[place];
@@ -219,7 +213,7 @@ const RatingSkeleton = () => {
   );
 };
 
-function MyRankCard() {
+function MyRankCard({ myRank }: { myRank: MyRankDto }) {
   const { t } = useLazyTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
@@ -255,7 +249,7 @@ function MyRankCard() {
 
       <div className="relative z-20 flex items-center gap-3 sm:gap-4 min-w-0">
         <span className="text-lg font-bold text-[#00b533] tabular-nums">
-          #{MY_RANK.place}
+          #{myRank.place}
         </span>
         <div className="relative size-10 shrink-0">
           <motion.span
@@ -270,18 +264,18 @@ function MyRankCard() {
                             ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                             shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
           >
-            {MY_RANK.initials}
+            {myRank.initials}
           </div>
         </div>
         <span className="truncate text-sm font-semibold tracking-[-0.01em]">
-          {MY_RANK.name} {t("rank.you")}
+          {myRank.name} {t("rank.you")}
         </span>
       </div>
       <span
         className="relative z-20 text-base font-bold text-[#00b533] tabular-nums
                         [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
       >
-        <CountUp value={MY_RANK.score} />
+        <CountUp value={myRank.score} />
       </span>
     </motion.div>
   );
@@ -293,7 +287,7 @@ function LeaderRow({
   maxScore,
   activeTab,
 }: {
-  user: (typeof LEADERBOARD)[number];
+  user: LeaderboardRowDto;
   index: number;
   maxScore: number;
   activeTab: TabKey;
@@ -399,12 +393,15 @@ function LeaderRow({
       </div>
 
       <div className="relative z-20 flex items-center gap-4 sm:gap-8 shrink-0">
-        <span className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--settings-text-muted)]">
-          <CalendarDays className="size-3.5" />{" "}
-          {t("rank.days", { count: user.days })}
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-yellow-500 tabular-nums">
+          <Coins className="size-3.5" aria-hidden />
+          {user.coins.toLocaleString()} tanga
         </span>
-        <span className="min-w-[4rem] text-right text-sm sm:text-lg font-bold tabular-nums">
-          <CountUp value={user.score} />
+        <span className="min-w-[4.5rem] text-right text-sm sm:text-lg font-bold tabular-nums">
+          <CountUp value={user.score} />{" "}
+          <span className="text-xs font-semibold text-[var(--settings-text-muted)]">
+            ball
+          </span>
         </span>
       </div>
     </motion.li>
@@ -413,20 +410,40 @@ function LeaderRow({
 
 export default function RatingPage() {
   const { t, ready } = useLazyTranslation("studentRating");
-  const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabKey>("all");
-  const maxScore = Math.max(1, ...LEADERBOARD.map((u) => u.score));
+  const [activeTab, setActiveTab] = useState<TabKey>("my");
+  const { data: ratingData, isLoading } = useLeaderboardQuery(activeTab);
+
+  const leaderboard = ratingData?.leaderboard ?? [];
+  const rawTop3 = ratingData?.top_3 ?? [];
+  const myRank: MyRankDto = ratingData?.my_rank ?? {
+    place: 0,
+    name: "",
+    score: 0,
+    initials: "",
+    distance_to_top3: 0,
+    progress_to_top3_percent: 0,
+  };
+
+  // Visual podium order: 2nd (left), 1st (center tall), 3rd (right)
+  const podiumSlots: PodiumUser[] = rawTop3.map((u, idx) => ({
+    id: u.id,
+    name: u.name,
+    score: `${u.score.toLocaleString()} ball`,
+    place: (idx + 1) as 1 | 2 | 3,
+    initials: u.initials,
+  }));
+  const orderedTop3: PodiumUser[] =
+    podiumSlots.length === 3
+      ? [podiumSlots[1], podiumSlots[0], podiumSlots[2]]
+      : podiumSlots;
+
+  const maxScore = Math.max(1, ...leaderboard.map((u) => u.score));
 
   const TABS: { key: TabKey; label: string }[] = [
     { key: "my", label: t("tabs.my") },
     { key: "all", label: t("tabs.all") },
     { key: "filial", label: t("tabs.filial") },
   ];
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
 
   if (!ready) {
     return (
@@ -530,7 +547,7 @@ export default function RatingPage() {
                         <div className="flex justify-between text-xs font-semibold text-gray-300 mb-2">
                           <span>{t("hero.distanceLabel")}</span>
                           <span className="text-[#00b533]">
-                            {t("hero.distanceValue")}
+                            +{myRank.distance_to_top3.toLocaleString()} ball
                           </span>
                         </div>
                         <div
@@ -541,7 +558,9 @@ export default function RatingPage() {
                             className="h-full rounded-full bg-gradient-to-r from-[#00b533] to-yellow-400
                                         shadow-[0_0_8px_#00b533,inset_0_1px_0_rgba(255,255,255,0.35)]"
                             initial={{ width: 0 }}
-                            animate={{ width: "65%" }}
+                            animate={{
+                              width: `${myRank.progress_to_top3_percent}%`,
+                            }}
                             transition={{
                               duration: 1.5,
                               ease: "easeOut",
@@ -553,7 +572,7 @@ export default function RatingPage() {
                     </div>
 
                     <div className="w-full lg:w-3/5 flex items-end justify-center gap-2 sm:gap-4">
-                      {TOP_3.map((u) => (
+                      {orderedTop3.map((u) => (
                         <PodiumColumn key={u.id} user={u} />
                       ))}
                     </div>
@@ -612,7 +631,7 @@ export default function RatingPage() {
                     className="w-full"
                   >
                     <ul className="flex flex-col gap-3 w-full">
-                      {LEADERBOARD.map((user, i) => (
+                      {leaderboard.map((user, i) => (
                         <LeaderRow
                           key={user.id}
                           user={user}
@@ -623,7 +642,7 @@ export default function RatingPage() {
                       ))}
                     </ul>
                     <div className="sticky bottom-4 z-20 mt-6">
-                      <MyRankCard />
+                      <MyRankCard myRank={myRank} />
                     </div>
                   </motion.div>
                 </AnimatePresence>

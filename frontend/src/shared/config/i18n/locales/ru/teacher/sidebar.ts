@@ -6,6 +6,7 @@ export const sidebar = {
     schedule: "Расписание",
     tasks: "Задания",
     attendance: "Посещаемость",
+    coins: "Монеты",
     mockExams: "Пробные экзамены",
     chat: "Чат",
     settings: "Настройки",

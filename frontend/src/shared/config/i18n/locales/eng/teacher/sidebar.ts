@@ -6,6 +6,7 @@ export const sidebar = {
     schedule: "Schedule",
     tasks: "Tasks",
     attendance: "Attendance",
+    coins: "Coins",
     mockExams: "Mock Exams",
     chat: "Chat",
     settings: "Settings",

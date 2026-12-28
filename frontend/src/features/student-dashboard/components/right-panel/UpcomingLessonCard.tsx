@@ -1,12 +1,6 @@
 import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  CheckCircle2,
-  CalendarDays,
-  Sparkles,
-  Video,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, CalendarDays } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { UpcomingLesson } from "../../types/dashboard.types";
@@ -66,7 +60,7 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
       )}
 
       <div className="relative z-20 flex h-full flex-col p-5">
-        {/* Верхняя строка: бейдж + иконка видео */}
+        {/* Верхняя строка: бейдж */}
         <div className="flex items-start justify-between gap-3">
           <span
             className="inline-flex items-center gap-2 rounded-full border border-[var(--pdp-card-border)]
@@ -91,30 +85,6 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             {t("upcoming.badge")}
           </span>
-
-          <span
-            className="inline-flex size-9 items-center justify-center rounded-xl
-                       border border-[var(--pdp-card-border)]
-                       bg-[var(--pdp-card-bg)]/60 backdrop-blur-sm
-                       text-[var(--pdp-lib-accent-fg)]
-                       transition-transform duration-300 group-hover:scale-105"
-            aria-hidden="true"
-          >
-            <Video className="size-4" />
-          </span>
-        </div>
-
-        {/* Заголовок */}
-        <div className="mt-4">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--pdp-lib-accent-fg)]/80">
-            <Sparkles className="size-3" />
-            <span>
-              {t("upcoming.nextLesson", { defaultValue: "Next lesson" })}
-            </span>
-          </div>
-          <h3 className="mt-1.5 line-clamp-2 break-words font-heading text-xl font-bold leading-tight">
-            {lesson.title}
-          </h3>
         </div>
 
         {/* Дата / время */}
@@ -167,7 +137,34 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
         </div>
 
         {/* Кнопка */}
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-3 flex flex-col">
+          {/* Подсказка со стрелкой к кнопке */}
+          <motion.div
+            aria-hidden="true"
+            animate={reduce ? undefined : { y: [0, -5, 0], rotate: [-1, 1, -1] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
+            className="mb-2 flex flex-col items-center justify-center pointer-events-none select-none"
+          >
+            <span className="text-center text-[16px] font-bold tracking-wide text-[#26ae4d] drop-shadow-[0_0_8px_rgba(0,181,51,0.35)]">
+              Qo&apos;shimcha dars uchun
+            </span>
+            <svg
+              width="54"
+              height="46"
+              viewBox="0 0 44 38"
+              fill="none"
+              className="mt-1 ml-7 text-[#00b533] drop-shadow-[0_0_6px_rgba(0,181,51,0.4)]"
+            >
+              <path
+                d="M6 4C18 6 28 16 26 33M26 33L18 25M26 33L35 26"
+                stroke="currentColor"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </motion.div>
+
           <button
             type="button"
             onClick={() => navigate("/lesson-book")}

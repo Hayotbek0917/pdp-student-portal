@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckSquare,
   UserCheck,
+  Coins,
   FileText,
   Settings,
   MessagesSquare,
@@ -35,6 +36,11 @@ export const teacherSidebarConfig: SidebarNavItem[] = [
     labelKey: "teacher.attendance",
     path: "/teacher/attendance",
     icon: UserCheck,
+  },
+  {
+    labelKey: "teacher.coins",
+    path: "/teacher/coins",
+    icon: Coins,
   },
   {
     labelKey: "teacher.mockExams",

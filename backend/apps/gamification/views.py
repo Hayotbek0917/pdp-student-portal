@@ -12,9 +12,11 @@ from apps.gamification.serializers import (
     CoinsOverviewSerializer,
     CreateShopOrderSerializer,
     LeaderboardResponseSerializer,
+    PlayGameRequestSerializer,
     PlayGameResponseSerializer,
     ShopCatalogResponseSerializer,
     ShopOrderSerializer,
+    TypingRaceOpponentSerializer,
 )
 
 
@@ -38,13 +40,43 @@ class PlayMiniGameView(APIView):
     @extend_schema(
         tags=["Coins & Mini-Games"],
         summary="Complete a Mini-Game & Claim Coins",
-        description="Atomically credits mini-game reward coins/points, logs a `CoinTransaction`, and pushes a real-time notification.",
-        request=None,
+        description=(
+            "Atomically credits mini-game reward coins/points, logs a `CoinTransaction`, and pushes a real-time notification. "
+            "Typing Race: 1st=+3, 2nd=+2, 3rd=+1, 4+=0. Bug Detective: won=+3, lost=0. Never subtracts coins on loss."
+        ),
+        request=PlayGameRequestSerializer,
         responses={200: PlayGameResponseSerializer},
     )
     def post(self, request, game_id: int):
-        data = services.play_mini_game(user=request.user, game_id=game_id)
+        req_serializer = PlayGameRequestSerializer(data=request.data or {})
+        req_serializer.is_valid(raise_exception=True)
+        vd = req_serializer.validated_data
+        data = services.play_mini_game(
+            user=request.user,
+            game_id=game_id,
+            place=vd.get("place"),
+            won=vd.get("won"),
+            wpm=vd.get("wpm"),
+            accuracy=vd.get("accuracy"),
+            score=vd.get("score"),
+            fixed_count=vd.get("fixed_count"),
+            level=vd.get("level", ""),
+        )
         return Response(PlayGameResponseSerializer(data).data)
+
+
+class TypingRaceOpponentsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Coins & Mini-Games"],
+        summary="Get Classmate Opponents for Typing Race",
+        description="Returns up to 4 peer students from the same group (or fallback racers) for Typing Race competition.",
+        responses={200: TypingRaceOpponentSerializer(many=True)},
+    )
+    def get(self, request):
+        opponents = services.get_typing_race_opponents(user=request.user)
+        return Response(TypingRaceOpponentSerializer(opponents, many=True).data)
 
 
 class LeaderboardView(APIView):

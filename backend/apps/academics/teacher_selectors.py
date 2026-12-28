@@ -18,7 +18,10 @@ from apps.academics.models import (
 )
 from apps.core.exceptions import DomainError
 from apps.core.validators import extract_youtube_id
+from apps.gamification.models import CoinTransaction
 from apps.users.models import ParentContact, StudentProfile, User
+
+TEACHER_GIFT_REASON_PREFIX = "O'qituvchi sovg'asi ("
 
 WEEKDAY_NAMES = {
     0: "Dushanba",
@@ -699,3 +702,42 @@ def teacher_search(teacher: User, *, query: str) -> dict:
             )[:5]
         ),
     }
+
+
+def list_teacher_coin_gifts(teacher: User, *, group_id: int | None = None, limit: int = 20) -> list[dict]:
+    """List recent coins/points gifts awarded by teachers within authorized groups."""
+    groups_qs = get_teacher_groups_qs(teacher)
+    if group_id is not None:
+        groups_qs = groups_qs.filter(id=group_id)
+    group_ids = list(groups_qs.values_list("id", flat=True))
+    if not group_ids:
+        return []
+
+    qs = (
+        CoinTransaction.objects.select_related("student", "student__student_profile", "student__student_profile__group")
+        .filter(
+            source=CoinTransaction.Source.BONUS,
+            reason__startswith=TEACHER_GIFT_REASON_PREFIX,
+            student__student_profile__group_id__in=group_ids,
+        )
+        .order_by("-created_at")[:limit]
+    )
+
+    return [
+        {
+            "id": str(tx.id),
+            "student_id": str(tx.student_id),
+            "student_name": tx.student.full_name,
+            "student_initials": tx.student.initials,
+            "group_name": (
+                tx.student.student_profile.group.name
+                if hasattr(tx.student, "student_profile") and tx.student.student_profile.group
+                else ""
+            ),
+            "amount": tx.amount,
+            "balance_after": tx.balance_after,
+            "reason": tx.reason,
+            "created_at": tx.created_at,
+        }
+        for tx in qs
+    ]

@@ -143,10 +143,13 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
         initial={reduce ? false : "hidden"}
         animate="show"
       >
-        <StatCard reduce={reduce} className="px-2 py-5 sm:px-4 sm:py-6 lg:py-7">
+        <StatCard
+          reduce={reduce}
+          className="@container px-1.5 py-5 sm:px-2 sm:py-6 lg:py-7"
+        >
           <div className="relative z-20 flex items-stretch w-full">
             {/* 1. Монеты */}
-            <div className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 px-2 sm:px-3">
+            <div className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 px-1 sm:px-1.5">
               <div className="grid place-items-center h-12 sm:h-14 lg:h-16">
                 <motion.div
                   className="relative grid place-items-center"
@@ -162,7 +165,7 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                   <img
                     src={coins}
                     alt={t("stats2.coinsAlt")}
-                    className="relative size-12 sm:size-14 lg:size-16 object-contain
+                    className="relative size-11 @[260px]:size-12 @[300px]:size-14 lg:@[320px]:size-16 object-contain
                                select-none pointer-events-none
                                drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
                     loading="lazy"
@@ -170,18 +173,18 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                   />
                 </motion.div>
               </div>
-              <div className="flex flex-col items-center gap-1 max-w-full">
+              <div className="flex flex-col items-center gap-1 w-full min-w-0">
                 <p
                   ref={coinsRef}
                   className="tabular-nums font-bold tracking-[-0.02em] text-[var(--pdp-stat-fg)]
-                    text-[20px] sm:text-[22px] lg:text-[26px] leading-none truncate max-w-full
+                    text-[18px] @[260px]:text-[20px] @[300px]:text-[24px] leading-none whitespace-nowrap
                     [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
                 >
                   0
                 </p>
                 <p
-                  className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em]
-                              text-[var(--pdp-stat-fg-muted)] truncate"
+                  className="text-[9px] @[260px]:text-[10px] @[300px]:text-[11px] font-semibold uppercase tracking-[0.06em] @[300px]:tracking-[0.11em]
+                              text-[var(--pdp-stat-fg-muted)] truncate max-w-full"
                 >
                   {t("stats2.coinsLabel")}
                 </p>
@@ -191,7 +194,7 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
             <StatDivider reduce={reduce} delay={0.25} />
 
             {/* 2. Баллы */}
-            <div className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 px-2 sm:px-3">
+            <div className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 px-1 sm:px-1.5">
               <div className="grid place-items-center h-12 sm:h-14 lg:h-16">
                 <motion.div
                   className="relative grid place-items-center"
@@ -211,7 +214,7 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                   <img
                     src={stars}
                     alt={t("stats2.pointsAlt")}
-                    className="relative size-7 sm:size-8 lg:size-9 object-contain
+                    className="relative size-7 @[300px]:size-8 lg:@[320px]:size-9 object-contain
                                select-none pointer-events-none
                                drop-shadow-[0_4px_10px_rgba(0,0,0,0.18)]"
                     loading="lazy"
@@ -219,18 +222,18 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                   />
                 </motion.div>
               </div>
-              <div className="flex flex-col items-center gap-1 max-w-full">
+              <div className="flex flex-col items-center gap-1 w-full min-w-0">
                 <p
                   ref={pointsRef}
                   className="tabular-nums font-bold tracking-[-0.02em] text-[var(--pdp-stat-fg)]
-                    text-[20px] sm:text-[22px] lg:text-[26px] leading-none truncate max-w-full
+                    text-[18px] @[260px]:text-[20px] @[300px]:text-[24px] leading-none whitespace-nowrap
                     [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
                 >
                   0
                 </p>
                 <p
-                  className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em]
-                              text-[var(--pdp-stat-fg-muted)] truncate"
+                  className="text-[9px] @[260px]:text-[10px] @[300px]:text-[11px] font-semibold uppercase tracking-[0.06em] @[300px]:tracking-[0.11em]
+                              text-[var(--pdp-stat-fg-muted)] truncate max-w-full"
                 >
                   {t("stats2.pointsLabel")}
                 </p>
@@ -240,7 +243,7 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
             <StatDivider reduce={reduce} delay={0.35} />
 
             {/* 3. Рейтинг филиала */}
-            <div className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 px-2 sm:px-3">
+            <div className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 px-1 sm:px-1.5">
               <div className="grid place-items-center h-12 sm:h-14 lg:h-16">
                 <motion.div
                   aria-hidden="true"
@@ -257,7 +260,7 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                   <img
                     src={trophy}
                     alt=""
-                    className="relative size-11 sm:size-12 lg:size-14 object-contain
+                    className="relative size-10 @[260px]:size-11 @[300px]:size-13 lg:@[320px]:size-14 object-contain
                                select-none pointer-events-none
                                drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
                     loading="lazy"
@@ -266,20 +269,22 @@ export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
                 </motion.div>
               </div>
 
-              <p
-                className="tabular-nums font-bold tracking-[-0.02em] leading-none
-                            text-[20px] sm:text-[22px] lg:text-[26px] text-[var(--pdp-stat-fg)]
-                            [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
-              >
-                <span className="text-[var(--pdp-stat-success)]">#</span>
-                <span ref={ratingRef}>0</span>
-              </p>
-              <p
-                className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em]
-                            text-[var(--pdp-stat-fg-muted)] truncate max-w-full"
-              >
-                {t("stats2.branchRating")}
-              </p>
+              <div className="flex flex-col items-center gap-1 w-full min-w-0">
+                <p
+                  className="tabular-nums font-bold tracking-[-0.02em] leading-none whitespace-nowrap
+                              text-[18px] @[260px]:text-[20px] @[300px]:text-[24px] text-[var(--pdp-stat-fg)]
+                              [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
+                >
+                  <span className="text-[var(--pdp-stat-success)]">#</span>
+                  <span ref={ratingRef}>0</span>
+                </p>
+                <p
+                  className="text-[9px] @[260px]:text-[10px] @[300px]:text-[11px] font-semibold uppercase tracking-[0.06em] @[300px]:tracking-[0.11em]
+                              text-[var(--pdp-stat-fg-muted)] truncate max-w-full"
+                >
+                  {t("stats2.branchRating")}
+                </p>
+              </div>
             </div>
           </div>
         </StatCard>

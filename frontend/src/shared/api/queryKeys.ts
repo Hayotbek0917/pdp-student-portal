@@ -62,6 +62,11 @@ export const queryKeys = {
     bookings: (tab: "upcoming" | "history", userKey = "") =>
       ["student", "bookings", userKey, tab] as const,
     referrals: (userKey = "") => ["student", "referrals", userKey] as const,
+    coins: (userKey = "") => ["student", "coins", userKey] as const,
+    typingRaceOpponents: (userKey = "") =>
+      ["student", "typing-race-opponents", userKey] as const,
+    rating: (scope: "my" | "all" | "filial", userKey = "") =>
+      ["student", "rating", userKey, scope] as const,
   },
 
   teacher: {
@@ -78,8 +83,12 @@ export const queryKeys = {
         params?.day ?? "all",
         params?.search ?? "",
       ] as const,
+    groupDetail: (groupId: number | null, userKey = "") =>
+      ["teacher", "group-detail", userKey, groupId] as const,
     groupLessons: (groupId: number | null, userKey = "") =>
       ["teacher", "group-lessons", userKey, groupId] as const,
+    coinGifts: (groupId?: number | null, userKey = "") =>
+      ["teacher", "coin-gifts", userKey, groupId ?? null] as const,
     schedule: (
       params?: { weekday?: number; group_id?: number },
       userKey = "",

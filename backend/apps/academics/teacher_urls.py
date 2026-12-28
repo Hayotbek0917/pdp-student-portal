@@ -6,6 +6,7 @@ from apps.academics.teacher_views import (
     TeacherAttendanceView,
     TeacherBookingActionView,
     TeacherBookingListView,
+    TeacherCoinGiftView,
     TeacherDashboardView,
     TeacherGradeSubmissionView,
     TeacherGradeUpsertView,
@@ -48,4 +49,5 @@ urlpatterns = [
     path("groups/<int:group_id>/grades/", TeacherGradeUpsertView.as_view(), name="teacher-group-grades"),
     path("parent-notifications/templates/", ParentNotificationTemplatesView.as_view(), name="teacher-parent-notif-templates"),
     path("parent-notifications/", ParentNotificationListCreateView.as_view(), name="teacher-parent-notifications"),
+    path("coins/", TeacherCoinGiftView.as_view(), name="teacher-coins"),
 ]

@@ -83,6 +83,9 @@ const TeacherTasksPage = lazy(
 const TeacherAttendancePage = lazy(
   () => import("../../pages/TeacherPages/attedance/TeacherAttendancePage"),
 );
+const TeacherCoinsPage = lazy(
+  () => import("../../pages/TeacherPages/coins/TeacherCoinsPage"),
+);
 const TeacherMockExamsPage = lazy(
   () => import("../../pages/TeacherPages/mock/TeacherMockExamsPage"),
 );
@@ -190,6 +193,7 @@ export function AppRouter() {
             <Route path="settings" element={<TeacherSettings />} />
             <Route path="notifications" element={<TeacherNotification />} />
             <Route path="attendance" element={<TeacherAttendancePage />} />
+            <Route path="coins" element={<TeacherCoinsPage />} />
             <Route path="mock-exams" element={<TeacherMockExamsPage />} />
           </Route>
         </Route>

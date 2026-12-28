@@ -4,6 +4,7 @@ import {
   studentApi,
   type CreateShopOrderPayload,
   type NotificationItem,
+  type PlayMiniGamePayload,
   type StudentPersonalSettingsPayload,
   type TrialQuestionsOverview,
 } from "../student.api";
@@ -472,5 +473,49 @@ export const useDeleteNotificationMutation = () => {
         (prev) => (prev ? prev.filter((n) => n.id !== id) : prev),
       );
     },
+  });
+};
+
+export const useCoinsOverviewQuery = () => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.student.coins(userKey),
+    queryFn: () => studentApi.getCoinsOverview(),
+  });
+};
+
+export const useTypingRaceOpponentsQuery = () => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.student.typingRaceOpponents(userKey),
+    queryFn: () => studentApi.getTypingRaceOpponents(),
+  });
+};
+
+export const useClaimMiniGameRewardMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      gameId,
+      payload,
+    }: {
+      gameId: number;
+      payload?: PlayMiniGamePayload;
+    }) => studentApi.claimMiniGameReward(gameId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["student", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "profile"] });
+      qc.invalidateQueries({ queryKey: ["student", "coins"] });
+      qc.invalidateQueries({ queryKey: ["student", "rating"] });
+      qc.invalidateQueries({ queryKey: ["student", "shop-catalog"] });
+    },
+  });
+};
+
+export const useLeaderboardQuery = (scope: "my" | "all" | "filial") => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.student.rating(scope, userKey),
+    queryFn: () => studentApi.getLeaderboard(scope),
   });
 };

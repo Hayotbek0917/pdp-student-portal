@@ -176,19 +176,19 @@ def test_homework_problem_attendance_parent_sms_and_mock_flows(seeded_data, auth
         format="json",
     )
     assert grade_res.status_code == 200
-    assert grade_res.data["coins_awarded"] == 30
+    assert grade_res.data["coins_awarded"] == 0
     student.student_profile.refresh_from_db()
-    assert student.student_profile.coins == coins_before + 30
+    assert student.student_profile.coins == coins_before
     assert GradeRecord.objects.filter(student=student, title="DRF Serializers HW", score=96).exists()
 
-    # Re-grading must NOT double-award coins
+    # Re-grading must NOT award coins (only games & attendance award coins)
     teacher_client.post(
         f"/api/v1/teacher/submissions/{student_sub['submission_id']}/grade/",
         {"score": 98, "status": "checked", "coin_reward": 30},
         format="json",
     )
     student.student_profile.refresh_from_db()
-    assert student.student_profile.coins == coins_before + 30
+    assert student.student_profile.coins == coins_before
 
     # 3. Coding problem -> student solves -> coins awarded once
     prob_res = teacher_client.post(
@@ -208,7 +208,7 @@ def test_homework_problem_attendance_parent_sms_and_mock_flows(seeded_data, auth
     task_id = prob_res.data["id"]
 
     c1 = auth_client.post(f"/api/v1/tasks/problems/{task_id}/complete/", {}, format="json")
-    assert c1.status_code == 200 and c1.data["coins_awarded"] == 25
+    assert c1.status_code == 200 and c1.data["coins_awarded"] == 0
     c2 = auth_client.post(f"/api/v1/tasks/problems/{task_id}/complete/", {}, format="json")
     assert c2.status_code == 200 and c2.data["coins_awarded"] == 0
 
@@ -401,3 +401,58 @@ async def test_websocket_guards_edit_pin_and_error_handling(seeded_data):
 
     await comm.disconnect()
     await sync_to_async(connections.close_all)()
+
+
+@pytest.mark.django_db
+def test_teacher_gift_coins_and_points(seeded_data, auth_client):
+    student = seeded_data["student"]
+    group = student.student_profile.group
+    teacher_client, _ = _login_client("+998901112233", "Teacher123!")
+
+    coins_before = student.student_profile.coins
+    points_before = student.student_profile.points
+
+    # Student cannot gift coins
+    forbid = auth_client.post(
+        "/api/v1/teacher/coins/",
+        {"group_id": group.id, "student_id": str(student.id), "coins": 10, "points": 10},
+        format="json",
+    )
+    assert forbid.status_code == 403
+
+    # Zero coins and zero points rejected
+    bad = teacher_client.post(
+        "/api/v1/teacher/coins/",
+        {"group_id": group.id, "student_id": str(student.id), "coins": 0, "points": 0},
+        format="json",
+    )
+    assert bad.status_code == 400
+
+    # Valid gift awards coins and points atomically
+    res = teacher_client.post(
+        "/api/v1/teacher/coins/",
+        {
+            "group_id": group.id,
+            "student_id": str(student.id),
+            "coins": 30,
+            "points": 30,
+            "reason": "Darsda faol qatnashdi",
+        },
+        format="json",
+    )
+    assert res.status_code == 201
+    assert res.data["coins_awarded"] == 30
+    assert res.data["points_awarded"] == 30
+    assert res.data["new_coins"] == coins_before + 30
+    assert res.data["new_points"] == points_before + 30
+
+    student.student_profile.refresh_from_db()
+    assert student.student_profile.coins == coins_before + 30
+    assert student.student_profile.points == points_before + 30
+
+    # History endpoint lists the gift
+    hist = teacher_client.get(f"/api/v1/teacher/coins/?group_id={group.id}")
+    assert hist.status_code == 200
+    assert len(hist.data) >= 1
+    assert hist.data[0]["amount"] == 30
+    assert "Darsda faol qatnashdi" in hist.data[0]["reason"]

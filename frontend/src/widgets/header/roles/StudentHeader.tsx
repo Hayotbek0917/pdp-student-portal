@@ -1,7 +1,6 @@
 // StudentHeader.tsx
-import { useRef, useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Menu, Search, Bell, MessageCircle, X, User } from "lucide-react";
+import { Menu, Bell, MessageCircle, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
@@ -28,20 +27,6 @@ export function StudentHeader({
   // Один WS на всё приложение (хедер всегда смонтирован)
   useNotificationsWs();
 
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   return (
     <motion.header
       initial={reduce ? false : { y: -12, opacity: 0 }}
@@ -54,7 +39,7 @@ export function StudentHeader({
                  px-4 sm:gap-4 sm:px-6 lg:px-8
                  shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_0_rgba(0,0,0,0.04)]"
     >
-      {/* ── LEFT: menu + search ── */}
+      {/* ── LEFT: menu ── */}
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <motion.button
           type="button"
@@ -75,62 +60,6 @@ export function StudentHeader({
         >
           <Menu className="h-5 w-5" />
         </motion.button>
-
-        <motion.div
-          whileFocus={reduce ? undefined : { scale: 1.01 }}
-          transition={SPRING}
-          className="group relative min-w-0 flex-1 max-w-md"
-        >
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2
-                             text-[var(--muted-foreground)] transition-colors
-                             group-focus-within:text-[#00B533]"
-          />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("common.search", "Qidirish...")}
-            className="w-full rounded-[14px]
-                       border border-[var(--border)]
-                       bg-[var(--card)]/80
-                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
-                       backdrop-blur-xl
-                       py-2 pl-10 pr-16 text-xs sm:text-sm
-                       outline-none transition-all duration-200
-                       focus:border-[#00B533] focus:ring-2 focus:ring-[#00B533]/20
-                       placeholder:text-[var(--muted-foreground)]"
-            aria-label={t("common.search", "Поиск")}
-          />
-          <div className="absolute inset-y-0 right-2 flex items-center gap-1">
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  inputRef.current?.focus();
-                }}
-                aria-label={t("common.clear", "Очистить")}
-                className="rounded-md p-1 text-[var(--muted-foreground)] transition-colors
-                           hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <kbd
-                className="hidden sm:inline-flex items-center rounded-md
-                           border border-white/10 dark:border-white/[0.06]
-                           bg-[var(--muted)] px-1.5 py-0.5
-                           text-[10px] font-semibold text-[var(--muted-foreground)] tabular-nums
-                           shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-              >
-                ⌘ K
-              </kbd>
-            )}
-          </div>
-        </motion.div>
       </div>
 
       {/* ── RIGHT: actions ── */}

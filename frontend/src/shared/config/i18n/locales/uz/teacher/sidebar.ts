@@ -6,6 +6,7 @@ export const sidebar = {
     schedule: "Jadval",
     tasks: "Vazifalar",
     attendance: "Davomat",
+    coins: "Tangalar",
     mockExams: "Sinov imtihonlari",
     chat: "Chat",
     settings: "Sozlamalar",

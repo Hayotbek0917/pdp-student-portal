@@ -24,6 +24,7 @@ from apps.academics.teacher_serializers import (
     TeacherCreateLessonSerializer,
     TeacherCreateMaterialSerializer,
     TeacherCreateProblemSerializer,
+    TeacherGiftCoinsSerializer,
     TeacherScheduleCreateSerializer,
     TeacherScheduleUpdateSerializer,
     TeacherUpdateHomeworkSerializer,
@@ -621,6 +622,41 @@ class ParentNotificationListCreateView(APIView):
             message=serializer.validated_data["message"],
         )
         return Response(ParentNotificationSerializer(notif).data, status=status.HTTP_201_CREATED)
+
+
+class TeacherCoinGiftView(APIView):
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        tags=["Teacher Coins & Rewards"],
+        summary="List Recent Teacher Coin/Point Gifts",
+        parameters=[OpenApiParameter("group_id", OpenApiTypes.INT)],
+        responses={200: list},
+    )
+    def get(self, request):
+        raw_group = request.GET.get("group_id")
+        group_id = int(raw_group) if raw_group and raw_group.isdigit() else None
+        return Response(teacher_selectors.list_teacher_coin_gifts(request.user, group_id=group_id))
+
+    @extend_schema(
+        tags=["Teacher Coins & Rewards"],
+        summary="Gift Coins & Points to Student",
+        description="Atomically credits coins and/or points to a student in the teacher's group, logs a CoinTransaction, and sends a real-time notification.",
+        request=TeacherGiftCoinsSerializer,
+        responses={201: dict},
+    )
+    def post(self, request):
+        serializer = TeacherGiftCoinsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = teacher_services.gift_coins_to_student(
+            teacher=request.user,
+            group_id=serializer.validated_data["group_id"],
+            student_id=str(serializer.validated_data["student_id"]),
+            coins=serializer.validated_data["coins"],
+            points=serializer.validated_data["points"],
+            reason=serializer.validated_data.get("reason", ""),
+        )
+        return Response(result, status=status.HTTP_201_CREATED)
 
 
 class TeacherSearchView(APIView):

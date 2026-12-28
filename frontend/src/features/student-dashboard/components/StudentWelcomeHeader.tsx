@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { StudentProfile } from "../types/dashboard.types";
 import asd123 from "../../../shared/assets/images/asd123.jpg";
 
@@ -17,15 +18,19 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
   const reduce = useReducedMotion() ?? false;
 
   return (
-    <motion.section
+    <Link
+      to="/profile"
+      className="block h-full w-full rounded-[28px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/60"
+    >
+      <motion.section
       initial={reduce ? false : { y: 18, scale: 0.97 }}
       animate={{ y: 0, scale: 1 }}
       transition={{ duration: 0.65, ease: EASE }}
-      className={`relative group flex h-full w-full items-center rounded-[28px]
+      className={`@container relative group flex h-full w-full items-center rounded-[28px]
                  border border-[var(--pdp-card-border)]
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  bg-[var(--pdp-card-bg)]
-                 px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6
+                 px-3.5 py-4 @[280px]:px-5 sm:py-5
                  overflow-hidden
                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
                  ${reduce ? "" : "hover:border-[var(--pdp-card-hover-br)] hover:shadow-[var(--pdp-card-hover-sh)]"}
@@ -76,8 +81,8 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
         />
       </span>
 
-      <div className="relative z-20 flex items-center gap-3 sm:gap-4">
-        <div className="relative shrink-0 size-[72px] sm:size-[80px] grid place-items-center">
+      <div className="relative z-20 flex w-full min-w-0 items-center gap-3 @[300px]:gap-4">
+        <div className="relative shrink-0 size-[58px] @[280px]:size-[66px] @[320px]:size-[74px] grid place-items-center">
           {!reduce && (
             <motion.span
               aria-hidden="true"
@@ -98,7 +103,7 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
           )}
           <motion.div
             className="relative rounded-full overflow-hidden border-[3px] border-[var(--pdp-card-bg)]
-                       bg-[var(--pdp-bg-elevated)] size-16 sm:size-[72px]
+                       bg-[var(--pdp-bg-elevated)] size-[50px] @[280px]:size-[58px] @[320px]:size-[66px]
                        shadow-[0_2px_8px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.25)]"
             whileHover={reduce ? undefined : { scale: 1.06 }}
             transition={{ type: "spring", stiffness: 400, damping: 26 }}
@@ -122,20 +127,20 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
           animate={{ x: 0 }}
           transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h2
-              className="font-heading font-bold leading-[1.1]
-                         text-[20px] sm:text-[22px] lg:text-2xl
-                         text-[var(--pdp-fg)] truncate tracking-[-0.02em]"
-            >
-              {student.name}
-            </h2>
-          </div>
-          <p className="mt-0.5 text-[12px] sm:text-[13px] text-[var(--pdp-fg-muted)] truncate tracking-tight">
+          <h2
+            title={student.name}
+            className="font-heading font-bold leading-[1.12]
+                       text-[22px] @[270px]:text-[24px] @[310px]:text-[27px]
+                       text-[var(--pdp-fg)] line-clamp-2 break-words tracking-[-0.02em]"
+          >
+            {student.name}
+          </h2>
+          <p className="mt-1.5 text-[14px] @[270px]:text-[15px] @[310px]:text-[16px] text-[var(--pdp-fg-muted)] truncate tracking-tight">
             {student.role}
           </p>
         </motion.div>
       </div>
-    </motion.section>
+      </motion.section>
+    </Link>
   );
 });

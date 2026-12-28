@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { X, Code2, Globe, Gauge, Link2, Coins, Check } from "lucide-react";
+import { X, Code2, Globe, Gauge, Link2, Check } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
@@ -138,7 +138,6 @@ const AddLogicTasks = ({ open, onClose, onSave }: AddLogicTasksProps) => {
   const [platform, setPlatform] = useState("leetcode");
   const [difficulty, setDifficulty] = useState("oson");
   const [url, setUrl] = useState("");
-  const [points, setPoints] = useState("75");
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -159,9 +158,7 @@ const AddLogicTasks = ({ open, onClose, onSave }: AddLogicTasksProps) => {
     if (open) dialogRef.current?.focus();
   }, [open]);
 
-  const numericPoints = Number(points) || 0;
-  const canSave =
-    title.trim().length > 0 && url.trim().length > 0 && numericPoints > 0;
+  const canSave = title.trim().length > 0 && url.trim().length > 0;
 
   const handleSave = () => {
     if (!canSave) return;
@@ -170,11 +167,10 @@ const AddLogicTasks = ({ open, onClose, onSave }: AddLogicTasksProps) => {
       platform,
       difficulty,
       url: url.trim(),
-      points: numericPoints,
+      points: 0,
     });
     setTitle("");
     setUrl("");
-    setPoints("75");
     onClose();
   };
 
@@ -322,19 +318,6 @@ const AddLogicTasks = ({ open, onClose, onSave }: AddLogicTasksProps) => {
                     onChange={setUrl}
                     placeholder="leetcode.com/problems/valid-parentheses/"
                     reduce={reduce}
-                  />
-                </div>
-
-                {/* Points */}
-                <div className="mt-4">
-                  <GlassInput
-                    label="PDP Tangalar mukofoti"
-                    icon={<Coins className="size-4" aria-hidden="true" />}
-                    value={points}
-                    onChange={setPoints}
-                    placeholder="75"
-                    reduce={reduce}
-                    type="number"
                   />
                 </div>
 

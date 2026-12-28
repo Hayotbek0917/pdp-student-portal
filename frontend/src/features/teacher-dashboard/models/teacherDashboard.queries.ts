@@ -25,6 +25,44 @@ export const useTeacherGroups = (
   });
 };
 
+export const useTeacherGroupDetailQuery = (groupId: number | null) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.groupDetail(groupId, userKey),
+    queryFn: () => teacherApi.getGroupDetail(groupId!),
+    enabled: Boolean(groupId),
+  });
+};
+
+export const useTeacherCoinGiftsQuery = (groupId?: number | null) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.coinGifts(groupId, userKey),
+    queryFn: () => teacherApi.getCoinGifts(groupId),
+  });
+};
+
+export const useGiftCoinsMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      group_id: number;
+      student_id: string;
+      coins: number;
+      points: number;
+      reason?: string;
+    }) => teacherApi.giftCoins(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "group-detail"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "coin-gifts"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "coins"] });
+      qc.invalidateQueries({ queryKey: ["student", "rating"] });
+      qc.invalidateQueries({ queryKey: ["student", "dashboard"] });
+    },
+  });
+};
+
 export const useTeacherGroupLessons = (groupId: number | null) => {
   const userKey = useAuthStore((s) => s.user?.phone ?? "");
   return useQuery({

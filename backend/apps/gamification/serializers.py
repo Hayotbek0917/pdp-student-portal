@@ -30,13 +30,33 @@ class CoinsOverviewSerializer(serializers.Serializer):
     recent_transactions = CoinTransactionSerializer(many=True)
 
 
+class PlayGameRequestSerializer(serializers.Serializer):
+    place = serializers.IntegerField(min_value=1, max_value=10, required=False, allow_null=True)
+    won = serializers.BooleanField(required=False, allow_null=True)
+    wpm = serializers.IntegerField(min_value=0, max_value=260, required=False, allow_null=True)
+    accuracy = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+    score = serializers.IntegerField(min_value=0, max_value=100000, required=False, allow_null=True)
+    fixed_count = serializers.IntegerField(min_value=0, max_value=200, required=False, allow_null=True)
+    level = serializers.CharField(max_length=24, required=False, allow_blank=True, default="")
+
+
 class PlayGameResponseSerializer(serializers.Serializer):
     game_id = serializers.IntegerField()
     earned_coins = serializers.IntegerField()
     new_coin_balance = serializers.IntegerField()
     new_points = serializers.IntegerField()
     progress = serializers.FloatField()
-    transaction_id = serializers.UUIDField()
+    transaction_id = serializers.UUIDField(allow_null=True)
+    place = serializers.IntegerField(allow_null=True, required=False)
+    won = serializers.BooleanField(allow_null=True, required=False)
+    message = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class TypingRaceOpponentSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
+    color = serializers.CharField()
+    wpm = serializers.IntegerField()
 
 
 class LeaderboardTop3Serializer(serializers.Serializer):
@@ -52,6 +72,7 @@ class LeaderboardRowSerializer(serializers.Serializer):
     name = serializers.CharField()
     role = serializers.CharField()
     days = serializers.IntegerField()
+    coins = serializers.IntegerField()
     score = serializers.IntegerField()
     place = serializers.IntegerField()
     initials = serializers.CharField()

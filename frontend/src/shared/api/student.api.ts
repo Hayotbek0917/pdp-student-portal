@@ -314,6 +314,90 @@ export interface ReferralOverviewDto {
   invited_friends: ReferralItemDto[];
 }
 
+export interface MiniGameOverviewItem {
+  id: number;
+  title: string;
+  description: string;
+  icon: string;
+  reward: number;
+  reward_label: string;
+  difficulty: string;
+  image_url: string | null;
+  progress: number;
+}
+
+export interface CoinsOverviewDto {
+  coins: number;
+  points: number;
+  daily_earned: number;
+  weekly_earned: number;
+  games: MiniGameOverviewItem[];
+}
+
+export interface TypingRaceOpponentDto {
+  id: string;
+  name: string;
+  color: string;
+  wpm: number;
+}
+
+export interface PlayMiniGamePayload {
+  place?: number;
+  won?: boolean;
+  wpm?: number;
+  accuracy?: number;
+  score?: number;
+  fixed_count?: number;
+  level?: string;
+}
+
+export interface PlayMiniGameResponseDto {
+  game_id: number;
+  earned_coins: number;
+  new_coin_balance: number;
+  new_points: number;
+  progress: number;
+  transaction_id: string | null;
+  place?: number | null;
+  won?: boolean | null;
+  message?: string;
+}
+
+export interface LeaderboardTop3Dto {
+  id: string;
+  name: string;
+  score: number;
+  place: number;
+  initials: string;
+}
+
+export interface LeaderboardRowDto {
+  id: string;
+  name: string;
+  role: string;
+  days: number;
+  coins: number;
+  score: number;
+  place: number;
+  initials: string;
+}
+
+export interface MyRankDto {
+  place: number;
+  name: string;
+  score: number;
+  initials: string;
+  distance_to_top3: number;
+  progress_to_top3_percent: number;
+}
+
+export interface LeaderboardResponseDto {
+  scope: "my" | "all" | "filial";
+  top_3: LeaderboardTop3Dto[];
+  leaderboard: LeaderboardRowDto[];
+  my_rank: MyRankDto;
+}
+
 export const studentApi = {
   updatePersonalSettings: async (payload: StudentPersonalSettingsPayload) => {
     const { data } = await api.patch("/settings/personal/", payload);
@@ -569,5 +653,35 @@ export const studentApi = {
 
   deleteNotification: async (id: string) => {
     await api.delete(`/notifications/${id}/`);
+  },
+
+  getCoinsOverview: async () => {
+    const { data } = await api.get<CoinsOverviewDto>("/coins/");
+    return data;
+  },
+
+  getTypingRaceOpponents: async () => {
+    const { data } = await api.get<TypingRaceOpponentDto[]>(
+      "/coins/typing-race/opponents/",
+    );
+    return data;
+  },
+
+  claimMiniGameReward: async (
+    gameId: number,
+    payload: PlayMiniGamePayload = {},
+  ) => {
+    const { data } = await api.post<PlayMiniGameResponseDto>(
+      `/coins/games/${gameId}/play/`,
+      payload,
+    );
+    return data;
+  },
+
+  getLeaderboard: async (scope: "my" | "all" | "filial" = "all") => {
+    const { data } = await api.get<LeaderboardResponseDto>("/rating/", {
+      params: { scope },
+    });
+    return data;
   },
 };

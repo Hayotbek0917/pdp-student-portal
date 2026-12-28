@@ -17,7 +17,7 @@ from apps.academics.models import (
     ParentNotification,
     ScheduleSlot,
 )
-from apps.academics.teacher_selectors import get_authorized_group
+from apps.academics.teacher_selectors import TEACHER_GIFT_REASON_PREFIX, get_authorized_group
 from apps.communication.services import push_user_notification
 from apps.core.exceptions import ConflictError, DomainError
 from apps.core.sms import send_sms
@@ -485,22 +485,9 @@ def grade_homework_submission(
     sub.graded_by = teacher
     sub.graded_at = timezone.now()
 
+    # Business rule: coins & points are awarded ONLY for games and attendance.
     newly_awarded = 0
-    if status == HomeworkSubmission.Status.CHECKED and coin_reward > 0 and sub.coins_awarded == 0:
-        profile, _ = StudentProfile.objects.select_for_update().get_or_create(user_id=sub.student_id)
-        profile.coins = F("coins") + coin_reward
-        profile.points = F("points") + (coin_reward * 2)
-        profile.save(update_fields=["coins", "points", "updated_at"])
-        profile.refresh_from_db(fields=["coins"])
-        CoinTransaction.objects.create(
-            student_id=sub.student_id,
-            amount=coin_reward,
-            balance_after=profile.coins,
-            source=CoinTransaction.Source.HOMEWORK,
-            reason=f"Uyga vazifa: {sub.homework.title}",
-        )
-        sub.coins_awarded = coin_reward
-        newly_awarded = coin_reward
+    sub.coins_awarded = 0
 
     sub.save(
         update_fields=[
@@ -594,8 +581,14 @@ def create_external_task(
     )
 
 
+ATTENDANCE_PRESENT_COIN_REWARD = 3
+ATTENDANCE_PRESENT_POINT_REWARD = 3
+
+
 @transaction.atomic
 def bulk_upsert_attendance(*, teacher: User, group_id: int, target_date, records: list[dict]) -> dict:
+    from django.db.models import Sum
+
     group = get_authorized_group(teacher, group_id)
     valid_student_ids = set(
         str(uid) for uid in StudentProfile.objects.filter(group=group).values_list("user_id", flat=True)
@@ -603,6 +596,11 @@ def bulk_upsert_attendance(*, teacher: User, group_id: int, target_date, records
 
     updated = 0
     absent_students: list[str] = []
+    rewarded_students: list[str] = []
+    revoked_students: list[str] = []
+    grant_reason = f"Davomat (Kelgan): {group.name} — {target_date:%d.%m.%Y}"
+    revoke_reason = f"Davomat bekor qilindi: {group.name} — {target_date:%d.%m.%Y}"
+
     for item in records:
         sid = str(item["student_id"])
         if sid not in valid_student_ids:
@@ -623,9 +621,49 @@ def bulk_upsert_attendance(*, teacher: User, group_id: int, target_date, records
         if status_val == AttendanceRecord.Status.ABSENT:
             absent_students.append(sid)
 
-    if absent_students:
-        transaction.on_commit(
-            lambda: [
+        profile, _ = StudentProfile.objects.select_for_update().get_or_create(user_id=sid)
+        net_awarded = (
+            CoinTransaction.objects.filter(
+                student_id=sid,
+                source=CoinTransaction.Source.BONUS,
+                reason__in=[grant_reason, revoke_reason],
+            ).aggregate(total=Sum("amount"))["total"]
+            or 0
+        )
+
+        if status_val == AttendanceRecord.Status.PRESENT:
+            if net_awarded <= 0:
+                profile.coins = F("coins") + ATTENDANCE_PRESENT_COIN_REWARD
+                profile.points = F("points") + ATTENDANCE_PRESENT_POINT_REWARD
+                profile.save(update_fields=["coins", "points", "updated_at"])
+                profile.refresh_from_db(fields=["coins"])
+                CoinTransaction.objects.create(
+                    student_id=sid,
+                    amount=ATTENDANCE_PRESENT_COIN_REWARD,
+                    balance_after=profile.coins,
+                    source=CoinTransaction.Source.BONUS,
+                    reason=grant_reason,
+                )
+                rewarded_students.append(sid)
+        elif net_awarded > 0:
+            # Reverse mistakenly awarded attendance coins & points (wallet never goes below 0)
+            new_coins = max(0, int(profile.coins) - int(net_awarded))
+            new_points = max(0, int(profile.points) - ATTENDANCE_PRESENT_POINT_REWARD)
+            profile.coins = new_coins
+            profile.points = new_points
+            profile.save(update_fields=["coins", "points", "updated_at"])
+            CoinTransaction.objects.create(
+                student_id=sid,
+                amount=-int(net_awarded),
+                balance_after=new_coins,
+                source=CoinTransaction.Source.BONUS,
+                reason=revoke_reason,
+            )
+            revoked_students.append(sid)
+
+    if absent_students or rewarded_students or revoked_students:
+        def _notify():
+            for uid in absent_students:
                 push_user_notification(
                     user_id=uid,
                     title="Davomat belgilandi: Sababsiz",
@@ -633,10 +671,37 @@ def bulk_upsert_attendance(*, teacher: User, group_id: int, target_date, records
                     notif_type="warning",
                     action_url="/grades",
                 )
-                for uid in absent_students
-            ]
-        )
-    return {"group_id": group.id, "date": target_date.isoformat(), "updated_count": updated}
+            for uid in rewarded_students:
+                push_user_notification(
+                    user_id=uid,
+                    title="Davomat mukofoti!",
+                    description=(
+                        f"{group.name} — {target_date:%d.%m.%Y} darsida qatnashganingiz uchun "
+                        f"+{ATTENDANCE_PRESENT_COIN_REWARD} tanga va +{ATTENDANCE_PRESENT_POINT_REWARD} ball qo'shildi."
+                    ),
+                    notif_type="success",
+                    action_url="/grades",
+                )
+            for uid in revoked_students:
+                push_user_notification(
+                    user_id=uid,
+                    title="Davomat yangilandi",
+                    description=(
+                        f"{group.name} — {target_date:%d.%m.%Y} davomati o'zgartirilgani sababli "
+                        f"-{ATTENDANCE_PRESENT_COIN_REWARD} tanga va -{ATTENDANCE_PRESENT_POINT_REWARD} ball qaytarildi."
+                    ),
+                    notif_type="info",
+                    action_url="/grades",
+                )
+
+        transaction.on_commit(_notify)
+    return {
+        "group_id": group.id,
+        "date": target_date.isoformat(),
+        "updated_count": updated,
+        "rewarded_count": len(rewarded_students),
+        "revoked_count": len(revoked_students),
+    }
 
 
 @transaction.atomic
@@ -725,3 +790,87 @@ def send_parent_notification(
         notif.save(update_fields=["delivery_status", "error_message", "updated_at"])
 
     return notif
+
+
+@transaction.atomic
+def gift_coins_to_student(
+    *,
+    teacher: User,
+    group_id: int,
+    student_id: str,
+    coins: int,
+    points: int,
+    reason: str = "",
+) -> dict:
+    """Atomically award gift coins and/or points from a teacher to a student in their group."""
+    group = get_authorized_group(teacher, group_id)
+    if coins <= 0 and points <= 0:
+        raise DomainError("Kamida tanga yoki ball miqdori 0 dan katta bo'lishi kerak.", code="invalid_gift_amount")
+
+    profile = (
+        StudentProfile.objects.select_for_update()
+        .select_related("user")
+        .filter(user_id=student_id, group=group)
+        .first()
+    )
+    if not profile:
+        raise DomainError(
+            "O'quvchi tanlangan guruhda topilmadi.",
+            code="student_not_in_group",
+            status_code=404,
+        )
+
+    profile.coins = F("coins") + coins
+    profile.points = F("points") + points
+    profile.save(update_fields=["coins", "points", "updated_at"])
+    profile.refresh_from_db(fields=["coins", "points"])
+
+    parts: list[str] = []
+    if coins > 0:
+        parts.append(f"+{coins} tanga")
+    if points > 0:
+        parts.append(f"+{points} ball")
+    summary = " / ".join(parts)
+
+    clean_reason = (reason or "").strip()
+    tx_reason = f"{TEACHER_GIFT_REASON_PREFIX}{group.name}) · {summary}"
+    if clean_reason:
+        tx_reason = f"{tx_reason}: {clean_reason}"
+
+    tx = CoinTransaction.objects.create(
+        student_id=profile.user_id,
+        amount=coins,
+        balance_after=profile.coins,
+        source=CoinTransaction.Source.BONUS,
+        reason=tx_reason[:200],
+    )
+
+    notif_parts = " va ".join(parts)
+    desc = f"{teacher.full_name} sizga {notif_parts} sovg'a qildi."
+    if clean_reason:
+        desc = f"{desc} Izoh: {clean_reason}"
+
+    def _notify():
+        push_user_notification(
+            user_id=profile.user_id,
+            title="O'qituvchidan sovg'a!",
+            description=desc,
+            notif_type="success",
+            action_url="/coins",
+        )
+
+    transaction.on_commit(_notify)
+
+    return {
+        "id": str(tx.id),
+        "student_id": str(profile.user_id),
+        "student_name": profile.user.full_name,
+        "group_id": group.id,
+        "group_name": group.name,
+        "coins_awarded": coins,
+        "points_awarded": points,
+        "new_coins": profile.coins,
+        "new_points": profile.points,
+        "reason": tx.reason,
+        "created_at": tx.created_at,
+    }

@@ -4,6 +4,7 @@ import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
 import { directorSidebarConfig } from "../config/director.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
+import { SupportPromo } from "../ui/SupportPromo";
 import { authApi } from "../../../features/auth/api/auth.api";
 
 type Props = Omit<
@@ -14,6 +15,7 @@ type Props = Omit<
 export function DirectorSidebar(props: Props) {
   const { t } = useTranslation("sidebar");
   const openSupport = useSupportStore((s) => s.openSupport);
+
   const handleLogout = async () => {
     await authApi.logout();
     window.location.href = "/auth";
@@ -21,9 +23,15 @@ export function DirectorSidebar(props: Props) {
 
   const footer = (
     <>
+      <SupportPromo
+        openSupport={openSupport}
+        collapsed={props.isDesktopCollapsed}
+      />
+
       <button type="button" onClick={handleLogout} className="bg-red-800">
         {t("logout", { defaultValue: "Chiqish" })}
       </button>
+
       <Button
         onClick={openSupport}
         variant="primary"
@@ -43,6 +51,7 @@ export function DirectorSidebar(props: Props) {
       items={directorSidebarConfig}
       homePath="/director/dashboard"
       brandBadge="DIRECTOR"
+      ns="sidebar"
       footer={footer}
     />
   );

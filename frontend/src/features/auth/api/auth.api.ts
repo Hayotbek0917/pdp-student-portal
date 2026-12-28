@@ -1,3 +1,4 @@
+// authApi.ts
 import { api, tokenStorage } from "../../../shared/api/axiosInstance";
 import { queryClient } from "../../../app/providers/queryClient";
 import {
@@ -7,6 +8,10 @@ import {
 import type { LoginResponse, UserSessionItem } from "../types/auth.types";
 
 const MOCK_DIRECTOR_PHONES = ["+998903333333"];
+const MOCK_PARENT_CREDENTIALS: Record<string, string> = {
+  "9012242222": "neverforgotten",
+  "998901224222": "neverforgotten",
+};
 
 function normalizePortalRole(rawRole?: string): UserRole {
   if (
@@ -19,11 +24,16 @@ function normalizePortalRole(rawRole?: string): UserRole {
   if (rawRole === "director" || rawRole === "admin") {
     return "director";
   }
+  if (rawRole === "parent") {
+    return "parent";
+  }
   return "student";
 }
 
 export const authApi = {
   login: async (phone: string, password: string): Promise<LoginResponse> => {
+    const digits = phone.replace(/\D/g, "");
+
     if (MOCK_DIRECTOR_PHONES.includes(phone)) {
       await new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -48,10 +58,39 @@ export const authApi = {
       return mockResponse;
     }
 
+    if (MOCK_PARENT_CREDENTIALS[digits] === password) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const mockResponse = {
+        access: "mock-parent-access-token",
+        refresh: "mock-parent-refresh-token",
+        role: "parent" as UserRole,
+        user: {
+          full_name: "Parent User",
+          phone,
+          role: "parent" as UserRole,
+        },
+      } as unknown as LoginResponse;
+
+      queryClient.clear();
+      tokenStorage.setTokens(mockResponse.access, mockResponse.refresh);
+      useAuthStore.getState().setUserRole("parent", {
+        full_name: "Parent User",
+        phone,
+      });
+
+      return mockResponse;
+    }
+
     const { data } = await api.post<
       LoginResponse & {
         role?: string;
-        user?: { id?: string; role?: string; full_name?: string; phone?: string };
+        user?: {
+          id?: string;
+          role?: string;
+          full_name?: string;
+          phone?: string;
+        };
       }
     >("/auth/login/", {
       phone,
@@ -73,7 +112,12 @@ export const authApi = {
   logout: async () => {
     const refresh = tokenStorage.getRefresh();
     try {
-      if (refresh && refresh !== "mock-director-refresh-token") {
+      if (
+        refresh &&
+        refresh !== "mock-director-refresh-token" &&
+        refresh !== "mock-parent-refresh-token" &&
+        refresh !== "dev-refresh"
+      ) {
         await api.post("/auth/logout/", { refresh });
       }
     } catch {

@@ -1,3 +1,4 @@
+// src/app/router/ProtectedRouter.tsx
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import i18n from "i18next";
@@ -19,7 +20,17 @@ const HOME_BY_ROLE: Record<UserRole, string> = {
   student: "/dashboard",
   teacher: "/teacher/dashboard",
   director: "/director/dashboard",
+  parent: "/parent/dashboard",
 };
+
+const ROLE_NAMESPACE_ROLES: UserRole[] = [
+  "student",
+  "teacher",
+  "director",
+  "parent",
+];
+
+const SKIP_I18N_GUARD = true;
 
 export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   const accessToken = tokenStorage.getAccess();
@@ -27,16 +38,19 @@ export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
   const [loadedRole, setLoadedRole] = useState<UserRole | null>(null);
 
   const needsNamespaces =
-    role === "student" || role === "teacher" || role === "director";
+    !SKIP_I18N_GUARD && !!role && ROLE_NAMESPACE_ROLES.includes(role);
 
   useEffect(() => {
     if (!needsNamespaces || !role) return;
     let cancelled = false;
-    loadRoleNamespaces(normalizeLang(i18n.language ?? "en"), role).finally(
-      () => {
+    loadRoleNamespaces(
+      normalizeLang(i18n.language ?? "en"),
+      role as Parameters<typeof loadRoleNamespaces>[1],
+    )
+      .catch(() => undefined)
+      .finally(() => {
         if (!cancelled) setLoadedRole(role);
-      },
-    );
+      });
     return () => {
       cancelled = true;
     };
@@ -44,11 +58,13 @@ export function ProtectedRoute({ allowedRole }: ProtectedRouteProps) {
 
   const i18nReady = !needsNamespaces || loadedRole === role;
 
-  // ⚠️ Перезапуск при смене языка
   useEffect(() => {
     const handler = async (lng: string) => {
-      if (role === "student" || role === "teacher" || role === "director") {
-        await loadRoleNamespaces(normalizeLang(lng), role);
+      if (role && ROLE_NAMESPACE_ROLES.includes(role)) {
+        await loadRoleNamespaces(
+          normalizeLang(lng),
+          role as Parameters<typeof loadRoleNamespaces>[1],
+        ).catch(() => undefined);
       }
     };
     i18n.on("languageChanged", handler);

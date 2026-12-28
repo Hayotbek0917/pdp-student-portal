@@ -132,6 +132,25 @@ const DirectorSettingsPage = lazy(
   () => import("../../pages/DirectorPages/settings/DirectorSettingsPage"),
 );
 
+// Parent Pages
+
+const ParentDashboard = lazy(
+  () => import("../../pages/ParentsPages/dashboard/ParentDashboard"),
+);
+const AttendanceHistoryPage = lazy(
+  () =>
+    import("../../pages/ParentsPages/attendanceHistory/AttendanceHistoryPage"),
+);
+const ClassSchedulePage = lazy(
+  () => import("../../pages/ParentsPages/classSchedule/ClassSchedulePage"),
+);
+const ContactTeacherPage = lazy(
+  () => import("../../pages/ParentsPages/contactTeacher/ContactTeacherPage"),
+);
+const NotificationPage = lazy(
+  () => import("../../pages/ParentsPages/notification/NotificationPage"),
+);
+
 function PageFallback() {
   return (
     <div className="flex h-[60vh] w-full items-center justify-center">
@@ -198,6 +217,8 @@ export function AppRouter() {
           </Route>
         </Route>
 
+        {/* Director */}
+
         <Route
           path="/director"
           element={<ProtectedRoute allowedRole="director" />}
@@ -214,6 +235,17 @@ export function AppRouter() {
             <Route path="profile" element={<DirectorProfilePage />} />
             <Route path="branches" element={<DirectorBranchesPageDetail />} />
             <Route path="settings" element={<DirectorSettingsPage />} />
+          </Route>
+        </Route>
+        {/* Parent */}
+        <Route path="/parent" element={<ProtectedRoute allowedRole="parent" />}>
+          <Route element={<DashboardLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<ParentDashboard />} />
+            <Route path="attendance" element={<AttendanceHistoryPage />} />
+            <Route path="schedule" element={<ClassSchedulePage />} />
+            <Route path="contact-teacher" element={<ContactTeacherPage />} />
+            <Route path="notifications" element={<NotificationPage />} />
           </Route>
         </Route>
 

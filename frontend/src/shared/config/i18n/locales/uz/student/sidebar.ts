@@ -18,8 +18,8 @@ export const sidebar = {
   collapse: "Menyuni yopish",
   support: "Bizga yozing",
   vacancy: "Vakansiyalar",
-  supportPrompt: "Muammo chiqdimi?",
   closeMenu: "Menyuni yopish",
+  supportPrompt: "Yangi funksiya taklif qilmoqchimisiz?",
   supportPrompt1: "Yangi funksiya taklif qilmoqchimisiz?",
-  supportPrompt2: "Nimadir tushunarsizmi?",
+  supportPrompt2: "Bizga yozing",
 } as const;

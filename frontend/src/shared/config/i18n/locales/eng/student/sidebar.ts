@@ -18,8 +18,8 @@ export const sidebar = {
   collapse: "Collapse menu",
   vacancy: "Vacancy",
   support: "Contact us",
-  supportPrompt: "Any issues?",
   closeMenu: "Close menu",
+  supportPrompt: "Want to suggest a new feature?",
   supportPrompt1: "Want to suggest a new feature?",
-  supportPrompt2: "Something unclear?",
+  supportPrompt2: "Contact us",
 } as const;

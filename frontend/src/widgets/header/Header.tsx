@@ -3,6 +3,7 @@ import { StudentHeader } from "./roles/StudentHeader";
 import { TeacherHeader } from "./roles/TeacherHeader";
 import { DirectorHeader } from "./roles/DirectorHeader";
 import { ParentHeader } from "./roles/ParentHeader";
+import SupportHeader from "./roles/SupportHeader";
 
 export interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -30,6 +31,13 @@ export function Header({ onOpenMobileMenu, isMobileOpen }: HeaderProps) {
     case "parent":
       return (
         <ParentHeader
+          onOpenMobileMenu={onOpenMobileMenu}
+          isMobileOpen={isMobileOpen}
+        />
+      );
+    case "support":
+      return (
+        <SupportHeader
           onOpenMobileMenu={onOpenMobileMenu}
           isMobileOpen={isMobileOpen}
         />

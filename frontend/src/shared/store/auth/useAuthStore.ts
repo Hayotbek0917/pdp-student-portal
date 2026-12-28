@@ -1,8 +1,13 @@
-// useAuthStore.ts
+// src/shared/store/auth/useAuthStore.ts
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type UserRole = "student" | "teacher" | "director" | "parent";
+export type UserRole =
+  | "student"
+  | "teacher"
+  | "director"
+  | "parent"
+  | "support";
 
 export interface AuthUser {
   full_name?: string;

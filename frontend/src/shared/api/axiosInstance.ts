@@ -1,4 +1,4 @@
-// axiosInstance.ts
+// src/shared/api/axiosInstance.ts
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "../store/auth/useAuthStore";
 import { clearAllQueries } from "../../app/providers/queryClient";
@@ -63,7 +63,8 @@ api.interceptors.response.use(
         !refresh ||
         refresh === "dev-refresh" ||
         refresh === "mock-parent-refresh-token" ||
-        refresh === "mock-director-refresh-token"
+        refresh === "mock-director-refresh-token" ||
+        refresh === "mock-support-refresh-token"
       ) {
         clearAllQueries();
         tokenStorage.clear();

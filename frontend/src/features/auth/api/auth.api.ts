@@ -1,4 +1,4 @@
-// authApi.ts
+// src/features/auth/api/auth.api.ts
 import { api, tokenStorage } from "../../../shared/api/axiosInstance";
 import { queryClient } from "../../../app/providers/queryClient";
 import {
@@ -12,7 +12,10 @@ const MOCK_PARENT_CREDENTIALS: Record<string, string> = {
   "9012242222": "neverforgotten",
   "998901224222": "neverforgotten",
 };
-
+const MOCK_SUPPORT_CREDENTIALS: Record<string, string> = {
+  "907777777": "asilyatasamaya",
+  "998907777777": "asilyatasamaya",
+};
 function normalizePortalRole(rawRole?: string): UserRole {
   if (
     rawRole === "teacher" ||
@@ -26,6 +29,9 @@ function normalizePortalRole(rawRole?: string): UserRole {
   }
   if (rawRole === "parent") {
     return "parent";
+  }
+  if (rawRole === "support") {
+    return "support";
   }
   return "student";
 }
@@ -82,6 +88,30 @@ export const authApi = {
       return mockResponse;
     }
 
+    if (MOCK_SUPPORT_CREDENTIALS[digits] === password) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const mockResponse = {
+        access: "mock-support-access-token",
+        refresh: "mock-support-refresh-token",
+        role: "support" as UserRole,
+        user: {
+          full_name: "Support Teacher",
+          phone,
+          role: "support" as UserRole,
+        },
+      } as unknown as LoginResponse;
+
+      queryClient.clear();
+      tokenStorage.setTokens(mockResponse.access, mockResponse.refresh);
+      useAuthStore.getState().setUserRole("support", {
+        full_name: "Support Teacher",
+        phone,
+      });
+
+      return mockResponse;
+    }
+
     const { data } = await api.post<
       LoginResponse & {
         role?: string;
@@ -116,6 +146,7 @@ export const authApi = {
         refresh &&
         refresh !== "mock-director-refresh-token" &&
         refresh !== "mock-parent-refresh-token" &&
+        refresh !== "mock-support-refresh-token" &&
         refresh !== "dev-refresh"
       ) {
         await api.post("/auth/logout/", { refresh });

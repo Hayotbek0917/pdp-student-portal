@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  spring,
+  useReducedMotion,
+} from "framer-motion";
 import {
   Check,
   ChevronDown,
@@ -23,7 +28,20 @@ import {
 import type { TeacherGroupDetailStudent } from "../../../features/teacher-dashboard/types/teacherDashboard-types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const SMOOTH = { duration: 0.7, ease: EASE } as const;
+const GLIDE = { type: "spring", duration: 0.7, bounce: 0 } as const;
+const SPRING = { type: "spring", stiffness: 300, damping: 28 } as const;
 const PRESET_AMOUNTS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
+
+const ACCENT =
+  "border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]";
+const MUTED = "text-[var(--pdp-stat-fg-muted)]";
+const FOCUS =
+  "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)]";
+const CARD =
+  "border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-stat-shadow)]";
+const FIELD =
+  "h-11 w-full rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors placeholder:text-[var(--pdp-stat-fg-muted)]/70 focus:border-[var(--pdp-lib-accent-fg)]/60 focus:outline-none";
 
 function formatDateTime(iso: string): string {
   try {
@@ -78,6 +96,12 @@ export default function TeacherCoinsPage() {
     () => groupDetail?.students ?? [],
     [groupDetail?.students],
   );
+
+  const REASON_PRESETS = [
+    "Darsda faol qatnashgani uchun",
+    "Uy vazifasini a'lo bajargani uchun",
+    "Imtihonda yuqori natija ko'rsatgan",
+  ] as const;
 
   const effectiveStudent: TeacherGroupDetailStudent | null = useMemo(() => {
     if (selectedStudentId) {
@@ -162,473 +186,712 @@ export default function TeacherCoinsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 pb-10">
-      {/* Header */}
-      <motion.div
-        initial={reduce ? undefined : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: EASE }}
-        className="flex flex-wrap items-center justify-between gap-4"
+    <motion.main
+      initial={reduce ? undefined : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5, ease: EASE }}
+      className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6"
+    >
+      {/* Animated background glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
       >
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.18)]">
-            <Coins className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--pdp-text)]">
-              Tangalar
-            </h1>
-            <p className="text-sm text-[var(--pdp-muted)]">
-              O&apos;quvchilarga sovg&apos;a sifatida tanga va ball berish
-            </p>
-          </div>
-        </div>
+        {[
+          {
+            pos: "-left-32 -top-40",
+            color: "var(--pdp-card-glow-a)",
+            x: 80,
+            y: 50,
+          },
+          {
+            pos: "-bottom-48 -right-32",
+            color: "var(--pdp-card-glow-b)",
+            x: -70,
+            y: -45,
+          },
+        ].map((b) => (
+          <motion.div
+            key={b.pos}
+            className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+            style={{
+              background: `radial-gradient(closest-side, ${b.color}, transparent)`,
+            }}
+            animate={
+              reduce
+                ? undefined
+                : { x: [0, b.x, 0], y: [0, b.y, 0], scale: [1, 1.15, 1] }
+            }
+            transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+          />
+        ))}
+      </div>
 
-        {/* Selected group badge */}
-        {selectedGroup && (
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--pdp-border)] bg-[var(--pdp-surface)]/80 px-3.5 py-2 text-xs font-medium text-[var(--pdp-muted)] backdrop-blur-md">
-            <Users className="h-3.5 w-3.5 text-[#00b533]" />
-            <span>
-              <strong className="text-[var(--pdp-text)]">
-                {selectedGroup.name}
-              </strong>{" "}
-              · {students.length} ta o&apos;quvchi
-            </span>
-          </div>
-        )}
-      </motion.div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Left: Gift Form */}
-        <motion.section
-          initial={reduce ? undefined : { opacity: 0, y: 16 }}
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+        {/* Header */}
+        <motion.header
+          initial={reduce ? undefined : { opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: EASE }}
-          className="relative rounded-3xl border border-[var(--pdp-border)] bg-[var(--pdp-surface)]/85 p-5 shadow-xl backdrop-blur-xl sm:p-6 xl:col-span-7"
+          transition={SMOOTH}
+          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#00b533]/25 bg-[#00b533]/10 text-[#00b533]">
-                <Gift className="h-4.5 w-4.5" />
-              </div>
+          <div className="flex items-start gap-3">
+            <motion.span
+              initial={{ rotate: -180, scale: 0 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={spring}
+              className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+            >
+              <Coins className="size-5" aria-hidden="true" />
+            </motion.span>
+            <div>
+              <h1 className="font-heading text-[26px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[32px]">
+                Tangalar
+              </h1>
+              <p
+                className={`mt-1 flex items-center gap-1.5 text-[13px] ${MUTED}`}
+              >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                O&apos;quvchilarga sovg&apos;a sifatida tanga va ball berish
+              </p>
+            </div>
+          </div>
+
+          {selectedGroup && (
+            <motion.div
+              initial={reduce ? undefined : { opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={GLIDE}
+              className={`inline-flex w-fit items-center gap-2 rounded-[12px] border px-3.5 py-2 text-[12px] font-semibold ${ACCENT}`}
+            >
+              <Users className="size-3.5" aria-hidden="true" />
+              <span className="text-[var(--foreground)]">
+                {selectedGroup.name}
+              </span>
+              <span className={MUTED}>
+                · {students.length} ta o&apos;quvchi
+              </span>
+            </motion.div>
+          )}
+        </motion.header>
+
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          {/* Left: Gift Form */}
+          <motion.section
+            initial={reduce ? undefined : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...SMOOTH, delay: 0.05 }}
+            className={`${CARD} relative overflow-hidden rounded-[22px] p-5 sm:p-6 xl:col-span-7`}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full opacity-45 blur-2xl"
+              style={{
+                background:
+                  "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
+            />
+
+            <div className="relative z-10 mb-5 flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-[12px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                <Gift className="size-4" aria-hidden="true" />
+              </span>
               <div>
-                <h2 className="text-base font-semibold text-[var(--pdp-text)]">
+                <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
                   Tanga va ball sovg&apos;a qilish
                 </h2>
-                <p className="text-xs text-[var(--pdp-muted)]">
+                <p className={`text-[12px] ${MUTED}`}>
                   Avval guruh va o&apos;quvchini tanlang
                 </p>
               </div>
             </div>
-          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Step 1 & 2: Group & Student selectors */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Group selector */}
-              <div ref={groupMenuRef} className="relative">
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--pdp-muted)]">
-                  <Users className="h-3.5 w-3.5 text-[#00b533]" />
-                  Guruh
-                </label>
-                <button
-                  type="button"
-                  disabled={groupsLoading || groups.length === 0}
-                  onClick={() => {
-                    setGroupMenuOpen((v) => !v);
-                    setStudentMenuOpen(false);
-                  }}
-                  className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-border)] bg-[var(--pdp-card)] px-3.5 text-sm font-medium text-[var(--pdp-text)] transition hover:border-[#00b533]/50 focus:border-[#00b533] focus:outline-none disabled:opacity-60"
-                >
-                  <span className="truncate">
-                    {groupsLoading
-                      ? "Yuklanmoqda..."
-                      : selectedGroup
-                        ? `${selectedGroup.name} · ${selectedGroup.category}`
-                        : "Guruh topilmadi"}
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[var(--pdp-muted)] transition-transform ${
-                      groupMenuOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {groupMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                      transition={{ duration: 0.16, ease: EASE }}
-                      className="absolute left-0 right-0 z-30 mt-2 max-h-60 overflow-y-auto rounded-2xl border border-[var(--pdp-border)] bg-[var(--pdp-surface)] p-1.5 shadow-2xl backdrop-blur-xl"
+            <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
+              {/* Group & Student selectors */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Group selector */}
+                <div ref={groupMenuRef} className="relative">
+                  <label
+                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                  >
+                    <Users
+                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      aria-hidden="true"
+                    />
+                    Guruh
+                  </label>
+                  <button
+                    type="button"
+                    disabled={groupsLoading || groups.length === 0}
+                    onClick={() => {
+                      setGroupMenuOpen((v) => !v);
+                      setStudentMenuOpen(false);
+                    }}
+                    className={`${FOCUS} flex h-11 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--pdp-card-hover-br)] disabled:opacity-60`}
+                  >
+                    <span className="truncate">
+                      {groupsLoading
+                        ? "Yuklanmoqda..."
+                        : selectedGroup
+                          ? `${selectedGroup.name} · ${selectedGroup.category}`
+                          : "Guruh topilmadi"}
+                    </span>
+                    <motion.span
+                      animate={{ rotate: groupMenuOpen ? 180 : 0 }}
+                      transition={SPRING}
                     >
-                      {groups.map((g) => {
-                        const active = g.id === effectiveGroupId;
-                        return (
-                          <button
-                            key={g.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedGroupId(g.id);
-                              setSelectedStudentId(null);
-                              setGroupMenuOpen(false);
-                              setFeedback(null);
-                            }}
-                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                              active
-                                ? "bg-[#00b533]/12 text-[#00b533]"
-                                : "text-[var(--pdp-text)] hover:bg-[var(--pdp-card)]"
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <div className="truncate font-medium">
-                                {g.name}
-                              </div>
-                              <div className="truncate text-[11px] text-[var(--pdp-muted)]">
-                                {g.category} · {g.students_count} ta
-                              </div>
-                            </div>
-                            {active && <Check className="h-4 w-4 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                      <ChevronDown
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </motion.span>
+                  </button>
 
-              {/* Student selector */}
-              <div ref={studentMenuRef} className="relative">
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--pdp-muted)]">
-                  <UserCheck className="h-3.5 w-3.5 text-[#00b533]" />
-                  O&apos;quvchi
-                </label>
-                <button
-                  type="button"
-                  disabled={studentsLoading || students.length === 0}
-                  onClick={() => {
-                    setStudentMenuOpen((v) => !v);
-                    setGroupMenuOpen(false);
-                  }}
-                  className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-border)] bg-[var(--pdp-card)] px-3.5 text-sm font-medium text-[var(--pdp-text)] transition hover:border-[#00b533]/50 focus:border-[#00b533] focus:outline-none disabled:opacity-60"
-                >
-                  <span className="truncate">
-                    {studentsLoading
-                      ? "Yuklanmoqda..."
-                      : effectiveStudent
-                        ? effectiveStudent.full_name
-                        : "O'quvchi topilmadi"}
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[var(--pdp-muted)] transition-transform ${
-                      studentMenuOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {studentMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                      transition={{ duration: 0.16, ease: EASE }}
-                      className="absolute left-0 right-0 z-30 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-[var(--pdp-border)] bg-[var(--pdp-surface)] p-1.5 shadow-2xl backdrop-blur-xl"
-                    >
-                      {students.map((s) => {
-                        const active = s.id === effectiveStudent?.id;
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedStudentId(s.id);
-                              setStudentMenuOpen(false);
-                              setFeedback(null);
-                            }}
-                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
-                              active
-                                ? "bg-[#00b533]/12 text-[#00b533]"
-                                : "text-[var(--pdp-text)] hover:bg-[var(--pdp-card)]"
-                            }`}
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--pdp-border)] bg-[var(--pdp-surface)] text-[11px] font-semibold">
-                                {s.initials}
-                              </span>
+                  <AnimatePresence>
+                    {groupMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10, scale: 0.94 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{
+                          opacity: 0,
+                          y: -8,
+                          scale: 0.96,
+                          transition: { duration: 0.14 },
+                        }}
+                        transition={SPRING}
+                        className="absolute left-0 right-0 z-30 mt-2 max-h-60 origin-top overflow-y-auto rounded-[14px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
+                      >
+                        {groups.map((g) => {
+                          const active = g.id === effectiveGroupId;
+                          return (
+                            <motion.button
+                              key={g.id}
+                              type="button"
+                              whileHover={reduce ? undefined : { x: 3 }}
+                              whileTap={reduce ? undefined : { scale: 0.97 }}
+                              onClick={() => {
+                                setSelectedGroupId(g.id);
+                                setSelectedStudentId(null);
+                                setGroupMenuOpen(false);
+                                setFeedback(null);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-[9px] px-3 py-2.5 text-left text-sm transition-colors ${
+                                active
+                                  ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                                  : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
+                              }`}
+                            >
                               <div className="min-w-0">
                                 <div className="truncate font-medium">
-                                  {s.full_name}
+                                  {g.name}
                                 </div>
-                                <div className="text-[11px] text-[var(--pdp-muted)]">
-                                  {s.coins} tanga · {s.points} ball
+                                <div
+                                  className={`truncate text-[11px] ${MUTED}`}
+                                >
+                                  {g.category} · {g.students_count} ta
                                 </div>
                               </div>
-                            </div>
-                            {active && <Check className="h-4 w-4 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* Step 3: Coin & Point inputs */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="teacher-gift-coins"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--pdp-muted)]"
-                >
-                  <Coins className="h-3.5 w-3.5 text-amber-400" />
-                  Tanga miqdori
-                </label>
-                <div className="relative">
-                  <input
-                    id="teacher-gift-coins"
-                    type="number"
-                    min={0}
-                    max={1000}
-                    value={coinsInput}
-                    onChange={(e) => setCoinsInput(e.target.value)}
-                    placeholder="Masalan: 30"
-                    className="h-12 w-full rounded-xl border border-[var(--pdp-border)] bg-[var(--pdp-card)] pl-4 pr-16 text-base font-semibold text-[var(--pdp-text)] transition focus:border-amber-400/70 focus:outline-none"
-                  />
-                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-amber-400">
-                    tanga
-                  </span>
+                              {active && (
+                                <Check
+                                  className="size-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </motion.button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="teacher-gift-points"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--pdp-muted)]"
-                >
-                  <Trophy className="h-3.5 w-3.5 text-[#00b533]" />
-                  Ball miqdori
-                </label>
-                <div className="relative">
-                  <input
-                    id="teacher-gift-points"
-                    type="number"
-                    min={0}
-                    max={1000}
-                    value={pointsInput}
-                    onChange={(e) => setPointsInput(e.target.value)}
-                    placeholder="Masalan: 30"
-                    className="h-12 w-full rounded-xl border border-[var(--pdp-border)] bg-[var(--pdp-card)] pl-4 pr-14 text-base font-semibold text-[var(--pdp-text)] transition focus:border-[#00b533]/70 focus:outline-none"
-                  />
-                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[#00b533]">
-                    ball
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Preset quick-add pills directly below the coin amount */}
-            <div>
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--pdp-muted)]">
-                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                Tezkor tanlash (tanga / ball)
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {PRESET_AMOUNTS.map((amount) => {
-                  const isActive =
-                    parsedCoins === amount && parsedPoints === amount;
-                  return (
-                    <motion.button
-                      key={amount}
-                      type="button"
-                      whileTap={reduce ? undefined : { scale: 0.96 }}
-                      onClick={() => handlePresetClick(amount)}
-                      className={`flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition ${
-                        isActive
-                          ? "border-amber-400/70 bg-amber-500/15 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.2)]"
-                          : "border-[var(--pdp-border)] bg-[var(--pdp-card)] text-[var(--pdp-text)] hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-300"
-                      }`}
+                {/* Student selector */}
+                <div ref={studentMenuRef} className="relative">
+                  <label
+                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                  >
+                    <UserCheck
+                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      aria-hidden="true"
+                    />
+                    O&apos;quvchi
+                  </label>
+                  <button
+                    type="button"
+                    disabled={studentsLoading || students.length === 0}
+                    onClick={() => {
+                      setStudentMenuOpen((v) => !v);
+                      setGroupMenuOpen(false);
+                    }}
+                    className={`${FOCUS} flex h-11 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--pdp-card-hover-br)] disabled:opacity-60`}
+                  >
+                    <span className="truncate">
+                      {studentsLoading
+                        ? "Yuklanmoqda..."
+                        : effectiveStudent
+                          ? effectiveStudent.full_name
+                          : "O'quvchi topilmadi"}
+                    </span>
+                    <motion.span
+                      animate={{ rotate: studentMenuOpen ? 180 : 0 }}
+                      transition={SPRING}
                     >
-                      +{amount} tanga/ball
-                    </motion.button>
-                  );
-                })}
+                      <ChevronDown
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </motion.span>
+                  </button>
+
+                  <AnimatePresence>
+                    {studentMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10, scale: 0.94 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{
+                          opacity: 0,
+                          y: -8,
+                          scale: 0.96,
+                          transition: { duration: 0.14 },
+                        }}
+                        transition={SPRING}
+                        className="absolute left-0 right-0 z-30 mt-2 max-h-64 origin-top overflow-y-auto rounded-[14px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
+                      >
+                        {students.map((s) => {
+                          const active = s.id === effectiveStudent?.id;
+                          return (
+                            <motion.button
+                              key={s.id}
+                              type="button"
+                              whileHover={reduce ? undefined : { x: 3 }}
+                              whileTap={reduce ? undefined : { scale: 0.97 }}
+                              onClick={() => {
+                                setSelectedStudentId(s.id);
+                                setStudentMenuOpen(false);
+                                setFeedback(null);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-[9px] px-3 py-2 text-left text-sm transition-colors ${
+                                active
+                                  ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                                  : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
+                              }`}
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[11px] font-semibold text-[var(--foreground)]">
+                                  {s.initials}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="truncate font-medium">
+                                    {s.full_name}
+                                  </div>
+                                  <div className={`text-[11px] ${MUTED}`}>
+                                    {s.coins} tanga · {s.points} ball
+                                  </div>
+                                </div>
+                              </div>
+                              {active && (
+                                <Check
+                                  className="size-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </motion.button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
-            </div>
 
-            {/* Optional Reason */}
-            <div>
-              <label
-                htmlFor="teacher-gift-reason"
-                className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--pdp-muted)]"
-              >
-                <MessageSquare className="h-3.5 w-3.5 text-[var(--pdp-muted)]" />
-                Izoh (ixtiyoriy)
-              </label>
-              <input
-                id="teacher-gift-reason"
-                type="text"
-                maxLength={120}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Masalan: Darsda faol qatnashgani uchun"
-                className="h-11 w-full rounded-xl border border-[var(--pdp-border)] bg-[var(--pdp-card)] px-3.5 text-sm text-[var(--pdp-text)] placeholder:text-[var(--pdp-muted)]/70 transition focus:border-[#00b533]/60 focus:outline-none"
-              />
-            </div>
-
-            {/* Selected student live balance preview */}
-            {effectiveStudent && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pdp-border)] bg-[var(--pdp-card)]/70 px-4 py-3 text-xs">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#00b533]/30 bg-[#00b533]/10 font-bold text-[#00b533]">
-                    {effectiveStudent.initials}
-                  </span>
-                  <div>
-                    <div className="font-semibold text-[var(--pdp-text)]">
-                      {effectiveStudent.full_name}
-                    </div>
-                    <div className="text-[var(--pdp-muted)]">
-                      Hozirgi balans: {effectiveStudent.coins} tanga ·{" "}
-                      {effectiveStudent.points} ball
-                    </div>
+              {/* Coin & Point inputs */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="teacher-gift-coins"
+                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                  >
+                    <Coins
+                      className="size-3.5 text-amber-400"
+                      aria-hidden="true"
+                    />
+                    Tanga miqdori
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="teacher-gift-coins"
+                      type="number"
+                      min={0}
+                      max={1000}
+                      value={coinsInput}
+                      onChange={(e) => setCoinsInput(e.target.value)}
+                      placeholder="Masalan: 30"
+                      className={`${FIELD} h-12 pl-4 pr-16 text-base font-semibold focus:border-amber-400/70`}
+                    />
+                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-amber-400">
+                      tanga
+                    </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 font-semibold">
-                  <span className="text-amber-400">
-                    {effectiveStudent.coins + parsedCoins} tanga
-                  </span>
-                  <span className="text-[var(--pdp-muted)]">·</span>
-                  <span className="text-[#00b533]">
-                    {effectiveStudent.points + parsedPoints} ball
-                  </span>
+
+                <div>
+                  <label
+                    htmlFor="teacher-gift-points"
+                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                  >
+                    <Trophy
+                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      aria-hidden="true"
+                    />
+                    Ball miqdori
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="teacher-gift-points"
+                      type="number"
+                      min={0}
+                      max={1000}
+                      value={pointsInput}
+                      onChange={(e) => setPointsInput(e.target.value)}
+                      placeholder="Masalan: 30"
+                      className={`${FIELD} h-12 pl-4 pr-14 text-base font-semibold focus:border-[var(--pdp-lib-accent-fg)]/70`}
+                    />
+                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--pdp-lib-accent-fg)]">
+                      ball
+                    </span>
+                  </div>
                 </div>
               </div>
-            )}
 
-            {/* Feedback message */}
-            <AnimatePresence>
-              {feedback && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium ${
-                    feedback.type === "success"
-                      ? "border-[#00b533]/35 bg-[#00b533]/12 text-[#26ae4d]"
-                      : "border-red-500/35 bg-red-500/12 text-red-400"
-                  }`}
+              {/* Preset quick-add pills */}
+              <div>
+                <div
+                  className={`mb-2 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
                 >
-                  {feedback.type === "success" && <Check className="h-4 w-4" />}
-                  <span>{feedback.text}</span>
+                  <Sparkles
+                    className="size-3.5 text-amber-400"
+                    aria-hidden="true"
+                  />
+                  Tezkor tanlash (tanga / ball)
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {PRESET_AMOUNTS.map((amount) => {
+                    const isActive =
+                      parsedCoins === amount && parsedPoints === amount;
+                    return (
+                      <motion.button
+                        key={amount}
+                        type="button"
+                        whileHover={reduce ? undefined : { y: -2 }}
+                        whileTap={reduce ? undefined : { scale: 0.96 }}
+                        transition={GLIDE}
+                        onClick={() => handlePresetClick(amount)}
+                        className={`${FOCUS} flex items-center justify-center gap-1 rounded-[12px] border px-2.5 py-2.5 text-xs font-semibold transition-colors ${
+                          isActive
+                            ? "border-amber-400/70 bg-amber-500/15 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.2)]"
+                            : "border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--foreground)] hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-300"
+                        }`}
+                      >
+                        +{amount} tanga/ball
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="teacher-gift-reason"
+                    className={`flex items-center gap-2 text-[13px] font-semibold ${MUTED}`}
+                  >
+                    <span className="grid size-7 place-items-center rounded-[9px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]">
+                      <MessageSquare className="size-3.5" aria-hidden="true" />
+                    </span>
+                    Izoh (ixtiyoriy)
+                  </label>
+                  {reason && (
+                    <motion.button
+                      type="button"
+                      initial={reduce ? undefined : { opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      whileHover={reduce ? undefined : { y: -2 }}
+                      whileTap={reduce ? undefined : { scale: 0.96 }}
+                      transition={GLIDE}
+                      onClick={() => setReason("")}
+                      className={`${FOCUS} rounded-[9px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-semibold ${MUTED} transition-colors hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--foreground)]`}
+                    >
+                      Tozalash
+                    </motion.button>
+                  )}
+                </div>
+
+                <input
+                  id="teacher-gift-reason"
+                  type="text"
+                  maxLength={120}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Masalan: Darsda faol qatnashgani uchun"
+                  className={`${FIELD} h-12 pl-4 text-[15px]`}
+                />
+
+                {/* Quick-pick reason presets */}
+                <div className="mt-3">
+                  <div
+                    className={`mb-2 flex items-center gap-1.5 text-[11px] font-medium ${MUTED}`}
+                  >
+                    <Sparkles
+                      className="size-3.5 text-amber-400"
+                      aria-hidden="true"
+                    />
+                    Tezkor izohlar
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {REASON_PRESETS.map((preset) => {
+                      const active = reason === preset;
+                      return (
+                        <motion.button
+                          key={preset}
+                          type="button"
+                          whileHover={reduce ? undefined : { y: -2 }}
+                          whileTap={reduce ? undefined : { scale: 0.96 }}
+                          transition={GLIDE}
+                          onClick={() => setReason(active ? "" : preset)}
+                          className={`${FOCUS} flex h-full items-center justify-center gap-1.5 rounded-[11px] border px-2.5 py-2.5 text-center text-[12px] font-semibold leading-tight transition-colors ${
+                            active
+                              ? "border-[var(--pdp-lib-accent-fg)]/45 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[0_0_16px_-4px_var(--pdp-lib-accent-fg)]"
+                              : "border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--foreground)] hover:border-[var(--pdp-card-hover-br)] hover:bg-[var(--pdp-nav-hover-bg)]"
+                          }`}
+                        >
+                          <AnimatePresence mode="wait" initial={false}>
+                            {active ? (
+                              <motion.span
+                                key="check"
+                                initial={
+                                  reduce ? undefined : { scale: 0, rotate: -90 }
+                                }
+                                animate={{ scale: 1, rotate: 0 }}
+                                exit={reduce ? undefined : { scale: 0 }}
+                                transition={SPRING}
+                                className="grid shrink-0 place-items-center"
+                              >
+                                <Check
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </motion.span>
+                            ) : (
+                              <motion.span
+                                key="dot"
+                                initial={reduce ? undefined : { scale: 0 }}
+                                animate={{ scale: 1 }}
+                                exit={reduce ? undefined : { scale: 0 }}
+                                transition={SPRING}
+                                className="size-1.5 shrink-0 rounded-full bg-current opacity-40"
+                              />
+                            )}
+                          </AnimatePresence>
+                          <span className="line-clamp-2">{preset}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              {effectiveStudent && (
+                <motion.div
+                  initial={reduce ? undefined : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={SMOOTH}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 py-3 text-xs"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] font-bold text-[var(--pdp-lib-accent-fg)]">
+                      {effectiveStudent.initials}
+                    </span>
+                    <div>
+                      <div className="font-semibold text-[var(--foreground)]">
+                        {effectiveStudent.full_name}
+                      </div>
+                      <div className={MUTED}>
+                        Hozirgi balans: {effectiveStudent.coins} tanga ·{" "}
+                        {effectiveStudent.points} ball
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 font-semibold">
+                    <span className="text-amber-400">
+                      {effectiveStudent.coins + parsedCoins} tanga
+                    </span>
+                    <span className={MUTED}>·</span>
+                    <span className="text-[var(--pdp-lib-accent-fg)]">
+                      {effectiveStudent.points + parsedPoints} ball
+                    </span>
+                  </div>
                 </motion.div>
               )}
-            </AnimatePresence>
 
-            {/* Submit button */}
-            <div className="flex justify-end pt-1">
-              <motion.button
-                type="submit"
-                disabled={!canSubmit}
-                whileTap={reduce || !canSubmit ? undefined : { scale: 0.98 }}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#00b533] px-6 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(0,181,51,0.3)] transition hover:bg-[#00a12d] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {giftMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Yuborilmoqda...
-                  </>
-                ) : (
-                  <>
-                    <Gift className="h-4 w-4" />
-                    Sovg&apos;a berish
-                  </>
+              {/* Feedback message */}
+              <AnimatePresence>
+                {feedback && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    className={`flex items-center gap-2 rounded-[12px] border px-4 py-2.5 text-sm font-medium ${
+                      feedback.type === "success"
+                        ? "border-[var(--pdp-lib-accent-fg)]/35 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                        : "border-red-500/35 bg-red-500/12 text-red-400"
+                    }`}
+                  >
+                    {feedback.type === "success" && (
+                      <Check className="size-4" aria-hidden="true" />
+                    )}
+                    <span>{feedback.text}</span>
+                  </motion.div>
                 )}
-              </motion.button>
-            </div>
-          </form>
-        </motion.section>
+              </AnimatePresence>
 
-        {/* Right: Recent Gifts History */}
-        <motion.section
-          initial={reduce ? undefined : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.05, ease: EASE }}
-          className="rounded-3xl border border-[var(--pdp-border)] bg-[var(--pdp-surface)]/85 p-5 shadow-xl backdrop-blur-xl sm:p-6 xl:col-span-5"
-        >
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-400">
-                <History className="h-4.5 w-4.5" />
+              {/* Submit button */}
+              <div className="flex justify-end pt-1">
+                <motion.button
+                  type="submit"
+                  disabled={!canSubmit}
+                  whileHover={reduce || !canSubmit ? undefined : { y: -2 }}
+                  whileTap={reduce || !canSubmit ? undefined : { scale: 0.98 }}
+                  transition={GLIDE}
+                  className={`${FOCUS} inline-flex h-11 items-center justify-center gap-2 rounded-[12px] border px-6 text-sm font-semibold ${ACCENT} disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {giftMutation.isPending ? (
+                    <>
+                      <Loader2
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      Yuborilmoqda...
+                    </>
+                  ) : (
+                    <>
+                      <Gift className="size-4" aria-hidden="true" />
+                      Sovg&apos;a berish
+                    </>
+                  )}
+                </motion.button>
               </div>
-              <div>
-                <h2 className="text-base font-semibold text-[var(--pdp-text)]">
-                  So&apos;nggi sovg&apos;alar
-                </h2>
-                <p className="text-xs text-[var(--pdp-muted)]">
-                  {selectedGroup
-                    ? `${selectedGroup.name} guruhi bo'yicha`
-                    : "Barcha guruhlar bo'yicha"}
+            </form>
+          </motion.section>
+
+          {/* Right: Recent Gifts History */}
+          <motion.section
+            initial={reduce ? undefined : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...SMOOTH, delay: 0.1 }}
+            className={`${CARD} relative overflow-hidden rounded-[22px] p-5 sm:p-6 xl:col-span-5`}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full opacity-45 blur-2xl"
+              style={{
+                background:
+                  "radial-gradient(closest-side, rgba(245,158,11,0.22), transparent)",
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
+            />
+
+            <div className="relative z-10 mb-4 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-9 place-items-center rounded-[12px] border border-amber-500/25 bg-amber-500/10 text-amber-400">
+                  <History className="size-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                    So&apos;nggi sovg&apos;alar
+                  </h2>
+                  <p className={`text-[12px] ${MUTED}`}>
+                    {selectedGroup
+                      ? `${selectedGroup.name} guruhi bo'yicha`
+                      : "Barcha guruhlar bo'yicha"}
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium ${MUTED}`}
+              >
+                {gifts.length} ta
+              </span>
+            </div>
+
+            {giftsLoading ? (
+              <div
+                className={`flex h-44 items-center justify-center text-sm ${MUTED}`}
+              >
+                <Loader2
+                  className="mr-2 size-4 animate-spin text-[var(--pdp-lib-accent-fg)]"
+                  aria-hidden="true"
+                />
+                Yuklanmoqda...
+              </div>
+            ) : gifts.length === 0 ? (
+              <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-[16px] border border-dashed border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]/50 px-4 text-center">
+                <Coins
+                  className={`size-8 ${MUTED} opacity-60`}
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-medium text-[var(--foreground)]">
+                  Hali sovg&apos;alar berilmagan
+                </p>
+                <p className={`text-xs ${MUTED}`}>
+                  O&apos;quvchini tanlab, birinchi tanga va ball sovg&apos;asini
+                  yuboring
                 </p>
               </div>
-            </div>
-            <span className="rounded-full border border-[var(--pdp-border)] bg-[var(--pdp-card)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-muted)]">
-              {gifts.length} ta
-            </span>
-          </div>
-
-          {giftsLoading ? (
-            <div className="flex h-44 items-center justify-center text-sm text-[var(--pdp-muted)]">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#00b533]" />
-              Yuklanmoqda...
-            </div>
-          ) : gifts.length === 0 ? (
-            <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--pdp-border)] bg-[var(--pdp-card)]/40 px-4 text-center">
-              <Coins className="h-8 w-8 text-[var(--pdp-muted)]/60" />
-              <p className="text-sm font-medium text-[var(--pdp-text)]">
-                Hali sovg&apos;alar berilmagan
-              </p>
-              <p className="text-xs text-[var(--pdp-muted)]">
-                O&apos;quvchini tanlab, birinchi tanga va ball sovg&apos;asini
-                yuboring
-              </p>
-            </div>
-          ) : (
-            <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
-              {gifts.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--pdp-border)] bg-[var(--pdp-card)]/80 p-3.5"
-                >
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--pdp-border)] bg-[var(--pdp-surface)] text-[11px] font-semibold text-[var(--pdp-text)]">
-                      {item.student_initials}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-[var(--pdp-text)]">
-                        {item.student_name}
-                      </div>
-                      <div className="mt-0.5 line-clamp-2 text-xs text-[var(--pdp-muted)]">
-                        {item.reason}
-                      </div>
-                      <div className="mt-1 text-[11px] text-[var(--pdp-muted)]/80">
-                        {formatDateTime(item.created_at)}
+            ) : (
+              <div className="relative z-10 max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
+                {gifts.map((item, i) => (
+                  <motion.div
+                    key={item.id}
+                    initial={reduce ? undefined : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...SMOOTH, delay: i * 0.05 }}
+                    className="flex items-start justify-between gap-3 rounded-[16px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-3.5 transition-colors hover:border-[var(--pdp-card-hover-br)]"
+                  >
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[11px] font-semibold text-[var(--foreground)]">
+                        {item.student_initials}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-[var(--foreground)]">
+                          {item.student_name}
+                        </div>
+                        <div className={`mt-0.5 line-clamp-2 text-xs ${MUTED}`}>
+                          {item.reason}
+                        </div>
+                        <div className={`mt-1 text-[11px] ${MUTED} opacity-80`}>
+                          {formatDateTime(item.created_at)}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-xs font-semibold text-amber-400">
-                      +{item.amount}
-                      <Coins className="h-3 w-3" />
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </motion.section>
+                    <div className="shrink-0 text-right">
+                      <span className="inline-flex items-center gap-1 rounded-[9px] border border-amber-500/25 bg-amber-500/12 px-2 py-1 text-xs font-semibold text-amber-400">
+                        +{item.amount}
+                        <Coins className="size-3" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </motion.section>
+        </div>
       </div>
-    </div>
+    </motion.main>
   );
 }

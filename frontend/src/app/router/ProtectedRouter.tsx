@@ -21,6 +21,7 @@ const HOME_BY_ROLE: Record<UserRole, string> = {
   teacher: "/teacher/dashboard",
   director: "/director/dashboard",
   parent: "/parent/dashboard",
+  support: "/support/dashboard",
 };
 
 const ROLE_NAMESPACE_ROLES: UserRole[] = [
@@ -28,6 +29,7 @@ const ROLE_NAMESPACE_ROLES: UserRole[] = [
   "teacher",
   "director",
   "parent",
+  "support",
 ];
 
 const SKIP_I18N_GUARD = true;

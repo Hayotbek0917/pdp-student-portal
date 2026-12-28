@@ -150,6 +150,22 @@ const ContactTeacherPage = lazy(
 const NotificationPage = lazy(
   () => import("../../pages/ParentsPages/notification/NotificationPage"),
 );
+// Support Teacher Pages
+
+const SupportDashboard = lazy(
+  () => import("../../pages/SupportPages/dashboard/Dashboard"),
+);
+const Reserved = lazy(
+  () => import("../../pages/SupportPages/reserved/Reserved"),
+);
+const Chat = lazy(() => import("../../pages/SupportPages/chat/Chat"));
+
+const Students = lazy(
+  () => import("../../pages/SupportPages/students/Students"),
+);
+const WorkTime = lazy(
+  () => import("../../pages/SupportPages/workTime/WorkTime"),
+);
 
 function PageFallback() {
   return (
@@ -246,6 +262,20 @@ export function AppRouter() {
             <Route path="schedule" element={<ClassSchedulePage />} />
             <Route path="contact-teacher" element={<ContactTeacherPage />} />
             <Route path="notifications" element={<NotificationPage />} />
+          </Route>
+        </Route>
+        {/* Support Teacher */}
+        <Route
+          path="/support"
+          element={<ProtectedRoute allowedRole="support" />}
+        >
+          <Route element={<DashboardLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<SupportDashboard />} />
+            <Route path="reserved" element={<Reserved />} />
+            <Route path="chat" element={<Chat />} />
+            <Route path="work-time" element={<WorkTime />} />
+            <Route path="students" element={<Students />} />
           </Route>
         </Route>
 

@@ -6,7 +6,7 @@ import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
 import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
-import { NotificationBadge } from "../../../shared/components/NotificationBadge";
+import { NotificationBadge } from "../../../components/noitifactionBadge/NotificationBadge";
 import { useNotificationsWs } from "../../../shared/hooks/useNotificationsWs";
 
 export interface StudentHeaderProps {

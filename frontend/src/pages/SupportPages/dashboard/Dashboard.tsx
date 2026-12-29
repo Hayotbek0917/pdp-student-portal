@@ -88,7 +88,7 @@ export default function SupportDashboardPage() {
   ).length;
 
   const handleApprove = useCallback(
-    (id: (typeof MOCK_SCHEDULED)[number]["id"]) => {
+    (id: string | number) => {
       console.log("approve", id);
       if (!reduce) {
         confetti({

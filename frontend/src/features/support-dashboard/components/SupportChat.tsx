@@ -111,7 +111,9 @@ export function SupportChat({ chats }: Props) {
               }
               transition={{ ...SPRING, delay: Math.min(i, 6) * 0.07 }}
               whileHover={reduce ? undefined : { y: -4 }}
-              onMouseMove={handleMove}
+              onMouseMove={(e) =>
+                handleMove(e as unknown as React.MouseEvent<HTMLDivElement>)
+              }
               style={{ ["--x" as string]: "50%", ["--y" as string]: "50%" }}
               className="group relative list-none overflow-hidden rounded-2xl
                          border border-[var(--pdp-card-border)]

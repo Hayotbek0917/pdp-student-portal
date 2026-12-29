@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { MessageSquareMore } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
@@ -6,6 +5,8 @@ import { parentSidebarConfig } from "../config/parent.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
 import { SupportPromo } from "../ui/SupportPromo";
 import { authApi } from "../../../features/auth/api/auth.api";
+
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 type Props = Omit<
   SidebarShellProps,
@@ -17,7 +18,8 @@ const handleLogout = async () => {
 };
 
 export function ParentSidebar(props: Props) {
-  const { t } = useTranslation("sidebar");
+  const { t } = useLazyTranslation("parentSidebar");
+
   const openSupport = useSupportStore((s) => s.openSupport);
 
   const footer = (
@@ -47,7 +49,7 @@ export function ParentSidebar(props: Props) {
       {...props}
       items={parentSidebarConfig}
       homePath="/parent/dashboard"
-      ns="sidebar"
+      ns="parentSidebar" // ← было "sidebar"
       footer={footer}
     />
   );

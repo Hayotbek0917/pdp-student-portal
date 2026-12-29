@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type ReactNode,
 } from "react";
 import { isAxiosError } from "axios";
@@ -22,7 +21,6 @@ import {
 } from "motion/react";
 import {
   Briefcase,
-  Camera,
   Check,
   ChevronDown,
   ChevronRight,
@@ -35,7 +33,6 @@ import {
   MapPin,
   Phone,
   Shield,
-  Trash2,
   User,
 } from "lucide-react";
 import { authApi } from "../../../features/auth/api/auth.api";
@@ -49,10 +46,6 @@ import {
   toE164UzPhone,
   uzPhoneDigitsSchema,
 } from "../../../shared/utils/phoneValidator";
-import {
-  emailSchema,
-  normalizeEmail,
-} from "../../../shared/utils/emailValidator";
 import {
   maskName,
   nameSchema,
@@ -393,7 +386,6 @@ const SupportSettings = () => {
   const city = profileDraft.city ?? "";
   const phoneDigits =
     profileDraft.phoneDigits ?? normalizeUzPhoneDigits(authUser?.phone ?? "");
-  const email = profileDraft.email ?? authUser?.email ?? "";
 
   const setFullName = (v: string) =>
     setProfileDraft((p) => ({ ...p, fullName: v }));
@@ -401,7 +393,6 @@ const SupportSettings = () => {
   const setCity = (v: string) => setProfileDraft((p) => ({ ...p, city: v }));
   const setPhoneDigits = (v: string) =>
     setProfileDraft((p) => ({ ...p, phoneDigits: v }));
-  const setEmail = (v: string) => setProfileDraft((p) => ({ ...p, email: v }));
 
   const phoneMasked = useMemo(() => maskUzPhone(phoneDigits), [phoneDigits]);
 
@@ -433,10 +424,6 @@ const SupportSettings = () => {
       nextErrors.phone = t("errors.phone", {
         defaultValue: "Telefon raqami noto'g'ri",
       });
-    if (email && !emailSchema.safeParse(email).success)
-      nextErrors.email = t("errors.email", {
-        defaultValue: "Email noto'g'ri",
-      });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -452,7 +439,6 @@ const SupportSettings = () => {
       }
       void role;
       void city;
-      void normalizeEmail(email);
       setProfileDraft({});
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -470,7 +456,7 @@ const SupportSettings = () => {
           }),
       );
     }
-  }, [fullName, role, city, email, phoneDigits, t]);
+  }, [fullName, role, city, phoneDigits, t]);
 
   const handleChangePassword = async () => {
     setPwdError(null);
@@ -857,19 +843,6 @@ const SupportSettings = () => {
                           setErrors((p) => ({ ...p, phone: undefined }));
                         }}
                         error={errors.phone}
-                        reduce={reduce}
-                        revealable
-                      />
-                      <GlassInput
-                        label={t("contact.email", { defaultValue: "Email" })}
-                        type="email"
-                        icon={<Mail className="size-4" aria-hidden="true" />}
-                        value={email}
-                        onChange={(v) => {
-                          setEmail(v);
-                          setErrors((p) => ({ ...p, email: undefined }));
-                        }}
-                        error={errors.email}
                         reduce={reduce}
                         revealable
                       />

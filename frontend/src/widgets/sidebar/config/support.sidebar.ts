@@ -5,6 +5,7 @@ import {
   Users,
   MessageCircle,
   LayoutDashboard,
+  Settings,
 } from "lucide-react";
 import type { SidebarNavItem } from "./types";
 
@@ -31,6 +32,12 @@ export const supportSidebarConfig: SidebarNavItem[] = [
     labelKey: "chat",
     path: "/support/chat",
     icon: MessageCircle,
+    badge: 3,
+  },
+  {
+    labelKey: "settings",
+    path: "/support/settings",
+    icon: Settings,
     badge: 3,
   },
 ];

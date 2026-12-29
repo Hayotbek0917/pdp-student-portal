@@ -1,15 +1,15 @@
 // src/widgets/sidebar/roles/SupportSidebar.tsx
-import { useTranslation } from "react-i18next";
 import { MessageSquareMore } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
 import { supportSidebarConfig } from "../config/support.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 type Props = Omit<SidebarShellProps, "items" | "homePath" | "footer">;
 
 export function SupportSidebar(props: Props) {
-  const { t } = useTranslation("sidebar");
+  const { t, ready } = useLazyTranslation("supportSidebar");
   const openSupport = useSupportStore((s) => s.openSupport);
 
   const footer = (
@@ -21,7 +21,7 @@ export function SupportSidebar(props: Props) {
       >
         <MessageSquareMore className="h-5 w-5 shrink-0" />
         <span className={props.isDesktopCollapsed ? "lg:hidden" : "block"}>
-          {t("support", "Bizga yozing")}
+          {t("support", { defaultValue: "Bizga yozing" })}
         </span>
       </Button>
     </>
@@ -32,8 +32,8 @@ export function SupportSidebar(props: Props) {
       {...props}
       items={supportSidebarConfig}
       homePath="/support/dashboard"
-      brandBadge="SUPPORT" // ← добавил, как у DirectorSidebar
-      ns="sidebar"
+      brandBadge="SUPPORT"
+      ns="supportSidebar"
       footer={footer}
     />
   );

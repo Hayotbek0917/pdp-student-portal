@@ -1,5 +1,5 @@
 // SupportStatsandGrids.tsx
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   Users,
@@ -7,9 +7,12 @@ import {
   CheckCircle2,
   MessageCircle,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import NumberFlow from "@number-flow/react";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 
 const listVariants: Variants = {
   hidden: {},
@@ -27,33 +30,6 @@ const cardVariants: Variants = {
   },
 };
 
-function useCounter(
-  ref: React.RefObject<HTMLElement | null>,
-  value: number,
-  reduce: boolean | null,
-) {
-  useEffect(() => {
-    if (!ref.current) return;
-    if (reduce) {
-      ref.current.textContent = value.toLocaleString();
-      return;
-    }
-    const duration = 1200;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const p = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 4);
-      if (ref.current) {
-        ref.current.textContent = Math.round(value * eased).toLocaleString();
-      }
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, reduce, ref]);
-}
-
 type StatCardProps = {
   icon: ReactNode;
   iconClass: string;
@@ -61,6 +37,7 @@ type StatCardProps = {
   label: string;
   valueClass?: string;
   reduce: boolean;
+  accentColor: string;
 };
 
 function StatCard({
@@ -70,22 +47,29 @@ function StatCard({
   label,
   valueClass = "text-[var(--pdp-stat-fg)]",
   reduce,
+  accentColor,
 }: StatCardProps) {
-  const numRef = useRef<HTMLParagraphElement>(null);
-  useCounter(numRef, value, reduce);
+  const handleMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--y", `${e.clientY - rect.top}px`);
+  }, []);
 
   return (
     <motion.div
       variants={cardVariants}
+      whileHover={reduce ? undefined : { y: -4 }}
+      onMouseMove={handleMove}
+      style={{ ["--x" as string]: "50%", ["--y" as string]: "50%" }}
       className="group relative min-w-0 overflow-hidden rounded-3xl
                  border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)]
                  px-4 py-5 sm:px-5 sm:py-6
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_12px_rgba(0,0,0,0.06)]
-                 transition-[border-color,box-shadow,transform] duration-500
+                 transition-[border-color,box-shadow] duration-500
                  hover:border-[var(--pdp-card-hover-br)]
-                 hover:shadow-[var(--pdp-card-hover-sh)]
-                 hover:-translate-y-0.5"
+                 hover:shadow-[var(--pdp-card-hover-sh)]"
     >
       {/* shine-блик на hover */}
       {!reduce && (
@@ -97,22 +81,41 @@ function StatCard({
         />
       )}
 
-      <div className="relative z-20 flex items-center gap-4">
+      {/* cursor spotlight */}
+      {!reduce && (
         <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-0 opacity-0
+                     transition-opacity duration-300 group-hover:opacity-100"
+          style={{
+            background: `radial-gradient(180px circle at var(--x) var(--y), ${accentColor}, transparent 65%)`,
+          }}
+        />
+      )}
+
+      <div className="relative z-20 flex items-center gap-4">
+        <motion.span
+          initial={reduce ? false : { scale: 0, rotate: -18 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ ...SPRING, delay: 0.15 }}
           className={`grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12 ${iconClass}`}
+          aria-hidden
         >
           {icon}
-        </span>
+        </motion.span>
 
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-[var(--pdp-stat-fg-muted)]">
             {label}
           </p>
           <p
-            ref={numRef}
             className={`mt-0.5 tabular-nums text-2xl font-extrabold leading-none tracking-[-0.02em] sm:text-3xl ${valueClass}`}
           >
-            0
+            <NumberFlow
+              value={value}
+              format={{ useGrouping: true }}
+              willChange
+            />
           </p>
         </div>
       </div>
@@ -133,8 +136,21 @@ export function SupportStatsandGrids({
   approved,
   chats,
 }: Props) {
-  const { t } = useTranslation("supportDashboard");
+  const { t, ready } = useLazyTranslation("supportDashboard");
   const reduce = useReducedMotion() ?? false;
+
+  if (!ready) {
+    return (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="h-[92px] rounded-3xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] animate-pulse"
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -149,6 +165,7 @@ export function SupportStatsandGrids({
         iconClass="bg-indigo-500/12 text-indigo-400 ring-1 ring-inset ring-white/10"
         value={totalStudents}
         label={t("stats.totalStudents")}
+        accentColor="rgba(99,102,241,0.14)"
       />
       <StatCard
         reduce={reduce}
@@ -156,6 +173,7 @@ export function SupportStatsandGrids({
         iconClass="bg-[#10b981]/12 text-[#10b981] ring-1 ring-inset ring-white/10"
         value={todayVisitors}
         label={t("stats.todayVisitors")}
+        accentColor="rgba(16,185,129,0.14)"
       />
       <StatCard
         reduce={reduce}
@@ -164,6 +182,7 @@ export function SupportStatsandGrids({
         value={approved}
         label={t("stats.approved")}
         valueClass="text-[#10b981]"
+        accentColor="rgba(16,185,129,0.14)"
       />
       <StatCard
         reduce={reduce}
@@ -171,6 +190,7 @@ export function SupportStatsandGrids({
         iconClass="bg-amber-500/12 text-amber-400 ring-1 ring-inset ring-white/10"
         value={chats}
         label={t("stats.chats")}
+        accentColor="rgba(245,158,11,0.14)"
       />
     </motion.div>
   );

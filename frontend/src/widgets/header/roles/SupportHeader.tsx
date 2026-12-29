@@ -87,7 +87,7 @@ export function SupportHeader({ onOpenMobileMenu, isMobileOpen }: HeaderProps) {
         </Link>
 
         <Link
-          to="/support/dashboard"
+          to="/support/settings"
           className="ml-1 inline-flex size-10 items-center justify-center overflow-hidden rounded-[14px]
                      bg-[#00b533]/10 text-[#00b533]
                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]

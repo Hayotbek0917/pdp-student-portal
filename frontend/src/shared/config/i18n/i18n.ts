@@ -1,7 +1,7 @@
+// config/i18n/i18n.ts
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-// ─── Статические импорты глобальных namespace'ов (нужны на старте) ───
 import * as enAuthMod from "./locales/eng/global/auth";
 import * as ruAuthMod from "./locales/ru/global/auth";
 import * as uzAuthMod from "./locales/uz/global/auth";
@@ -39,9 +39,6 @@ const uzNotfound = pick(uzNotfoundMod);
 
 export const normalizeLang = (lng: string) => lng.split("-")[0].toLowerCase();
 
-// ─── Авто-карта файлов ───
-// Исключаем global/* — они уже статически импортированы выше,
-// иначе Vite ругается INEFFECTIVE_DYNAMIC_IMPORT.
 const localeModules = import.meta.glob<Record<string, unknown>>([
   "./locales/*/*/*.ts",
   "!./locales/*/global/*.ts",
@@ -92,13 +89,32 @@ const NS_MAP: Record<string, { role: string; file: string }> = {
   teacherMock: { role: "teacher", file: "mock" },
   teacherSchedule: { role: "teacher", file: "schedule" },
   teacherSettings: { role: "teacher", file: "settings" },
+  // support
+  supportDashboard: { role: "support", file: "dashboard" },
+  supportSidebar: { role: "support", file: "sidebar" }, // ← есть?
+  supportSettings: { role: "support", file: "settings" },
+  supportReserved: { role: "support", file: "reserved" },
+  supportWorkTime: { role: "support", file: "workTime" },
+  supportWorkTimeAdd: { role: "support", file: "addworkTime" },
+  supportStudents: { role: "support", file: "students" },
+  supportChat: { role: "support", file: "chat" },
+  supportScheduledForToday: { role: "support", file: "scheduledfortoday" },
+  supportSupportChat: { role: "support", file: "supportchat" },
+  supportStats: { role: "support", file: "supportstatsandgrids" },
+  supportWelcome: { role: "support", file: "supportwelcomeheader" },
 };
 
 const pending = new Map<string, Promise<void>>();
 
+/** Проверка: бандл существует И непустой */
+export function hasBundle(lang: string, ns: string): boolean {
+  const bundle = i18n.getResourceBundle(lang, ns);
+  return !!bundle && Object.keys(bundle).length > 0;
+}
+
 export function loadNamespace(lng: string, ns: string): Promise<void> {
   const lang = normalizeLang(lng);
-  if (i18n.hasResourceBundle(lang, ns)) return Promise.resolve();
+  if (hasBundle(lang, ns)) return Promise.resolve();
 
   const key = `${lang}/${ns}`;
   const existing = pending.get(key);
@@ -135,7 +151,8 @@ export function loadNamespace(lng: string, ns: string): Promise<void> {
   pending.set(key, promise);
   return promise;
 }
-export type AppRole = "student" | "teacher" | "director";
+
+export type AppRole = "student" | "teacher" | "director" | "support";
 
 export function loadRoleNamespaces(lng: string, role: AppRole) {
   const nsList = Object.entries(NS_MAP)
@@ -215,23 +232,34 @@ i18n.use(initReactI18next).init({
     "teacherMock",
     "teacherSchedule",
     "teacherSettings",
+    // support
+    "supportDashboard",
+    "supportSidebar",
+    "supportReserved",
+    "supportWorkTime",
+    "supportWorkTimeAdd",
+    "supportSettings",
+    "supportStudents",
+    "supportChat",
+    "supportScheduledForToday",
+    "supportSupportChat",
+    "supportStats",
+    "supportWelcome",
   ],
-  partialBundledLanguages: true,
   interpolation: { escapeValue: false },
   react: { useSuspense: false },
 });
 
-let prevLang = readStoredLang();
-
-i18n.on("languageChanged", async (lng) => {
+export async function changeLanguage(lng: string): Promise<void> {
   const lang = normalizeLang(lng);
-  const loadedNs = Object.keys(i18n.store.data[prevLang] ?? {});
-  prevLang = lang;
-  await Promise.all(
-    (loadedNs.length > 0 ? loadedNs : Object.keys(NS_MAP)).map((ns) =>
-      loadNamespace(lang, ns),
-    ),
-  );
-});
+  const nsList = Object.keys(NS_MAP);
+  await Promise.all(nsList.map((ns) => loadNamespace(lang, ns)));
+  await i18n.changeLanguage(lang);
+  try {
+    localStorage.setItem("pdp_lang", lang);
+  } catch {
+    /* ignore */
+  }
+}
 
 export default i18n;

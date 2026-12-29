@@ -166,6 +166,9 @@ const Students = lazy(
 const WorkTime = lazy(
   () => import("../../pages/SupportPages/workTime/WorkTime"),
 );
+const SupportSettings = lazy(
+  () => import("../../pages/SupportPages/settings/SupportSettings"),
+);
 
 function PageFallback() {
   return (
@@ -275,6 +278,7 @@ export function AppRouter() {
             <Route path="reserved" element={<Reserved />} />
             <Route path="chat" element={<Chat />} />
             <Route path="work-time" element={<WorkTime />} />
+            <Route path="settings" element={<SupportSettings />} />
             <Route path="students" element={<Students />} />
           </Route>
         </Route>

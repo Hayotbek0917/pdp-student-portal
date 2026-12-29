@@ -4,10 +4,17 @@ import {
   useEffect,
   useRef,
   useState,
+  useCallback,
   type ChangeEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  type Variants,
+} from "framer-motion";
 import {
   Search,
   Send,
@@ -19,8 +26,11 @@ import {
   FileText,
   Image as ImageIcon,
 } from "lucide-react";
+import NumberFlow from "@number-flow/react";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 
 const listVariants: Variants = {
   hidden: {},
@@ -30,6 +40,11 @@ const listVariants: Variants = {
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 8 },
   show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
+};
+
+const bubbleVariants: Variants = {
+  hidden: { opacity: 0, y: 10, scale: 0.97 },
+  show: { opacity: 1, y: 0, scale: 1, transition: SPRING },
 };
 
 const MAX_FILE_SIZE = 50 * 1024; // 50 KB
@@ -139,6 +154,8 @@ const initialChats: ChatType[] = [
   },
 ];
 
+/* --------------------------- ChatListItem --------------------------- */
+
 const ChatListItem = memo(function ChatListItem({
   chat,
   active,
@@ -150,13 +167,25 @@ const ChatListItem = memo(function ChatListItem({
   onSelect: () => void;
   reduce: boolean;
 }) {
+  const handleMove = useCallback((e: MouseEvent<HTMLButtonElement>) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--y", `${e.clientY - rect.top}px`);
+  }, []);
+
   return (
     <motion.button
       type="button"
       variants={itemVariants}
       onClick={onSelect}
-      className={`pdp-focus group relative flex w-full items-center gap-3 rounded-[14px] border
-                  px-3 py-2.5 text-left transition-colors duration-200
+      onMouseMove={handleMove}
+      whileHover={reduce ? undefined : { y: -4 }}
+      whileTap={reduce ? undefined : { scale: 0.98 }}
+      transition={SPRING}
+      style={{ ["--x" as string]: "50%", ["--y" as string]: "50%" }}
+      className={`pdp-focus group relative flex w-full items-center gap-3.5 overflow-hidden rounded-[16px] border
+                  px-4 py-3.5 text-left transition-colors duration-200
                   ${
                     reduce
                       ? ""
@@ -164,20 +193,36 @@ const ChatListItem = memo(function ChatListItem({
                         ? ""
                         : "hover:border-[var(--pdp-card-hover-br)]"
                   }`}
-      style={
-        active
-          ? {
-              backgroundColor: "rgba(34,197,94,0.08)",
-              borderColor: "#22c55e",
-            }
-          : {
-              backgroundColor: "transparent",
-              borderColor: "transparent",
-            }
-      }
+      data-active={active ? "true" : "false"}
     >
+      {active && (
+        <motion.span
+          layoutId="chat-active-indicator"
+          className="absolute inset-0 -z-10 rounded-[16px]"
+          style={{
+            backgroundColor: "rgba(34,197,94,0.08)",
+            borderColor: "#22c55e",
+            borderWidth: 1,
+            borderStyle: "solid",
+          }}
+          transition={SPRING}
+        />
+      )}
+
+      {!reduce && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 opacity-0
+                     transition-opacity duration-300 group-hover:opacity-100"
+          style={{
+            background:
+              "radial-gradient(140px circle at var(--x) var(--y), rgba(34,197,94,0.14), transparent 65%)",
+          }}
+        />
+      )}
+
       <span
-        className="relative grid size-10 shrink-0 place-items-center rounded-full border text-[11px] font-bold"
+        className="relative grid size-12 shrink-0 place-items-center rounded-full border text-[13px] font-bold"
         style={{
           backgroundColor: "rgba(34,197,94,0.12)",
           borderColor: "rgba(34,197,94,0.3)",
@@ -186,32 +231,35 @@ const ChatListItem = memo(function ChatListItem({
       >
         {chat.initial}
         {chat.unread ? (
-          <span
-            className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full
-                       bg-[#22c55e] text-[9px] font-bold text-[#06210f]"
+          <motion.span
+            initial={reduce ? false : { scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={SPRING}
+            className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full
+                       bg-[#22c55e] text-[10px] font-bold text-[#06210f]"
           >
-            {chat.unread}
-          </span>
+            <NumberFlow value={chat.unread} />
+          </motion.span>
         ) : null}
       </span>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <p
-            className="truncate text-[12.5px] font-semibold"
+            className="truncate text-[15px] font-semibold"
             style={{ color: "var(--foreground)" }}
           >
             {chat.name}
           </p>
           <span
-            className="shrink-0 text-[10px]"
+            className="shrink-0 text-[12px]"
             style={{ color: "var(--pdp-stat-fg-muted)" }}
           >
             {chat.time}
           </span>
         </div>
         <p
-          className="mt-0.5 truncate text-[11px]"
+          className="mt-1 truncate text-[13px]"
           style={{ color: "var(--pdp-stat-fg-muted)" }}
         >
           {chat.preview}
@@ -220,6 +268,8 @@ const ChatListItem = memo(function ChatListItem({
     </motion.button>
   );
 });
+
+/* --------------------------- AttachmentPreview --------------------------- */
 
 const AttachmentPreview = ({ att }: { att: Attachment }) => {
   if (att.isImage) {
@@ -237,10 +287,10 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
           className="max-h-48 w-full object-cover"
         />
         <span
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px]"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-[12px]"
           style={{ color: "var(--pdp-stat-fg-muted)" }}
         >
-          <ImageIcon className="size-3" />
+          <ImageIcon className="size-3.5" />
           {att.name} • {(att.size / 1024).toFixed(2)} KB
         </span>
       </a>
@@ -253,8 +303,8 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
       target="_blank"
       rel="noreferrer"
       download={att.name}
-      className="mt-2 flex items-center gap-2 rounded-[10px] border px-3 py-2
-                 text-[11px] transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
+      className="mt-2 flex items-center gap-2 rounded-[10px] border px-3 py-2.5
+                 text-[13px] transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
       style={{
         backgroundColor: "var(--pdp-card-bg)",
         borderColor: "var(--pdp-card-border)",
@@ -264,7 +314,7 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
       <FileText className="size-4 shrink-0 text-[#4ade80]" />
       <span className="truncate">{att.name}</span>
       <span
-        className="ml-auto shrink-0 text-[10px]"
+        className="ml-auto shrink-0 text-[11px]"
         style={{ color: "var(--pdp-stat-fg-muted)" }}
       >
         {(att.size / 1024).toFixed(2)} KB
@@ -273,15 +323,20 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
   );
 };
 
+/* --------------------------- MessageBubble --------------------------- */
+
 const MessageBubble = memo(function MessageBubble({
   msg,
   onEdit,
   onPin,
+  reduce,
 }: {
   msg: Message;
   onEdit: (id: string, text: string) => void;
   onPin: (id: string) => void;
+  reduce: boolean;
 }) {
+  const { t } = useLazyTranslation("supportChat");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(msg.text);
 
@@ -294,21 +349,24 @@ const MessageBubble = memo(function MessageBubble({
   };
 
   return (
-    <div className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-      <div className="mb-1 flex items-center gap-2 text-[10px]">
+    <motion.div
+      variants={bubbleVariants}
+      className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
+    >
+      <div className="mb-1.5 flex items-center gap-2 text-[12px]">
         <span style={{ color: "var(--pdp-stat-fg-muted)" }}>
           {msg.author} • {msg.time}
         </span>
         {msg.pinned && (
           <span className="inline-flex items-center gap-1 text-[#4ade80]">
-            <Pin className="size-3" /> Pin
+            <Pin className="size-3.5" /> Pin
           </span>
         )}
       </div>
 
       <div
-        className={`group relative max-w-[85%] rounded-[12px] border px-3.5 py-2.5
-                    text-[12px] leading-relaxed`}
+        className={`group relative max-w-[85%] rounded-[14px] border px-4 py-3
+                    text-[14px] leading-relaxed`}
         style={
           isMe
             ? {
@@ -323,84 +381,110 @@ const MessageBubble = memo(function MessageBubble({
               }
         }
       >
-        {editing ? (
-          <div className="flex flex-col gap-2">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={2}
-              className="w-full resize-none rounded-[8px] border bg-transparent px-2 py-1.5
-                         text-[12px] outline-none"
-              style={{ borderColor: "var(--pdp-card-border)" }}
-            />
-            <div className="flex items-center gap-1.5 self-end">
-              <button
-                type="button"
-                onClick={saveEdit}
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#22c55e] px-2 py-1
-                           text-[10px] font-semibold text-[#06210f]"
-              >
-                <Check className="size-3" /> Saqlash
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft(msg.text);
-                  setEditing(false);
-                }}
-                className="inline-flex items-center gap-1 rounded-[6px] border px-2 py-1
-                           text-[10px] font-semibold"
-                style={{
-                  borderColor: "var(--pdp-card-border)",
-                  color: "var(--pdp-stat-fg-muted)",
-                }}
-              >
-                <X className="size-3" /> Bekor
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <p className="whitespace-pre-wrap break-words">{msg.text}</p>
-            {msg.attachment && <AttachmentPreview att={msg.attachment} />}
-
-            <div
-              className="absolute -top-2.5 right-2 hidden items-center gap-1 rounded-full border
-                         px-1.5 py-0.5 shadow-sm group-hover:flex"
-              style={{
-                backgroundColor: "var(--pdp-card-bg)",
-                borderColor: "var(--pdp-card-border)",
-              }}
+        <AnimatePresence mode="wait" initial={false}>
+          {editing ? (
+            <motion.div
+              key="edit"
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -6 }}
+              transition={SPRING}
+              className="flex flex-col gap-2"
             >
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                title="Tahrirlash"
-                className="grid size-5 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
-                style={{ color: "var(--pdp-stat-fg-muted)" }}
-              >
-                <Pencil className="size-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onPin(msg.id)}
-                title="Pin qilish"
-                className="grid size-5 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={2}
+                className="w-full resize-none rounded-[10px] border bg-transparent px-3 py-2
+                           text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]"
+                style={{ borderColor: "var(--pdp-card-border)" }}
+              />
+              <div className="flex items-center gap-2 self-end">
+                <motion.button
+                  type="button"
+                  onClick={saveEdit}
+                  whileTap={reduce ? undefined : { scale: 0.95 }}
+                  transition={SPRING}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#22c55e] px-3 py-1.5
+                             text-[12px] font-semibold text-[#06210f]
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e] focus-visible:ring-offset-1"
+                >
+                  <Check className="size-3.5" /> {t("chat.save")}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    setDraft(msg.text);
+                    setEditing(false);
+                  }}
+                  whileTap={reduce ? undefined : { scale: 0.95 }}
+                  transition={SPRING}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5
+                             text-[12px] font-semibold
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e] focus-visible:ring-offset-1"
+                  style={{
+                    borderColor: "var(--pdp-card-border)",
+                    color: "var(--pdp-stat-fg-muted)",
+                  }}
+                >
+                  <X className="size-3.5" /> {t("chat.cancel")}
+                </motion.button>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="view"
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -6 }}
+              transition={SPRING}
+            >
+              <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+              {msg.attachment && <AttachmentPreview att={msg.attachment} />}
+
+              <div
+                className="absolute -top-3 right-2 hidden items-center gap-1 rounded-full border
+                           px-2 py-1 shadow-sm group-hover:flex"
                 style={{
-                  color: msg.pinned ? "#4ade80" : "var(--pdp-stat-fg-muted)",
+                  backgroundColor: "var(--pdp-card-bg)",
+                  borderColor: "var(--pdp-card-border)",
                 }}
               >
-                <Pin className="size-3" />
-              </button>
-            </div>
-          </>
-        )}
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  title={t("chat.edit")}
+                  className="grid size-6 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]"
+                  style={{ color: "var(--pdp-stat-fg-muted)" }}
+                >
+                  <Pencil className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onPin(msg.id)}
+                  title={t("chat.pin")}
+                  className="grid size-6 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]"
+                  style={{
+                    color: msg.pinned ? "#4ade80" : "var(--pdp-stat-fg-muted)",
+                  }}
+                >
+                  <Pin className="size-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 });
 
+/* --------------------------- Chat Page --------------------------- */
+
 const Chat = () => {
+  const { t, ready } = useLazyTranslation("supportChat");
   const reduce = useReducedMotion() ?? false;
   const [chats, setChats] = useState<ChatType[]>(initialChats);
   const [activeId, setActiveId] = useState<string>(initialChats[0]?.id ?? "");
@@ -425,16 +509,19 @@ const Chat = () => {
     c.name.toLowerCase().includes(search.toLowerCase()),
   );
 
-  const updateChat = (id: string, updater: (c: ChatType) => ChatType) => {
-    setChats((prev) => prev.map((c) => (c.id === id ? updater(c) : c)));
-  };
+  const updateChat = useCallback(
+    (id: string, updater: (c: ChatType) => ChatType) => {
+      setChats((prev) => prev.map((c) => (c.id === id ? updater(c) : c)));
+    },
+    [],
+  );
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE) {
-      setFileError("Fayl hajmi 50 KB dan oshmasligi kerak!");
+      setFileError(t("chat.fileTooLarge"));
       e.target.value = "";
       return;
     }
@@ -464,7 +551,7 @@ const Chat = () => {
         hour: "2-digit",
         minute: "2-digit",
       }),
-      text: text || (pendingFile ? "Fayl yuborildi" : ""),
+      text: text || (pendingFile ? t("chat.attachmentSent") : ""),
       attachment: pendingFile ?? undefined,
     };
 
@@ -505,12 +592,54 @@ const Chat = () => {
 
   const pinnedMessage = activeChat?.messages.find((m) => m.pinned);
 
+  const handleBubbleHover = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--y", `${e.clientY - rect.top}px`);
+  }, []);
+
+  if (!ready) {
+    return (
+      <main className="pdp-app-bg min-h-screen w-full px-4 py-5 sm:px-6 sm:py-7">
+        <div className="mx-auto flex w-full max-w-[1400px] flex-col">
+          <div
+            className="grid min-h-[720px] grid-cols-1 overflow-hidden rounded-3xl border
+                          md:grid-cols-[360px_minmax(0,1fr)]"
+            style={{
+              backgroundColor: "var(--pdp-card-bg)",
+              borderColor: "var(--pdp-card-border)",
+            }}
+          >
+            <div className="p-4 space-y-3">
+              <div className="h-7 w-32 rounded bg-[var(--pdp-card-border)]/40 animate-pulse" />
+              <div className="h-10 rounded bg-[var(--pdp-card-border)]/30 animate-pulse" />
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-20 rounded-2xl bg-[var(--pdp-card-border)]/30 animate-pulse"
+                />
+              ))}
+            </div>
+            <div className="p-6">
+              <div className="h-8 w-48 rounded bg-[var(--pdp-card-border)]/40 animate-pulse mb-6" />
+              <div className="h-full rounded-2xl bg-[var(--pdp-card-border)]/20 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="pdp-app-bg min-h-screen w-full px-3 py-4 sm:px-5 sm:py-6">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col">
-        <section
-          className="grid min-h-[640px] grid-cols-1 overflow-hidden rounded-[18px] border
-                     md:grid-cols-[320px_minmax(0,1fr)]"
+    <main className="pdp-app-bg min-h-screen w-full px-4 py-5 sm:px-6 sm:py-7">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col">
+        <motion.section
+          initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ ...SPRING, delay: 0.05 }}
+          className="grid min-h-[720px] grid-cols-1 overflow-hidden rounded-3xl border
+                     md:grid-cols-[360px_minmax(0,1fr)]"
           style={{
             backgroundColor: "var(--pdp-card-bg)",
             borderColor: "var(--pdp-card-border)",
@@ -521,42 +650,47 @@ const Chat = () => {
             className="flex flex-col border-b md:border-b-0 md:border-r"
             style={{ borderColor: "var(--pdp-card-border)" }}
           >
-            <div className="flex items-center justify-between px-4 pb-3 pt-4">
+            <div className="flex items-center justify-between px-5 pb-3 pt-5">
               <h2
-                className="font-heading text-[18px] font-bold tracking-[-0.02em]"
+                className="font-heading text-[20px] font-bold tracking-[-0.02em]"
                 style={{ color: "var(--foreground)" }}
               >
-                Xabarlar
+                {t("chat.title")}
               </h2>
-              <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              <motion.span
+                initial={reduce ? false : { scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={SPRING}
+                className="rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums"
                 style={{
                   backgroundColor: "rgba(34,197,94,0.14)",
                   color: "#4ade80",
                 }}
               >
-                {totalUnread} yangi
-              </span>
+                <NumberFlow value={totalUnread} /> {t("chat.newBadge")}
+              </motion.span>
             </div>
 
-            <div className="px-3 pb-2">
+            <div className="px-4 pb-3">
               <div
-                className="flex items-center gap-2 rounded-[10px] border px-3 py-2"
+                className="flex items-center gap-2.5 rounded-[12px] border px-3.5 py-2.5
+                           focus-within:ring-2 focus-within:ring-[#22c55e]/50"
                 style={{
                   backgroundColor: "var(--pdp-stat-bg)",
                   borderColor: "var(--pdp-card-border)",
                 }}
               >
                 <Search
-                  className="size-3.5"
+                  className="size-4"
                   style={{ color: "var(--pdp-stat-fg-muted)" }}
                 />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Qidirish..."
-                  className="w-full bg-transparent text-[12px] outline-none"
+                  placeholder={t("chat.searchPlaceholder")}
+                  className="w-full bg-transparent text-[14px] outline-none"
                   style={{ color: "var(--foreground)" }}
+                  aria-label={t("chat.searchAria")}
                 />
               </div>
             </div>
@@ -565,28 +699,34 @@ const Chat = () => {
               variants={listVariants}
               initial={reduce ? false : "hidden"}
               animate="show"
-              className="flex-1 space-y-1 overflow-y-auto px-2 pb-3"
+              className="flex-1 space-y-1.5 overflow-y-auto px-3 pb-4"
             >
-              {filteredChats.map((chat) => (
-                <ChatListItem
-                  key={chat.id}
-                  chat={chat}
-                  active={chat.id === activeId}
-                  onSelect={() => setActiveId(chat.id)}
-                  reduce={reduce}
-                />
-              ))}
+              <AnimatePresence initial={false}>
+                {filteredChats.map((chat) => (
+                  <ChatListItem
+                    key={chat.id}
+                    chat={chat}
+                    active={chat.id === activeId}
+                    onSelect={() => setActiveId(chat.id)}
+                    reduce={reduce}
+                  />
+                ))}
+              </AnimatePresence>
             </motion.div>
           </aside>
 
           {/* RIGHT: conversation */}
-          <div className="flex min-h-[500px] flex-col">
+          <div className="flex min-h-[560px] flex-col">
             <div
-              className="flex items-center gap-3 border-b px-4 py-3"
+              className="flex items-center gap-3.5 border-b px-5 py-4"
               style={{ borderColor: "var(--pdp-card-border)" }}
             >
-              <span
-                className="grid size-9 place-items-center rounded-full border text-[11px] font-bold"
+              <motion.span
+                key={activeChat?.id}
+                initial={reduce ? false : { scale: 0.7, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={SPRING}
+                className="grid size-11 place-items-center rounded-full border text-[13px] font-bold"
                 style={{
                   backgroundColor: "rgba(34,197,94,0.12)",
                   borderColor: "rgba(34,197,94,0.3)",
@@ -594,108 +734,154 @@ const Chat = () => {
                 }}
               >
                 {activeChat?.initial ?? ""}
-              </span>
+              </motion.span>
               <div>
                 <p
-                  className="text-[13px] font-semibold"
+                  className="text-[16px] font-semibold"
                   style={{ color: "var(--foreground)" }}
                 >
                   {activeChat?.name ?? ""}
                 </p>
-                <p className="flex items-center gap-1 text-[10px] text-[#4ade80]">
-                  <span className="size-1.5 rounded-full bg-[#22c55e]" />
-                  {activeChat?.online ? "Onlayn" : "Oflayn"}
+                <p className="flex items-center gap-1.5 text-[12px] text-[#4ade80]">
+                  <motion.span
+                    className="size-2 rounded-full bg-[#22c55e]"
+                    animate={
+                      reduce || !activeChat?.online
+                        ? undefined
+                        : { scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }
+                    }
+                    transition={{
+                      duration: 1.8,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  />
+                  {activeChat?.online ? t("chat.online") : t("chat.offline")}
                 </p>
               </div>
             </div>
 
-            {pinnedMessage && (
-              <div
-                className="flex items-center gap-2 border-b px-4 py-2 text-[11px]"
-                style={{
-                  borderColor: "var(--pdp-card-border)",
-                  backgroundColor: "rgba(34,197,94,0.06)",
-                  color: "var(--pdp-stat-fg-muted)",
-                }}
-              >
-                <Pin className="size-3 text-[#4ade80]" />
-                <span className="truncate">
-                  <span className="font-semibold text-[#4ade80]">
-                    {pinnedMessage.author}:
-                  </span>{" "}
-                  {pinnedMessage.text}
-                </span>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {pinnedMessage && (
+                <motion.div
+                  key="pinned"
+                  initial={reduce ? false : { opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={reduce ? undefined : { opacity: 0, height: 0 }}
+                  transition={SPRING}
+                  className="flex items-center gap-2 overflow-hidden border-b px-5 py-2.5 text-[12px]"
+                  style={{
+                    borderColor: "var(--pdp-card-border)",
+                    backgroundColor: "rgba(34,197,94,0.06)",
+                    color: "var(--pdp-stat-fg-muted)",
+                  }}
+                >
+                  <Pin className="size-3.5 shrink-0 text-[#4ade80]" />
+                  <span className="truncate">
+                    <span className="font-semibold text-[#4ade80]">
+                      {pinnedMessage.author}:
+                    </span>{" "}
+                    {pinnedMessage.text}
+                  </span>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-              {(activeChat?.messages ?? []).map((msg) => (
-                <MessageBubble
-                  key={msg.id}
-                  msg={msg}
-                  onEdit={editMessage}
-                  onPin={togglePin}
-                />
-              ))}
+            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+              <AnimatePresence initial={false} mode="popLayout">
+                {(activeChat?.messages ?? []).map((msg) => (
+                  <MessageBubble
+                    key={msg.id}
+                    msg={msg}
+                    onEdit={editMessage}
+                    onPin={togglePin}
+                    reduce={reduce}
+                  />
+                ))}
+              </AnimatePresence>
             </div>
 
             <div
-              className="border-t px-3 py-3 sm:px-4"
+              className="border-t px-4 py-4 sm:px-5"
               style={{ borderColor: "var(--pdp-card-border)" }}
             >
-              {fileError && (
-                <p className="mb-1.5 text-[10px] font-semibold text-[#ef4444]">
-                  {fileError}
-                </p>
-              )}
-
-              {pendingFile && (
-                <div
-                  className="mb-2 flex items-center justify-between gap-2 rounded-[10px] border px-3 py-2"
-                  style={{
-                    backgroundColor: "var(--pdp-stat-bg)",
-                    borderColor: "var(--pdp-card-border)",
-                  }}
-                >
-                  <span className="flex min-w-0 items-center gap-2 text-[11px]">
-                    {pendingFile.isImage ? (
-                      <ImageIcon className="size-3.5 shrink-0 text-[#4ade80]" />
-                    ) : (
-                      <FileText className="size-3.5 shrink-0 text-[#4ade80]" />
-                    )}
-                    <span
-                      className="truncate"
-                      style={{ color: "var(--foreground)" }}
-                    >
-                      {pendingFile.name}
-                    </span>
-                    <span style={{ color: "var(--pdp-stat-fg-muted)" }}>
-                      ({(pendingFile.size / 1024).toFixed(2)} KB)
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPendingFile(null)}
-                    className="grid size-5 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
-                    style={{ color: "var(--pdp-stat-fg-muted)" }}
+              <AnimatePresence initial={false}>
+                {fileError && (
+                  <motion.p
+                    key="file-error"
+                    initial={reduce ? false : { opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduce ? undefined : { opacity: 0, y: -6 }}
+                    transition={SPRING}
+                    className="mb-2 text-[12px] font-semibold text-[#ef4444]"
                   >
-                    <X className="size-3" />
-                  </button>
-                </div>
-              )}
+                    {fileError}
+                  </motion.p>
+                )}
+              </AnimatePresence>
 
-              <div className="flex items-center gap-2">
+              <AnimatePresence initial={false}>
+                {pendingFile && (
+                  <motion.div
+                    key="pending-file"
+                    initial={
+                      reduce ? false : { opacity: 0, y: -8, scale: 0.97 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      reduce ? undefined : { opacity: 0, y: -8, scale: 0.97 }
+                    }
+                    transition={SPRING}
+                    className="mb-2.5 flex items-center justify-between gap-2 rounded-[12px] border px-3.5 py-2.5"
+                    style={{
+                      backgroundColor: "var(--pdp-stat-bg)",
+                      borderColor: "var(--pdp-card-border)",
+                    }}
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-[13px]">
+                      {pendingFile.isImage ? (
+                        <ImageIcon className="size-4 shrink-0 text-[#4ade80]" />
+                      ) : (
+                        <FileText className="size-4 shrink-0 text-[#4ade80]" />
+                      )}
+                      <span
+                        className="truncate"
+                        style={{ color: "var(--foreground)" }}
+                      >
+                        {pendingFile.name}
+                      </span>
+                      <span style={{ color: "var(--pdp-stat-fg-muted)" }}>
+                        ({(pendingFile.size / 1024).toFixed(2)} KB)
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingFile(null)}
+                      className="grid size-6 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]
+                                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]"
+                      style={{ color: "var(--pdp-stat-fg-muted)" }}
+                      aria-label={t("chat.removeFile")}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="flex items-center gap-2.5">
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Xabar yozing..."
-                  className="flex-1 rounded-[12px] border px-3.5 py-2.5 text-[12px] outline-none"
+                  placeholder={t("chat.messagePlaceholder")}
+                  className="flex-1 rounded-[14px] border px-4 py-3 text-[14px] outline-none
+                             focus-visible:ring-2 focus-visible:ring-[#22c55e]/60"
                   style={{
                     backgroundColor: "var(--pdp-stat-bg)",
                     borderColor: "var(--pdp-card-border)",
                     color: "var(--foreground)",
                   }}
+                  aria-label={t("chat.messageAria")}
                 />
 
                 <input
@@ -705,35 +891,44 @@ const Chat = () => {
                   className="hidden"
                   onChange={handleFileChange}
                 />
-                <button
+                <motion.button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  title="Fayl yoki rasm yuklash (maks 50 KB)"
-                  className="pdp-focus grid size-10 shrink-0 place-items-center rounded-[10px] border
-                             transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
+                  title={t("chat.attachFile")}
+                  whileHover={reduce ? undefined : { y: -2 }}
+                  whileTap={reduce ? undefined : { scale: 0.95 }}
+                  transition={SPRING}
+                  className="pdp-focus grid size-12 shrink-0 place-items-center rounded-[12px] border
+                             transition-colors hover:bg-[var(--pdp-nav-hover-bg)]
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]"
                   style={{
                     backgroundColor: "var(--pdp-stat-bg)",
                     borderColor: "var(--pdp-card-border)",
                     color: "var(--pdp-stat-fg-muted)",
                   }}
+                  aria-label={t("chat.attachFile")}
                 >
-                  <Paperclip className="size-4" />
-                </button>
+                  <Paperclip className="size-5" />
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
                   onClick={sendMessage}
-                  className="pdp-focus inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[10px]
-                             bg-[#22c55e] px-4 text-[12px] font-semibold text-[#06210f]
-                             transition-colors hover:bg-[#16a34a] active:scale-[0.98]"
+                  whileHover={reduce ? undefined : { y: -2, scale: 1.02 }}
+                  whileTap={reduce ? undefined : { scale: 0.96 }}
+                  transition={SPRING}
+                  className="pdp-focus inline-flex h-12 shrink-0 items-center gap-2 rounded-[12px]
+                             bg-[#22c55e] px-5 text-[14px] font-semibold text-[#06210f]
+                             transition-colors hover:bg-[#16a34a]
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e] focus-visible:ring-offset-2"
                 >
-                  Yuborish
-                  <Send className="size-3.5" />
-                </button>
+                  {t("chat.send")}
+                  <Send className="size-4" />
+                </motion.button>
               </div>
             </div>
           </div>
-        </section>
+        </motion.section>
       </div>
     </main>
   );

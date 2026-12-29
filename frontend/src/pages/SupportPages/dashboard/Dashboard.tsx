@@ -1,13 +1,14 @@
 // pages/SupportPages/dashboard/Dashboard.tsx
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { motion, MotionConfig, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import confetti from "canvas-confetti";
 
 import { SupportWelcomeHeader } from "../../../features/support-dashboard/components/SupportWelcomeHeader";
 import { SupportStatsandGrids } from "../../../features/support-dashboard/components/SupportStatsandGrids";
 import { ScheduledForToday } from "../../../features/support-dashboard/components/ScheduledForToday";
-import { SupportChat } from "../../../features/support-dashboard/components/SupportChat";
 import AddWorkTime from "../../../features/support-dashboard/components/ui/AddWorkTime";
+import { SupportChat } from "../../../features/support-dashboard";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 
@@ -86,6 +87,37 @@ export default function SupportDashboardPage() {
     (s) => s.status === "pending",
   ).length;
 
+  const handleApprove = useCallback(
+    (id: (typeof MOCK_SCHEDULED)[number]["id"]) => {
+      console.log("approve", id);
+      if (!reduce) {
+        confetti({
+          particleCount: 60,
+          spread: 70,
+          origin: { y: 0.6 },
+          disableForReducedMotion: true,
+        });
+      }
+    },
+    [reduce],
+  );
+
+  const handleSubmitWorkTime = useCallback(
+    (payload: unknown) => {
+      console.log("new work time", payload);
+      if (!reduce) {
+        confetti({
+          particleCount: 80,
+          spread: 90,
+          origin: { y: 0.55 },
+          disableForReducedMotion: true,
+        });
+      }
+      // здесь позже можно добавить в локальный стейт / вызвать API
+    },
+    [reduce],
+  );
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative w-full overflow-x-clip tabular-nums">
@@ -115,7 +147,7 @@ export default function SupportDashboardPage() {
             >
               <ScheduledForToday
                 items={MOCK_SCHEDULED}
-                onApprove={(id) => console.log("approve", id)}
+                onApprove={handleApprove}
               />
             </motion.div>
 
@@ -136,10 +168,7 @@ export default function SupportDashboardPage() {
       <AddWorkTime
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        onSubmit={(payload) => {
-          console.log("new work time", payload);
-          // здесь позже можно добавить в локальный стейт / вызвать API
-        }}
+        onSubmit={handleSubmitWorkTime}
       />
     </MotionConfig>
   );

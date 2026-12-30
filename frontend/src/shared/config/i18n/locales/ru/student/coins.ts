@@ -20,20 +20,20 @@ export const coins = {
     },
     rewardLabel: "+{{amount}} монет",
     items: {
-      duel: {
-        title: "Дуэль",
+      typingRace: {
+        title: "Typing Race",
         description:
-          "Вызовите друга на бой и проверьте свои знания. Победитель получает монеты.",
+          "Соревнуйтесь в скорости печати с другими игроками. Побеждает самый быстрый и точный.",
         difficulty: "medium",
       },
-      quickQuiz: {
-        title: "Быстрый вопрос",
+      bugDetective: {
+        title: "Bug Detective",
         description:
-          "Ответьте правильно на как можно больше вопросов за 30 секунд.",
+          "Найдите и исправьте ошибки в коде быстрее всех. Проверьте свою внимательность.",
         difficulty: "easy",
       },
-      codeBattle: {
-        title: "Кодовая битва",
+      comingSoon: {
+        title: "Code Battle",
         description:
           "Увлекательное соревнование по программированию между Frontend и Backend разработчиками.",
         difficulty: "hard",

@@ -16,9 +16,13 @@ import {
   ArrowRight,
   Sparkles,
   TrendingUp,
+  Clock,
 } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
+
+import typingRaceImage from "../../../shared/assets/images/typing-race-image.jpeg";
+import bugDetectiveImage from "../../../shared/assets/images/bug-detective-images.jpeg";
 
 import coins from "../../../shared/assets/images/pdp-coin.png";
 import stars from "../../../shared/assets/images/pdp-stars.png";
@@ -59,33 +63,39 @@ const heroBlock = (delay: number): Variants => ({
 const GAME_META = [
   {
     id: 1,
-    key: "duel",
+    key: "typingRace",
     icon: Swords,
     reward: 50,
     bgIcon: "bg-blue-500/10",
     colorIcon: "text-blue-500",
     barColor: "bg-blue-500",
     progress: 0.72,
+    image: typingRaceImage,
+    link: "/typingrace",
   },
   {
     id: 2,
-    key: "quickQuiz",
+    key: "bugDetective",
     icon: Puzzle,
     reward: 20,
     bgIcon: "bg-purple-500/10",
     colorIcon: "text-purple-500",
     barColor: "bg-purple-500",
     progress: 0.88,
+    image: bugDetectiveImage,
+    link: "/bugdetective",
   },
   {
     id: 3,
-    key: "codeBattle",
+    key: "comingSoon",
     icon: Gamepad2,
     reward: 100,
     bgIcon: "bg-[#00b533]/10",
     colorIcon: "text-[#00b533]",
     barColor: "bg-[#00b533]",
     progress: 0.45,
+    image: null,
+    link: null,
   },
 ] as const;
 
@@ -103,6 +113,8 @@ type Game = {
   colorIcon: string;
   barColor: string;
   progress: number;
+  image: string | null;
+  link: string | null;
 };
 
 function useFakeLoading(duration = 900) {
@@ -270,11 +282,12 @@ function GameCard({
   index: number;
   reduce: boolean;
 }) {
-  const { t, ready } = useLazyTranslation("studentCoins");
+  const { t } = useLazyTranslation("studentCoins");
   const Icon = game.icon;
+  const isComingSoon = !game.link;
 
   const handlePlay = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (reduce) return;
+    if (reduce || isComingSoon) return;
     const rect = e.currentTarget.getBoundingClientRect();
     confetti({
       particleCount: 40,
@@ -291,15 +304,19 @@ function GameCard({
     });
   };
 
-  return (
+  const cardContent = (
     <motion.div
       variants={itemVariants}
-      whileHover={reduce ? undefined : { y: -6 }}
-      whileTap={reduce ? undefined : { scale: 0.98 }}
+      whileHover={reduce || isComingSoon ? undefined : { y: -6 }}
+      whileTap={reduce || isComingSoon ? undefined : { scale: 0.98 }}
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
-      className="group relative flex flex-col overflow-hidden rounded-3xl bg-[var(--settings-card)] border border-[var(--settings-border)] hover:border-[#00b533]/40 shadow-sm hover:shadow-xl transition-colors duration-300"
+      className={`group relative flex flex-col overflow-hidden rounded-3xl bg-[var(--settings-card)] border border-[var(--settings-border)] shadow-sm transition-colors duration-300 ${
+        isComingSoon
+          ? "opacity-80 cursor-not-allowed"
+          : "hover:border-[#00b533]/40 hover:shadow-xl cursor-pointer"
+      }`}
     >
-      {!reduce && (
+      {!reduce && !isComingSoon && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12
@@ -310,23 +327,54 @@ function GameCard({
         />
       )}
 
-      <div className={`relative z-20 h-1 w-full ${game.barColor} opacity-80`} />
+      {/* Background image with overlay */}
+      {game.image && (
+        <div className="absolute inset-0 z-0">
+          <img
+            src={game.image}
+            alt=""
+            className="w-full h-full object-cover opacity-20 group-hover:opacity-30 transition-opacity duration-500"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--settings-card)] via-[var(--settings-card)]/80 to-transparent" />
+        </div>
+      )}
+
+      {isComingSoon && (
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#00b533]/5 via-transparent to-[#00b533]/10" />
+      )}
+
+      <div
+        className={`relative z-20 h-1 w-full ${game.barColor} ${isComingSoon ? "opacity-40" : "opacity-80"}`}
+      />
 
       <div className="relative z-20 flex flex-col flex-1 p-6 sm:p-7">
         <div className="flex items-start justify-between mb-5">
           <motion.div
-            whileHover={reduce ? undefined : { rotate: -8, scale: 1.08 }}
+            whileHover={
+              reduce || isComingSoon ? undefined : { rotate: -8, scale: 1.08 }
+            }
             transition={{ type: "spring", stiffness: 300, damping: 18 }}
-            className={`inline-flex items-center justify-center p-3.5 rounded-2xl ${game.bgIcon} ${game.colorIcon}`}
+            className={`inline-flex items-center justify-center p-3.5 rounded-2xl backdrop-blur-sm ${game.bgIcon} ${game.colorIcon}`}
           >
             <Icon className="size-7" />
           </motion.div>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-[var(--settings-bg)] border border-[var(--settings-border)] px-3 py-1.5">
-            <Trophy className="size-3.5 text-yellow-500" />
-            <span className="text-xs font-bold text-[var(--settings-text)] tabular-nums">
-              {game.rewardLabel}
-            </span>
+          <div className="flex items-center gap-1.5 rounded-full bg-[var(--settings-bg)]/80 backdrop-blur-sm border border-[var(--settings-border)] px-3 py-1.5">
+            {isComingSoon ? (
+              <>
+                <Clock className="size-3.5 text-[var(--settings-text-muted)]" />
+                <span className="text-xs font-bold text-[var(--settings-text-muted)]">
+                  Coming Soon
+                </span>
+              </>
+            ) : (
+              <>
+                <Trophy className="size-3.5 text-yellow-500" />
+                <span className="text-xs font-bold text-[var(--settings-text)] tabular-nums">
+                  {game.rewardLabel}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -364,25 +412,42 @@ function GameCard({
             <span className="text-xs font-semibold text-[var(--settings-text-muted)]">
               {t("games.reward")}
             </span>
-            <Button
-              variant="primary"
-              onClick={handlePlay}
-              className="gap-2 px-4 py-2 rounded-xl font-bold text-sm group-hover:gap-3 transition-all duration-300"
-            >
-              {t("games.play")}
-              <motion.span
-                className="inline-flex"
-                whileHover={reduce ? undefined : { x: 2 }}
+            {isComingSoon ? (
+              <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--settings-bg)] border border-[var(--settings-border)] text-xs font-bold text-[var(--settings-text-muted)]">
+                <Clock className="size-3.5" />
+                Soon
+              </span>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={handlePlay}
+                className="gap-2 px-4 py-2 rounded-xl font-bold text-sm group-hover:gap-3 transition-all duration-300"
               >
-                <ArrowRight className="size-4" />
-              </motion.span>
-            </Button>
+                {t("games.play")}
+                <motion.span
+                  className="inline-flex"
+                  whileHover={reduce ? undefined : { x: 2 }}
+                >
+                  <ArrowRight className="size-4" />
+                </motion.span>
+              </Button>
+            )}
           </div>
         </div>
       </div>
 
       <div className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-[#00b533]/0 blur-3xl group-hover:bg-[#00b533]/10 transition-colors duration-500" />
     </motion.div>
+  );
+
+  if (isComingSoon) {
+    return cardContent;
+  }
+
+  return (
+    <Link to={game.link!} className="block">
+      {cardContent}
+    </Link>
   );
 }
 
@@ -401,6 +466,8 @@ export default function CoinPage() {
         colorIcon: m.colorIcon,
         barColor: m.barColor,
         progress: m.progress,
+        image: m.image,
+        link: m.link,
         rewardLabel: t("games.rewardLabel", { amount: m.reward }),
         title: t(`games.items.${m.key}.title`),
         description: t(`games.items.${m.key}.description`),
@@ -578,18 +645,16 @@ export default function CoinPage() {
                   </div>
                 </div>
 
-                <Link to="/typingrace">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-                    {games.map((game, i) => (
-                      <GameCard
-                        key={game.id}
-                        game={game}
-                        index={i}
-                        reduce={reduce}
-                      />
-                    ))}
-                  </div>
-                </Link>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                  {games.map((game, i) => (
+                    <GameCard
+                      key={game.id}
+                      game={game}
+                      index={i}
+                      reduce={reduce}
+                    />
+                  ))}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

@@ -20,19 +20,19 @@ export const coins = {
     },
     rewardLabel: "+{{amount}} tanga",
     items: {
-      duel: {
+      typingRace: {
         title: "Typing Race",
         description:
-          "Do'stingizni jangga chorlang va bilimingizni sinab ko'ring. G'olib tanga oladi.",
+          "Boshqa o'yinchilar bilan tez yozish musobaqasida qatnashing. Eng tez va aniq g'olib bo'ladi.",
         difficulty: "medium",
       },
-      quickQuiz: {
-        title: "Tezkor Savol",
+      bugDetective: {
+        title: "Bug Detective",
         description:
-          "30 soniya ichida imkon qadar ko'proq savollarga to'g'ri javob bering.",
+          "Koddagi xatolarni boshqalardan tezroq toping va tuzating. Diqqatingizni sinab ko'ring.",
         difficulty: "easy",
       },
-      codeBattle: {
+      comingSoon: {
         title: "Kod Jangi",
         description:
           "Frontend va Backend dasturchilar o'rtasidagi qiziqarli kodlash musobaqasi.",

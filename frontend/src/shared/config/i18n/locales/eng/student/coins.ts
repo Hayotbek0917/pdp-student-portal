@@ -20,19 +20,22 @@ export const coins = {
     },
     rewardLabel: "+{{amount}} coins",
     items: {
-      duel: {
-        title: "Duel",
-        description: "Challenge your friend to a battle...",
+      typingRace: {
+        title: "Typing Race",
+        description:
+          "Compete in typing speed with other players. The fastest and most accurate wins.",
         difficulty: "medium",
       },
-      quickQuiz: {
-        title: "Quick Quiz",
-        description: "Answer as many questions correctly...",
+      bugDetective: {
+        title: "Bug Detective",
+        description:
+          "Find and fix code bugs faster than everyone else. Test your attention to detail.",
         difficulty: "easy",
       },
-      codeBattle: {
+      comingSoon: {
         title: "Code Battle",
-        description: "A fun coding competition...",
+        description:
+          "A fun coding competition between Frontend and Backend developers.",
         difficulty: "hard",
       },
     },

@@ -16,9 +16,8 @@ import {
   useReducedMotion,
   type Variants,
 } from "motion/react";
-import NumberFlow from "@number-flow/react";
+import NumberFlow, { type Format } from "@number-flow/react";
 import {
-  ArrowLeft,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -143,7 +142,7 @@ function Num({
     const id = requestAnimationFrame(() => setShown(value));
     return () => cancelAnimationFrame(id);
   }, [value]);
-  return <NumberFlow value={shown} suffix={suffix} format={format} />;
+  return <NumberFlow value={shown} suffix={suffix} format={format as Format} />;
 }
 
 /* ---------------- Popover + Option ---------------- */

@@ -21,4 +21,9 @@ export const parentSidebarConfig: SidebarNavItem[] = [
     path: "/parent/notifications",
     icon: Bell,
   },
+  {
+    labelKey: "settings",
+    path: "/parent/settings",
+    icon: Bell,
+  },
 ];

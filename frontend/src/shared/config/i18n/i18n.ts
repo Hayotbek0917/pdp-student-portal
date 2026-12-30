@@ -1,19 +1,16 @@
-// config/i18n/i18n.ts
+// shared/config/i18n/i18n.ts
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import * as enAuthMod from "./locales/eng/global/auth";
 import * as ruAuthMod from "./locales/ru/global/auth";
 import * as uzAuthMod from "./locales/uz/global/auth";
-
 import * as enSupportModalMod from "./locales/eng/global/supportModal";
 import * as ruSupportModalMod from "./locales/ru/global/supportModal";
 import * as uzSupportModalMod from "./locales/uz/global/supportModal";
-
 import * as enLegalMod from "./locales/eng/global/legal";
 import * as ruLegalMod from "./locales/ru/global/legal";
 import * as uzLegalMod from "./locales/uz/global/legal";
-
 import * as enNotfoundMod from "./locales/eng/global/notfound";
 import * as ruNotfoundMod from "./locales/ru/global/notfound";
 import * as uzNotfoundMod from "./locales/uz/global/notfound";
@@ -24,15 +21,12 @@ const pick = (mod: Record<string, unknown>) =>
 const enAuth = pick(enAuthMod);
 const ruAuth = pick(ruAuthMod);
 const uzAuth = pick(uzAuthMod);
-
 const enSupportModal = pick(enSupportModalMod);
 const ruSupportModal = pick(ruSupportModalMod);
 const uzSupportModal = pick(uzSupportModalMod);
-
 const enLegal = pick(enLegalMod);
 const ruLegal = pick(ruLegalMod);
 const uzLegal = pick(uzLegalMod);
-
 const enNotfound = pick(enNotfoundMod);
 const ruNotfound = pick(ruNotfoundMod);
 const uzNotfound = pick(uzNotfoundMod);
@@ -57,7 +51,6 @@ for (const [path, loader] of Object.entries(localeModules)) {
   >;
 }
 
-// ─── NS → (role, file) ───
 const NS_MAP: Record<string, { role: string; file: string }> = {
   sidebar: { role: "student", file: "sidebar" },
   studentSidebar: { role: "student", file: "sidebar" },
@@ -89,9 +82,8 @@ const NS_MAP: Record<string, { role: string; file: string }> = {
   teacherMock: { role: "teacher", file: "mock" },
   teacherSchedule: { role: "teacher", file: "schedule" },
   teacherSettings: { role: "teacher", file: "settings" },
-  // support
   supportDashboard: { role: "support", file: "dashboard" },
-  supportSidebar: { role: "support", file: "sidebar" }, // ← есть?
+  supportSidebar: { role: "support", file: "sidebar" },
   supportSettings: { role: "support", file: "settings" },
   supportReserved: { role: "support", file: "reserved" },
   supportWorkTime: { role: "support", file: "workTime" },
@@ -119,7 +111,6 @@ const NS_MAP: Record<string, { role: string; file: string }> = {
 
 const pending = new Map<string, Promise<void>>();
 
-/** Проверка: бандл существует И непустой */
 export function hasBundle(lang: string, ns: string): boolean {
   const bundle = i18n.getResourceBundle(lang, ns);
   return !!bundle && Object.keys(bundle).length > 0;
@@ -153,6 +144,8 @@ export function loadNamespace(lng: string, ns: string): Promise<void> {
         unknown
       >;
       i18n.addResourceBundle(lang, ns, data, true, true);
+      // ✅ форсим событие, чтобы react-i18next перечитал бандл
+      i18n.emit("loaded", { lng: lang, ns });
     })
     .catch((err) => {
       console.error(`[i18n] Failed to load ${loaderKey}:`, err);
@@ -245,7 +238,6 @@ i18n.use(initReactI18next).init({
     "teacherMock",
     "teacherSchedule",
     "teacherSettings",
-    // support
     "supportDashboard",
     "supportSidebar",
     "supportReserved",
@@ -258,7 +250,6 @@ i18n.use(initReactI18next).init({
     "supportSupportChat",
     "supportStats",
     "supportWelcome",
-    // parent
     "parentDashboard",
     "parentContactTeacher",
     "parentNotification",

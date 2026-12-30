@@ -111,15 +111,15 @@ function NotificationRow({
         scale: 0.98,
         transition: { duration: 0.2, ease: "easeIn" },
       }}
-      whileHover={reduce ? undefined : { y: -2 }}
+      whileHover={reduce ? undefined : { y: -3 }}
       transition={SPRING}
       onPointerMove={trackPointer}
-      className="group relative sm:pl-7"
+      className="group relative sm:pl-8"
     >
       {/* timeline dot */}
       <span
         aria-hidden
-        className="absolute left-0 top-1/2 hidden size-4 -translate-y-1/2 place-items-center sm:grid"
+        className="absolute left-0 top-1/2 hidden size-5 -translate-y-1/2 place-items-center sm:grid"
       >
         {item.unread && !reduce && (
           <span className="absolute size-3 animate-ping rounded-full bg-[#00b533] opacity-60 motion-reduce:animate-none" />
@@ -129,7 +129,7 @@ function NotificationRow({
           initial={reduce ? false : { scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 500, damping: 14 }}
-          className={`relative size-2.5 rounded-full ${
+          className={`relative size-3 rounded-full ${
             item.unread
               ? "bg-[#00b533] shadow-[0_0_10px_#00b533]"
               : "bg-[var(--pdp-stat-fg-muted)]/40"
@@ -147,46 +147,46 @@ function NotificationRow({
         }}
         role="button"
         tabIndex={0}
-        className={`${CARD} relative flex cursor-pointer items-start gap-3.5 overflow-hidden rounded-[18px] p-4 transition-[border-color,box-shadow] duration-300 hover:border-[#00b533]/45 hover:shadow-[0_18px_40px_-24px_rgba(0,181,51,0.55)] sm:p-5`}
+        className={`${CARD} relative flex cursor-pointer items-start gap-4 overflow-hidden rounded-[24px] p-5 transition-[border-color,box-shadow] duration-300 hover:border-[#00b533]/45 hover:shadow-[0_18px_40px_-24px_rgba(0,181,51,0.55)] sm:p-6`}
       >
         {/* pointer glow */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(320px_circle_at_var(--x)_var(--y),#00b533,transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-[0.08]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(360px_circle_at_var(--x)_var(--y),#00b533,transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-[0.08]"
         />
 
         <span
-          className={`relative grid size-10 shrink-0 place-items-center rounded-[12px] border ${toneBox}`}
+          className={`relative grid size-12 shrink-0 place-items-center rounded-xl border ${toneBox}`}
         >
-          <Icon className="size-4" aria-hidden />
+          <Icon className="size-5" aria-hidden />
         </span>
 
         <div className="relative min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-[14px] font-bold text-[var(--foreground)]">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-base font-bold text-[var(--foreground)] sm:text-lg">
               {item.title}
             </p>
-            <div className="flex shrink-0 items-center gap-2">
-              <span className={`text-[11px] font-medium tabular-nums ${MUTED}`}>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className={`text-xs font-medium tabular-nums ${MUTED}`}>
                 {item.time}
               </span>
               {item.unread && (
                 <span
                   aria-label={t("item.unreadAria")}
-                  className="size-2 rounded-full bg-[#00b533] shadow-[0_0_8px_#00b533]"
+                  className="size-2.5 rounded-full bg-[#00b533] shadow-[0_0_8px_#00b533]"
                 />
               )}
             </div>
           </div>
 
-          <p className={`mt-1 text-[12.5px] leading-relaxed ${MUTED}`}>
+          <p className={`mt-1.5 text-sm leading-relaxed sm:text-base ${MUTED}`}>
             {item.shortBody}
           </p>
 
           {item.replyTo && (
-            <span className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#00b533]">
+            <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#00b533]">
               {t("actions.open")}
-              <ChevronRight className="size-3" aria-hidden />
+              <ChevronRight className="size-4" aria-hidden />
             </span>
           )}
         </div>
@@ -199,9 +199,9 @@ function NotificationRow({
           }}
           aria-label={t("actions.deleteAria")}
           title={t("actions.delete")}
-          className={`${FOCUS} relative grid size-8 shrink-0 place-items-center rounded-[10px] border border-transparent ${MUTED} opacity-70 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100`}
+          className={`${FOCUS} relative grid size-10 shrink-0 place-items-center rounded-xl border border-transparent ${MUTED} opacity-70 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100`}
         >
-          <Trash2 className="size-4" aria-hidden />
+          <Trash2 className="size-5" aria-hidden />
         </button>
       </article>
     </motion.li>
@@ -269,8 +269,8 @@ export default function NotificationPage() {
   if (selectedId) {
     return (
       <MotionConfig reducedMotion="user">
-        <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-3 py-5 tabular-nums sm:px-5 sm:py-6 lg:px-6">
-          <div className="mx-auto w-full max-w-[1200px]">
+        <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
+          <div className="mx-auto w-full max-w-[1600px]">
             <NotificationChild
               item={selected}
               onBack={() => setSelectedId(null)}
@@ -289,14 +289,14 @@ export default function NotificationPage() {
   /* ── list view ── */
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-3 py-5 tabular-nums sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
         {/* background glows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
         >
           <motion.div
-            className="absolute -top-40 -left-32 size-[480px] rounded-full opacity-30 blur-[120px]"
+            className="absolute -top-40 -left-32 size-[560px] rounded-full opacity-30 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, rgba(0,181,51,0.55), transparent)",
@@ -305,7 +305,7 @@ export default function NotificationPage() {
             transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
           />
           <motion.div
-            className="absolute -bottom-48 -right-32 size-[520px] rounded-full opacity-25 blur-[120px]"
+            className="absolute -bottom-48 -right-32 size-[600px] rounded-full opacity-25 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, var(--pdp-card-glow-b), transparent)",
@@ -320,25 +320,25 @@ export default function NotificationPage() {
           />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
           {/* Header */}
           <motion.header
             initial={reduce ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <button
                 type="button"
                 aria-label={t("page.back")}
-                className={`${FOCUS} grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
+                className={`${FOCUS} grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
               >
-                <ArrowLeft className="size-4" aria-hidden />
+                <ArrowLeft className="size-5" aria-hidden />
               </button>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                <div className="flex items-center gap-3">
+                  <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                     {ready ? t("page.title") : "\u00A0"}
                   </h1>
                   {unreadCount > 0 && (
@@ -350,20 +350,20 @@ export default function NotificationPage() {
                         stiffness: 500,
                         damping: 14,
                       }}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#00b533]/35 bg-[#00b533]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#00b533]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#00b533]/35 bg-[#00b533]/12 px-3 py-1 text-sm font-bold text-[#00b533]"
                     >
-                      <span className="size-1.5 animate-pulse rounded-full bg-[#00b533] motion-reduce:animate-none" />
+                      <span className="size-2 animate-pulse rounded-full bg-[#00b533] motion-reduce:animate-none" />
                       <NumberFlow value={unreadCount} />
                     </motion.span>
                   )}
                 </div>
-                <p className={`mt-1 text-[13px] ${MUTED}`}>
+                <p className={`mt-2 text-sm sm:text-base ${MUTED}`}>
                   {ready ? t("page.subtitle") : "\u00A0"}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <motion.button
                 type="button"
                 onClick={clearAll}
@@ -375,9 +375,9 @@ export default function NotificationPage() {
                   reduce || items.length === 0 ? undefined : { scale: 0.97 }
                 }
                 transition={GLIDE}
-                className={`${FOCUS} inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 text-[12px] font-semibold text-red-400 transition-colors hover:border-red-500/50 disabled:cursor-not-allowed disabled:opacity-40`}
+                className={`${FOCUS} inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-400 transition-colors hover:border-red-500/50 disabled:cursor-not-allowed disabled:opacity-40`}
               >
-                <Trash2 className="size-4" aria-hidden />
+                <Trash2 className="size-5" aria-hidden />
                 {t("actions.clearAll")}
               </motion.button>
 
@@ -390,7 +390,7 @@ export default function NotificationPage() {
                   reduce || unreadCount === 0 ? undefined : { scale: 0.97 }
                 }
                 transition={GLIDE}
-                className={`${FOCUS} relative inline-flex h-10 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[12px] bg-[#00b533] px-3.5 text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_22px_-8px_rgba(0,181,51,0.7)] disabled:cursor-not-allowed disabled:opacity-40`}
+                className={`${FOCUS} relative inline-flex h-11 cursor-pointer items-center gap-2 overflow-hidden rounded-xl bg-[#00b533] px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_22px_-8px_rgba(0,181,51,0.7)] disabled:cursor-not-allowed disabled:opacity-40`}
               >
                 {!reduce && unreadCount > 0 && (
                   <motion.span
@@ -404,7 +404,7 @@ export default function NotificationPage() {
                     className="absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent"
                   />
                 )}
-                <CheckCheck className="relative size-4" aria-hidden />
+                <CheckCheck className="relative size-5" aria-hidden />
                 <span className="relative">{t("actions.markAllRead")}</span>
               </motion.button>
             </div>
@@ -422,7 +422,7 @@ export default function NotificationPage() {
                     aria-pressed={active}
                     onClick={() => setFilter(f.id)}
                     whileTap={reduce ? undefined : { scale: 0.94 }}
-                    className={`${FOCUS} relative shrink-0 cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
+                    className={`${FOCUS} relative shrink-0 cursor-pointer rounded-full px-6 py-3 text-base font-semibold transition-colors ${
                       active
                         ? "text-white"
                         : `${MUTED} hover:text-[var(--foreground)]`
@@ -439,7 +439,7 @@ export default function NotificationPage() {
                       {f.label}
                       {typeof f.count === "number" && (
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                          className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
                             active
                               ? "bg-white/20 text-white"
                               : `bg-[var(--pdp-card-border)] ${MUTED}`
@@ -460,7 +460,7 @@ export default function NotificationPage() {
             variants={stagger}
             initial={reduce ? false : "hidden"}
             animate="show"
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-4"
           >
             <AnimatePresence mode="popLayout" initial={false}>
               {visible.map((item) => (
@@ -479,22 +479,22 @@ export default function NotificationPage() {
                 initial={reduce ? false : { opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={SPRING}
-                className={`${CARD} flex flex-col items-center justify-center gap-3 rounded-[18px] px-4 py-12 text-center`}
+                className={`${CARD} flex flex-col items-center justify-center gap-4 rounded-[24px] px-6 py-20 text-center`}
               >
                 <motion.span
                   animate={reduce ? undefined : { y: [0, -8, 0] }}
                   transition={{ duration: 2, repeat: Infinity }}
-                  className="grid size-14 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]"
+                  className="grid size-16 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]"
                 >
-                  <Bell className="size-7" aria-hidden />
+                  <Bell className="size-8" aria-hidden />
                 </motion.span>
                 <div>
-                  <p className="text-[14px] font-semibold text-[var(--foreground)]">
+                  <p className="text-base font-semibold text-[var(--foreground)]">
                     {filter === "unread"
                       ? t("empty.unreadTitle")
                       : t("empty.allTitle")}
                   </p>
-                  <p className={`mt-1 text-[12px] ${MUTED}`}>
+                  <p className={`mt-1 text-sm ${MUTED}`}>
                     {filter === "unread"
                       ? t("empty.unreadHint")
                       : t("empty.allHint")}

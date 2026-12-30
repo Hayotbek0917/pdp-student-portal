@@ -9,7 +9,6 @@ import {
   useTransform,
   type Variants,
 } from "motion/react";
-import { Bell, CalendarDays, GraduationCap, TrendingUp } from "lucide-react";
 
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
@@ -85,7 +84,7 @@ function HeroBackdrop({ isDark }: { isDark: boolean }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 h-52 w-full overflow-hidden rounded-2xl dark:rounded-none sm:h-60 lg:h-68"
+      className="pointer-events-none absolute inset-x-0 top-0 h-64 w-full overflow-hidden rounded-2xl dark:rounded-none sm:h-72 lg:h-80"
     >
       <div className="relative size-full dark:[mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[mask-composite:intersect] dark:[-webkit-mask-composite:source-in]">
         <img
@@ -130,24 +129,24 @@ function Greeting({ isDark }: { isDark: boolean }) {
   return (
     <motion.div
       style={reduce ? undefined : { y, opacity }}
-      className="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14"
+      className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-20"
     >
       <motion.div
         variants={greetingVariants}
         initial="hidden"
         animate="show"
-        className="mb-4 flex flex-col gap-2 sm:mb-5"
+        className="mb-5 flex flex-col gap-3 sm:mb-6"
       >
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-4 sm:gap-5">
           <motion.span
             initial={reduce ? false : { scaleY: 0 }}
             animate={{ scaleY: 1 }}
             transition={{ type: "spring", stiffness: 160, damping: 20 }}
-            className="h-9 w-[3px] shrink-0 origin-top rounded-full bg-gradient-to-b from-[#00b533] via-[#00b533] to-emerald-700 shadow-[0_0_14px_rgba(0,181,51,0.75)] sm:h-10 lg:h-12"
+            className="h-11 w-[4px] shrink-0 origin-top rounded-full bg-gradient-to-b from-[#00b533] via-[#00b533] to-emerald-700 shadow-[0_0_14px_rgba(0,181,51,0.75)] sm:h-12 lg:h-16"
           />
           <motion.h1
             variants={lineVariants}
-            className={`min-w-0 break-words text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl lg:leading-tight ${
+            className={`min-w-0 break-words text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl lg:leading-tight ${
               isDark
                 ? "text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)]"
                 : "text-[var(--foreground)] drop-shadow-[0_2px_10px_rgba(255,255,255,0.65)]"
@@ -161,7 +160,7 @@ function Greeting({ isDark }: { isDark: boolean }) {
         </div>
         <motion.p
           variants={lineVariants}
-          className={`pl-[15px] text-xs sm:pl-[16px] sm:text-sm lg:pl-[17px] ${
+          className={`pl-[19px] text-sm sm:pl-[21px] sm:text-base lg:pl-[23px] ${
             isDark ? "text-white/60" : "text-[var(--foreground)]/70"
           }`}
         >
@@ -171,10 +170,6 @@ function Greeting({ isDark }: { isDark: boolean }) {
     </motion.div>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  QUICK CHIPS                                                        */
-/* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
 /*  FLOATING GLOWS                                                     */
@@ -187,7 +182,7 @@ function BackgroundGlows({ reduce }: { reduce: boolean }) {
       className="pointer-events-none absolute inset-0 -z-10"
     >
       <motion.div
-        className="absolute -top-40 -left-32 size-[520px] rounded-full opacity-40 blur-[120px]"
+        className="absolute -top-40 -left-32 size-[600px] rounded-full opacity-40 blur-[120px]"
         style={{
           background:
             "radial-gradient(closest-side, var(--pdp-card-glow-a), transparent)",
@@ -196,7 +191,7 @@ function BackgroundGlows({ reduce }: { reduce: boolean }) {
         transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
-        className="absolute -bottom-48 -right-32 size-[560px] rounded-full opacity-35 blur-[120px]"
+        className="absolute -bottom-48 -right-32 size-[640px] rounded-full opacity-35 blur-[120px]"
         style={{
           background:
             "radial-gradient(closest-side, var(--pdp-card-glow-b), transparent)",
@@ -210,7 +205,7 @@ function BackgroundGlows({ reduce }: { reduce: boolean }) {
         }}
       />
       <motion.div
-        className="absolute left-1/2 top-1/3 size-[380px] -translate-x-1/2 rounded-full opacity-25 blur-[140px]"
+        className="absolute left-1/2 top-1/3 size-[440px] -translate-x-1/2 rounded-full opacity-25 blur-[140px]"
         style={{
           background:
             "radial-gradient(closest-side, rgba(0,181,51,0.55), transparent)",
@@ -237,14 +232,14 @@ export default function ParentDashboardPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-5 tabular-nums sm:px-6 sm:py-6 lg:px-8">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
         <HeroBackdrop isDark={isDark} />
         <BackgroundGlows reduce={reduce} />
 
         {!ready ? (
-          <div className="mx-auto max-w-[1200px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
-            <div className="h-10 w-64 animate-pulse rounded-xl bg-[var(--pdp-card-border)]/60 motion-reduce:animate-none" />
-            <div className="mt-3 h-4 w-80 animate-pulse rounded-lg bg-[var(--pdp-card-border)]/40 motion-reduce:animate-none" />
+          <div className="mx-auto max-w-[1600px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-20">
+            <div className="h-12 w-72 animate-pulse rounded-xl bg-[var(--pdp-card-border)]/60 motion-reduce:animate-none" />
+            <div className="mt-4 h-5 w-96 animate-pulse rounded-lg bg-[var(--pdp-card-border)]/40 motion-reduce:animate-none" />
           </div>
         ) : (
           <>
@@ -254,7 +249,7 @@ export default function ParentDashboardPage() {
               variants={stagger}
               initial={reduce ? false : "hidden"}
               animate="show"
-              className="@container relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-3 sm:gap-4 lg:gap-5"
+              className="@container relative z-10 mx-auto flex w-full max-w-[1600px] flex-col gap-4 sm:gap-5 lg:gap-6"
             >
               <motion.div variants={rise}>
                 <ParentWelcomer />
@@ -266,9 +261,9 @@ export default function ParentDashboardPage() {
 
               <motion.div
                 variants={rise}
-                className="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:gap-5"
+                className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:gap-6"
               >
-                <div className="flex flex-col gap-3 sm:gap-4 lg:gap-5">
+                <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
                   <ParentCourseProgress />
                   <ParentTeacherNote />
                 </div>

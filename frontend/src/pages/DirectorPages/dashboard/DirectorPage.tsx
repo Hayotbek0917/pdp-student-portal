@@ -26,6 +26,7 @@ import { Link } from "react-router-dom";
 /* ------------------------------------------------------------------ */
 
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+const softSpring = { type: "spring", stiffness: 220, damping: 26 } as const;
 
 const stagger: Variants = {
   hidden: {},
@@ -34,7 +35,7 @@ const stagger: Variants = {
 
 const rise: Variants = {
   hidden: { opacity: 0, y: 18, scale: 0.98 },
-  show: { opacity: 1, y: 0, scale: 1, transition: spring },
+  show: { opacity: 1, y: 0, scale: 1, transition: softSpring },
 };
 
 const greetingVariants: Variants = {
@@ -82,7 +83,7 @@ function HeroBackdrop({ isDark }: { isDark: boolean }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute left-0 inset-x-0 top-0 h-52 w-full overflow-hidden rounded-2xl dark:rounded-none sm:h-60 lg:h-68"
+      className="pointer-events-none absolute left-0 inset-x-0 top-0 h-64 w-full overflow-hidden rounded-2xl dark:rounded-none sm:h-72 lg:h-80"
     >
       <div className="relative size-full dark:[mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[mask-composite:intersect] dark:[-webkit-mask-composite:source-in]">
         <img
@@ -136,24 +137,24 @@ function Greeting({
   return (
     <motion.div
       style={reduce ? undefined : { y, opacity }}
-      className="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-19"
+      className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-20"
     >
       <motion.div
         variants={greetingVariants}
         initial="hidden"
         animate="show"
-        className="mb-3 flex flex-col gap-1.5 sm:mb-4"
+        className="mb-4 flex flex-col gap-2 sm:mb-5"
       >
         <div className="flex items-center gap-3 sm:gap-4">
           <motion.span
             initial={reduce ? false : { scaleY: 0 }}
             animate={{ scaleY: 1 }}
             transition={{ type: "spring", stiffness: 160, damping: 20 }}
-            className="h-9 w-[3px] shrink-0 origin-top rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 shadow-[0_0_14px_rgba(52,211,153,0.75)] sm:h-10 lg:h-12"
+            className="h-10 w-[3px] shrink-0 origin-top rounded-full bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 shadow-[0_0_14px_rgba(52,211,153,0.75)] sm:h-12 lg:h-14"
           />
           <motion.h1
             variants={lineVariants}
-            className={`min-w-0 break-words text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl lg:leading-tight ${
+            className={`min-w-0 break-words text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl lg:leading-tight ${
               isDark
                 ? "text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)]"
                 : "text-[var(--foreground)] drop-shadow-[0_2px_10px_rgba(255,255,255,0.65)]"
@@ -167,7 +168,7 @@ function Greeting({
         </div>
         <motion.p
           variants={lineVariants}
-          className={`pl-[15px] text-xs sm:pl-[16px] sm:text-sm lg:pl-[17px] ${
+          className={`pl-[17px] text-sm sm:pl-[19px] sm:text-base lg:pl-[21px] ${
             isDark ? "text-white/60" : "text-[var(--foreground)]/70"
           }`}
         >
@@ -188,7 +189,7 @@ export default function DirectorDashboardPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-5 tabular-nums sm:px-6 sm:py-6 lg:px-8">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
         <HeroBackdrop isDark={isDark} />
 
         <Greeting
@@ -202,12 +203,12 @@ export default function DirectorDashboardPage() {
           variants={stagger}
           initial={reduce ? false : "hidden"}
           animate="show"
-          className="@container relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-3 sm:gap-4 lg:gap-5"
+          className="@container relative z-10 mx-auto flex w-full max-w-[1600px] flex-col gap-4 sm:gap-5 lg:gap-6"
         >
           <Link to="/director/finance" className="block">
             <motion.div
               variants={rise}
-              className="grid gap-3 sm:gap-4 lg:grid-cols-2"
+              className="grid gap-4 sm:gap-5 lg:grid-cols-2"
             >
               <DirectorIncome />
               <NetProfit />
@@ -220,7 +221,7 @@ export default function DirectorDashboardPage() {
 
           <motion.div
             variants={rise}
-            className="grid gap-3 sm:gap-4 lg:grid-cols-[7fr_5fr]"
+            className="grid gap-4 sm:gap-5 lg:grid-cols-[7fr_5fr]"
           >
             <MonthlyRevenueChart />
             <CourseDistributionChart />
@@ -228,7 +229,7 @@ export default function DirectorDashboardPage() {
 
           <motion.div
             variants={rise}
-            className="grid gap-3 sm:gap-4 lg:grid-cols-[5fr_7fr]"
+            className="grid gap-4 sm:gap-5 lg:grid-cols-[5fr_7fr]"
           >
             <BranchAttendanceCard />
             <StudentsByBranchChart />

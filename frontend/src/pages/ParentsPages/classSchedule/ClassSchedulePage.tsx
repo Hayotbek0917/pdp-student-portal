@@ -170,7 +170,7 @@ function LessonCard({
       </span>
 
       <article
-        className={`relative flex flex-col overflow-hidden rounded-[22px] border p-5 transition-[border-color,box-shadow] duration-300 ${
+        className={`relative flex flex-col overflow-hidden rounded-[28px] border p-6 transition-[border-color,box-shadow] duration-300 ${
           isNext
             ? "border-[#00b533]/45 bg-[var(--pdp-card-bg)] hover:border-[#00b533]/70 hover:shadow-[0_18px_40px_-22px_rgba(0,181,51,0.6)]"
             : "border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] hover:border-[#00b533]/40 hover:shadow-[0_18px_40px_-24px_rgba(0,181,51,0.45)]"
@@ -179,14 +179,14 @@ function LessonCard({
         {/* pointer glow */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(320px_circle_at_var(--x)_var(--y),#00b533,transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-[0.08]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(360px_circle_at_var(--x)_var(--y),#00b533,transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-[0.08]"
         />
 
         {/* soft halo for next */}
         {isNext && !reduce && (
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 size-44 rounded-full opacity-45 blur-2xl"
+            className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full opacity-45 blur-2xl"
             style={{
               background:
                 "radial-gradient(closest-side, var(--pdp-lib-accent-fg), transparent)",
@@ -195,22 +195,22 @@ function LessonCard({
         )}
 
         {/* top row: date badge + status pill */}
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <span
-              className={`grid size-11 shrink-0 place-items-center rounded-2xl border ${
+              className={`grid size-14 shrink-0 place-items-center rounded-2xl border ${
                 isNext
                   ? "border-[#00b533]/40 bg-[#00b533]/10 text-[#00b533]"
                   : "border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--pdp-stat-fg-muted)]"
               }`}
             >
-              <CalendarDays className="size-5" aria-hidden />
+              <CalendarDays className="size-6" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-[14px] font-bold text-[var(--foreground)]">
+              <p className="text-base font-bold text-[var(--foreground)]">
                 {t(`weekdays.${lesson.dayKey}`)}
               </p>
-              <p className={`mt-0.5 text-[12px] font-medium ${MUTED}`}>
+              <p className={`mt-1 text-sm font-medium ${MUTED}`}>
                 {lesson.date}
               </p>
             </div>
@@ -218,14 +218,14 @@ function LessonCard({
 
           {isNext ? (
             <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ACCENT}`}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${ACCENT}`}
             >
               <span className="size-1.5 rounded-full bg-current" />
               {t("status.next")}
             </span>
           ) : (
             <span
-              className={`inline-flex shrink-0 items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-2.5 py-1 text-[11px] font-semibold ${MUTED}`}
+              className={`inline-flex shrink-0 items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-1.5 text-xs font-semibold ${MUTED}`}
             >
               {t("status.planned")}
             </span>
@@ -233,12 +233,12 @@ function LessonCard({
         </div>
 
         {/* group + topic */}
-        <div className="relative mt-5">
-          <h2 className="font-heading text-[18px] font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-[20px]">
+        <div className="relative mt-6">
+          <h2 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
             {lesson.group}
           </h2>
           <p
-            className={`mt-1.5 text-[13px] font-medium ${
+            className={`mt-2 text-base font-medium ${
               isNext ? "text-[#00b533]" : MUTED
             }`}
           >
@@ -247,15 +247,13 @@ function LessonCard({
         </div>
 
         {/* divider */}
-        <div className="relative my-4 h-px w-full bg-[var(--pdp-card-border)]" />
+        <div className="relative my-5 h-px w-full bg-[var(--pdp-card-border)]" />
 
         {/* meta */}
-        <div className="relative mt-auto flex flex-col gap-2 text-[12px]">
-          <div className="flex items-center gap-2">
+        <div className="relative mt-auto flex flex-col gap-3 text-sm">
+          <div className="flex items-center gap-2.5">
             <Clock
-              className={`size-3.5 shrink-0 ${
-                isNext ? "text-[#00b533]" : MUTED
-              }`}
+              className={`size-4 shrink-0 ${isNext ? "text-[#00b533]" : MUTED}`}
               aria-hidden
             />
             <span
@@ -267,13 +265,13 @@ function LessonCard({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={`inline-flex items-center gap-1.5 ${MUTED}`}>
-              <Building2 className="size-3.5 shrink-0" aria-hidden />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className={`inline-flex items-center gap-2 ${MUTED}`}>
+              <Building2 className="size-4 shrink-0" aria-hidden />
               {lesson.room}
             </span>
-            <span className={`inline-flex items-center gap-1.5 ${MUTED}`}>
-              <User className="size-3.5 shrink-0" aria-hidden />
+            <span className={`inline-flex items-center gap-2 ${MUTED}`}>
+              <User className="size-4 shrink-0" aria-hidden />
               {lesson.mentor}
             </span>
           </div>
@@ -294,14 +292,14 @@ const ClassSchedulePage = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-3 py-5 tabular-nums sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
         {/* background glows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
         >
           <motion.div
-            className="absolute -top-40 -left-32 size-[480px] rounded-full opacity-30 blur-[120px]"
+            className="absolute -top-40 -left-32 size-[560px] rounded-full opacity-30 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, rgba(0,181,51,0.55), transparent)",
@@ -310,7 +308,7 @@ const ClassSchedulePage = () => {
             transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
           />
           <motion.div
-            className="absolute -bottom-48 -right-32 size-[520px] rounded-full opacity-25 blur-[120px]"
+            className="absolute -bottom-48 -right-32 size-[600px] rounded-full opacity-25 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, var(--pdp-card-glow-b), transparent)",
@@ -325,36 +323,29 @@ const ClassSchedulePage = () => {
           />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
           {/* Header */}
           <motion.header
             initial={reduce ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                aria-label={t("actions.back")}
-                className={`${FOCUS} grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
-              >
-                <ArrowLeft className="size-4" aria-hidden />
-              </button>
+            <div className="flex items-center gap-4">
               <div className="min-w-0">
-                <h1 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                   {ready ? t("page.title") : "\u00A0"}
                 </h1>
-                <p className={`mt-1 text-[13px] ${MUTED}`}>
+                <p className={`mt-2 text-sm sm:text-base ${MUTED}`}>
                   {ready ? t("page.subtitle") : "\u00A0"}
                 </p>
               </div>
             </div>
 
             <div
-              className={`inline-flex w-fit shrink-0 items-center gap-2 rounded-[11px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-medium ${MUTED}`}
+              className={`inline-flex w-fit shrink-0 items-center gap-2.5 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 py-3 text-sm font-medium ${MUTED}`}
             >
-              <CalendarDays className="size-3.5 text-[#00b533]" aria-hidden />
+              <CalendarDays className="size-4 text-[#00b533]" aria-hidden />
               {t("meta.daysPerWeek", { count: META.daysPerWeek })} •{" "}
               {t("meta.timeRange", { start: META.start, end: META.end })}
             </div>
@@ -377,7 +368,7 @@ const ClassSchedulePage = () => {
                 className="absolute bottom-6 left-[7px] top-6 hidden w-0.5 origin-top bg-gradient-to-b from-[#00b533] via-[#00b533]/60 to-amber-500/40 sm:block"
               />
 
-              <ul className="relative flex flex-col gap-4">
+              <ul className="relative flex flex-col gap-5">
                 <AnimatePresence mode="popLayout">
                   {lessons.map((lesson) => (
                     <LessonCard
@@ -394,16 +385,16 @@ const ClassSchedulePage = () => {
               initial={reduce ? false : { opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={SPRING}
-              className={`${CARD} flex flex-col items-center gap-3 rounded-[22px] px-6 py-16 text-center`}
+              className={`${CARD} flex flex-col items-center gap-4 rounded-[28px] px-6 py-20 text-center`}
             >
-              <span className="grid size-14 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]">
-                <GraduationCap className="size-7" aria-hidden />
+              <span className="grid size-16 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]">
+                <GraduationCap className="size-8" aria-hidden />
               </span>
               <div>
-                <p className="font-semibold text-[var(--foreground)]">
+                <p className="text-base font-semibold text-[var(--foreground)]">
                   {t("empty.title")}
                 </p>
-                <p className={`mt-1 text-xs ${MUTED}`}>{t("empty.hint")}</p>
+                <p className={`mt-1 text-sm ${MUTED}`}>{t("empty.hint")}</p>
               </div>
             </motion.section>
           )}
@@ -413,19 +404,19 @@ const ClassSchedulePage = () => {
             initial={reduce ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.15 }}
-            className={`${CARD} flex flex-col gap-3 rounded-[18px] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5`}
+            className={`${CARD} flex flex-col gap-4 rounded-[28px] p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-6`}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4">
               <span
-                className={`grid size-9 shrink-0 place-items-center rounded-[11px] border ${ACCENT}`}
+                className={`grid size-12 shrink-0 place-items-center rounded-xl border ${ACCENT}`}
               >
-                <Info className="size-4" aria-hidden />
+                <Info className="size-5" aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-[14px] font-bold text-[var(--foreground)]">
+                <p className="text-base font-bold text-[var(--foreground)]">
                   {t("info.title")}
                 </p>
-                <p className={`mt-0.5 text-[12px] sm:text-[13px] ${MUTED}`}>
+                <p className={`mt-1 text-sm sm:text-base ${MUTED}`}>
                   {t("info.text", {
                     time: META.arriveAt,
                     room: META.room,
@@ -436,7 +427,7 @@ const ClassSchedulePage = () => {
 
             <Link
               to="/parent/attendance"
-              className={`${FOCUS} group relative inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-xl bg-[#00b533] px-4 py-2.5 text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_22px_-8px_rgba(0,181,51,0.7)]`}
+              className={`${FOCUS} group relative inline-flex h-11 w-fit shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-xl bg-[#00b533] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_22px_-8px_rgba(0,181,51,0.7)]`}
             >
               {!reduce && (
                 <motion.span

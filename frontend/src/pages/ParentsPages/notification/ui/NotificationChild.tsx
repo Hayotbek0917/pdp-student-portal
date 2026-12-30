@@ -89,23 +89,23 @@ export default function NotificationChild({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         {/* Top bar */}
         <motion.header
           initial={reduce ? false : { opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: EASE }}
-          className="flex items-center gap-3"
+          className="flex items-center gap-4"
         >
           <button
             type="button"
             onClick={onBack}
             aria-label={t("page.back")}
-            className={`${FOCUS} grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
+            className={`${FOCUS} grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
           >
-            <ArrowLeft className="size-4" aria-hidden />
+            <ArrowLeft className="size-5" aria-hidden />
           </button>
-          <h1 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-[26px]">
+          <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
             {ready ? t("page.title") : "\u00A0"}
           </h1>
         </motion.header>
@@ -116,7 +116,7 @@ export default function NotificationChild({
           initial={reduce ? false : { opacity: 0, y: 20, filter: "blur(8px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={SPRING}
-          className={`${CARD} relative flex flex-col overflow-hidden rounded-[22px] ring-1 ring-inset ring-white/10`}
+          className={`${CARD} relative flex flex-col overflow-hidden rounded-[32px] ring-1 ring-inset ring-white/10`}
         >
           {item ? (
             <AnimatePresence mode="wait">
@@ -126,13 +126,13 @@ export default function NotificationChild({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
                 transition={{ ...SPRING, delay: 0.05 }}
-                className="flex flex-1 flex-col p-5 sm:p-6"
+                className="relative flex flex-1 flex-col p-6 sm:p-8"
               >
                 {/* Tone glow */}
                 {!reduce && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full opacity-30 blur-3xl"
+                    className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-30 blur-3xl"
                     style={{
                       background:
                         "radial-gradient(closest-side, var(--pdp-lib-accent-fg), transparent)",
@@ -142,24 +142,24 @@ export default function NotificationChild({
 
                 {/* Author block */}
                 {item.author && (
-                  <div className="relative flex items-center justify-between gap-3 border-b border-[var(--pdp-card-border)] pb-4">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <div className="relative flex items-center justify-between gap-4 border-b border-[var(--pdp-card-border)] pb-5">
+                    <div className="flex min-w-0 items-center gap-4">
                       <span
-                        className={`grid size-10 shrink-0 place-items-center rounded-full border text-[12px] font-bold ${ACCENT}`}
+                        className={`grid size-14 shrink-0 place-items-center rounded-full border text-base font-bold ${ACCENT}`}
                       >
                         {item.author.initials}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] font-bold text-[var(--foreground)]">
+                        <p className="truncate text-lg font-bold text-[var(--foreground)]">
                           {item.author.name}
                         </p>
-                        <p className={`truncate text-[11px] ${MUTED}`}>
+                        <p className={`truncate text-sm ${MUTED}`}>
                           {item.author.role}
                         </p>
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 text-[11px] font-medium tabular-nums ${MUTED}`}
+                      className={`shrink-0 text-sm font-medium tabular-nums ${MUTED}`}
                     >
                       {item.dateTime}
                     </span>
@@ -167,8 +167,8 @@ export default function NotificationChild({
                 )}
 
                 {/* Title + body */}
-                <div className="relative mt-5 flex-1">
-                  <h2 className="font-heading text-[20px] font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-[22px]">
+                <div className="relative mt-6 flex-1">
+                  <h2 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
                     {item.title}
                   </h2>
 
@@ -176,13 +176,13 @@ export default function NotificationChild({
                     variants={stagger}
                     initial={reduce ? false : "hidden"}
                     animate="show"
-                    className="mt-3 space-y-3"
+                    className="mt-4 space-y-4"
                   >
                     {item.fullBody.map((p, i) => (
                       <motion.p
                         key={i}
                         variants={paragraphVariants}
-                        className="text-[13.5px] leading-relaxed text-[var(--foreground)]/90"
+                        className="text-base leading-relaxed text-[var(--foreground)]/90"
                       >
                         {p}
                       </motion.p>
@@ -191,15 +191,15 @@ export default function NotificationChild({
                 </div>
 
                 {/* Actions */}
-                <div className="relative mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pdp-card-border)] pt-4">
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="relative mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pdp-card-border)] pt-5">
+                  <div className="flex flex-wrap items-center gap-3">
                     {item.replyTo && (
                       <Link to={item.replyTo}>
                         <motion.span
                           whileHover={reduce ? undefined : { y: -2 }}
                           whileTap={reduce ? undefined : { scale: 0.97 }}
                           transition={GLIDE}
-                          className={`${FOCUS} relative inline-flex h-10 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[12px] bg-[#00b533] px-4 text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_22px_-8px_rgba(0,181,51,0.7)]`}
+                          className={`${FOCUS} relative inline-flex h-11 cursor-pointer items-center gap-2 overflow-hidden rounded-xl bg-[#00b533] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_22px_-8px_rgba(0,181,51,0.7)]`}
                         >
                           {!reduce && (
                             <motion.span
@@ -214,7 +214,7 @@ export default function NotificationChild({
                             />
                           )}
                           <CornerUpLeft
-                            className="relative size-4"
+                            className="relative size-5"
                             aria-hidden
                           />
                           <span className="relative">{t("detail.reply")}</span>
@@ -228,9 +228,9 @@ export default function NotificationChild({
                       whileHover={reduce ? undefined : { y: -2 }}
                       whileTap={reduce ? undefined : { scale: 0.97 }}
                       transition={GLIDE}
-                      className={`${FOCUS} inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 text-[12px] font-semibold text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
+                      className={`${FOCUS} inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-5 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
                     >
-                      <MailOpen className="size-4" aria-hidden />
+                      <MailOpen className="size-5" aria-hidden />
                       {t("detail.markUnread")}
                     </motion.button>
                   </div>
@@ -241,9 +241,9 @@ export default function NotificationChild({
                     whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.97 }}
                     transition={GLIDE}
-                    className={`${FOCUS} inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] border border-red-500/30 bg-red-500/10 px-4 text-[12px] font-semibold text-red-400 transition-colors hover:border-red-500/50`}
+                    className={`${FOCUS} inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-5 text-sm font-semibold text-red-400 transition-colors hover:border-red-500/50`}
                   >
-                    <Trash2 className="size-4" aria-hidden />
+                    <Trash2 className="size-5" aria-hidden />
                     {t("detail.delete")}
                   </motion.button>
                 </div>
@@ -254,20 +254,20 @@ export default function NotificationChild({
               initial={reduce ? false : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={SPRING}
-              className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center"
+              className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-20 text-center"
             >
               <motion.span
                 animate={reduce ? undefined : { y: [0, -8, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
-                className="grid size-14 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]"
+                className="grid size-16 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]"
               >
-                <Info className="size-7" aria-hidden />
+                <Info className="size-8" aria-hidden />
               </motion.span>
               <div>
-                <p className="text-[14px] font-semibold text-[var(--foreground)]">
+                <p className="text-base font-semibold text-[var(--foreground)]">
                   {t("empty.title")}
                 </p>
-                <p className={`mt-1 text-[12px] ${MUTED}`}>{t("empty.hint")}</p>
+                <p className={`mt-1 text-sm ${MUTED}`}>{t("empty.hint")}</p>
               </div>
             </motion.div>
           )}

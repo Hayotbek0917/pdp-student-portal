@@ -4,7 +4,6 @@ import { useSupportStore } from "../../../shared/store/supportModal/useSupportMo
 import { parentSidebarConfig } from "../config/parent.sidebar";
 import { Sidebar, type SidebarShellProps } from "../Sidebar";
 import { SupportPromo } from "../ui/SupportPromo";
-import { authApi } from "../../../features/auth/api/auth.api";
 
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
@@ -12,10 +11,6 @@ type Props = Omit<
   SidebarShellProps,
   "items" | "homePath" | "brandBadge" | "footer"
 >;
-const handleLogout = async () => {
-  await authApi.logout();
-  window.location.href = "/auth";
-};
 
 export function ParentSidebar(props: Props) {
   const { t } = useLazyTranslation("parentSidebar");
@@ -28,9 +23,7 @@ export function ParentSidebar(props: Props) {
         openSupport={openSupport}
         collapsed={props.isDesktopCollapsed}
       />
-      <button type="button" onClick={handleLogout} className="bg-red-800">
-        {t("logout", { defaultValue: "Chiqish" })}
-      </button>
+
       <Button
         onClick={openSupport}
         variant="primary"

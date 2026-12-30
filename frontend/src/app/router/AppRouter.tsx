@@ -5,6 +5,8 @@ import { DashboardLayout } from "../layouts/DashboardLayout";
 
 import AuthPage from "../../pages/auth/AuthPage";
 import NotFound from "../../pages/not-found/NotFound";
+import DirectorGroupsPage from "../../pages/DirectorPages/groups/DirectorGroupsPage";
+import ParentSettingsPage from "../../pages/ParentsPages/settings/ParentSettingsPage";
 
 // Student Pages
 const DashboardPage = lazy(
@@ -125,8 +127,12 @@ const DirectorFinancePage = lazy(
 const DirectorProfilePage = lazy(
   () => import("../../pages/DirectorPages/profile/DirectorProfilePage"),
 );
+const DirectorBranchesPage = lazy(
+  () => import("../../pages/DirectorPages/branches/DirectorBranchesPage"),
+);
 const DirectorBranchesPageDetail = lazy(
-  () => import("../../pages/DirectorPages/branches/DirectorBranchesPageDetail"),
+  () =>
+    import("../../pages/DirectorPages/branches/ui/DirectorBranchesPageDetail"),
 );
 const DirectorSettingsPage = lazy(
   () => import("../../pages/DirectorPages/settings/DirectorSettingsPage"),
@@ -237,7 +243,7 @@ export function AppRouter() {
         </Route>
 
         {/* Director */}
-
+        {/* Director */}
         <Route
           path="/director"
           element={<ProtectedRoute allowedRole="director" />}
@@ -247,12 +253,17 @@ export function AppRouter() {
             <Route path="dashboard" element={<DirectorDashboardPage />} />
             <Route path="students" element={<DirectorStudentsPage />} />
             <Route path="groups" element={<DirectorGroupsPageDetail />} />
+            <Route path="groups/:groupSlug" element={<DirectorGroupsPage />} />
             <Route path="teachers" element={<DirectorTeachersPage />} />
             <Route path="notification" element={<DirectorNotifciation />} />
             <Route path="staff" element={<DirectorStaffPage />} />
             <Route path="finance" element={<DirectorFinancePage />} />
             <Route path="profile" element={<DirectorProfilePage />} />
-            <Route path="branches" element={<DirectorBranchesPageDetail />} />
+            <Route path="branches" element={<DirectorBranchesPage />} />
+            <Route
+              path="branches/:branchSlug"
+              element={<DirectorBranchesPageDetail />}
+            />
             <Route path="settings" element={<DirectorSettingsPage />} />
           </Route>
         </Route>
@@ -265,6 +276,7 @@ export function AppRouter() {
             <Route path="schedule" element={<ClassSchedulePage />} />
             <Route path="contact-teacher" element={<ContactTeacherPage />} />
             <Route path="notifications" element={<NotificationPage />} />
+            <Route path="settings" element={<ParentSettingsPage />} />
           </Route>
         </Route>
         {/* Support Teacher */}

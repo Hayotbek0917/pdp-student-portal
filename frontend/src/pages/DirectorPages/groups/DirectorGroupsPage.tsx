@@ -1,3 +1,4 @@
+// src/pages/director/DirectorGroupsPage.tsx
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -7,6 +8,7 @@ import {
   User,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { useNavigate, useParams } from "react-router-dom";
 
 /* ---------------- Types & mock ---------------- */
 type WeekPoint = {
@@ -69,6 +71,17 @@ const DEBTORS: DebtorRow[] = [
 ];
 
 /* ---------------- Helpers ---------------- */
+const SLUG_TO_GROUP: Record<string, string> = {
+  "frontend-f-28": "Frontend F-28",
+  "python-p-19": "Python P-19",
+  "mobile-m-14": "Mobile M-14",
+  "backend-b-31": "Backend B-31",
+  "ui-ux-design-d-09": "UI/UX Design D-09",
+  "ui-ux-design-d-11": "UI/UX Design D-11",
+  "backend-b-34": "Backend B-34",
+  "frontend-f-32": "Frontend F-32",
+};
+
 const toneBg = (tone: WeekPoint["tone"]) =>
   tone === "green"
     ? "bg-[var(--pdp-stat-success)]"
@@ -79,7 +92,11 @@ const toneBg = (tone: WeekPoint["tone"]) =>
 /* ---------------- Component ---------------- */
 export default function DirectorGroupsPage() {
   const reduced = useReducedMotion();
+  const navigate = useNavigate();
+  const { groupSlug } = useParams<{ groupSlug: string }>();
   const [query] = useState("");
+
+  const groupTitle = SLUG_TO_GROUP[groupSlug ?? ""] ?? "Frontend F-28";
 
   const filteredDebtors = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -92,16 +109,17 @@ export default function DirectorGroupsPage() {
   }, [query]);
 
   return (
-    <div className="pdp-app-bg min-h-screen px-4 py-5 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="pdp-app-bg min-h-screen px-4 py-6 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1600px]">
         {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              className="flex h-9 items-center gap-2 rounded-xl
+              onClick={() => navigate("/director/groups")}
+              className="flex h-11 items-center gap-2 rounded-xl
                          border border-[var(--pdp-card-border)]
-                         bg-[var(--pdp-card-bg)] px-3 text-xs font-semibold
+                         bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold
                          text-[var(--foreground)]
                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                          shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.06)]
@@ -109,51 +127,44 @@ export default function DirectorGroupsPage() {
                          hover:border-[var(--pdp-card-hover-br)]
                          hover:shadow-[var(--pdp-card-hover-sh)]"
             >
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-5" />
               Orqaga
             </button>
-            <nav className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
-              <span>Boshqaruv</span>
-              <ChevronRight className="size-3.5" />
-              <span>Chilonzor filiali</span>
-              <ChevronRight className="size-3.5" />
-              <span className="text-[var(--foreground)]">Frontend F-28</span>
-            </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <span
-              className="inline-flex h-8 items-center gap-1.5 rounded-full
-                             bg-[var(--destructive)]/10 px-3 text-[11px]
+              className="inline-flex h-10 items-center gap-2 rounded-full
+                             bg-[var(--destructive)]/10 px-4 text-sm
                              font-semibold text-[var(--destructive)]"
             >
-              <AlertTriangle className="size-3.5" />
+              <AlertTriangle className="size-4" />
               Past davomat · 64.5%
             </span>
             <button
               type="button"
-              className="flex h-8 items-center gap-1.5 rounded-full
-                         bg-[var(--primary)] px-3 text-[11px] font-semibold
+              className="flex h-10 items-center gap-2 rounded-full
+                         bg-[var(--primary)] px-4 text-sm font-semibold
                          text-[var(--primary-foreground)]
                          transition-transform hover:scale-[1.03] active:scale-[0.98]"
             >
-              <Send className="size-3.5" />
+              <Send className="size-4" />
               O‘qituvchiga xabar yuborish
             </button>
           </div>
         </div>
 
         {/* Group + Teacher */}
-        <div className="mt-4 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
           {/* Group card */}
           <motion.section
             initial={reduced ? false : { opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 240, damping: 24 }}
             whileHover={reduced ? undefined : { y: -2 }}
-            className="group relative overflow-hidden rounded-[28px]
+            className="group relative overflow-hidden rounded-[32px]
                        border border-[var(--pdp-card-border)]
-                       bg-[var(--pdp-card-bg)] px-4 py-4 sm:px-5
+                       bg-[var(--pdp-card-bg)] px-5 py-5 sm:px-7 sm:py-6
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
                        transition-[border-color,box-shadow,transform] duration-500
@@ -170,26 +181,26 @@ export default function DirectorGroupsPage() {
             <div className="relative z-20 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h1
-                  className="font-heading text-lg font-extrabold tracking-[-0.02em]
-                               text-[var(--foreground)] sm:text-xl"
+                  className="font-heading text-2xl font-extrabold tracking-[-0.02em]
+                               text-[var(--foreground)] sm:text-3xl"
                 >
-                  Frontend F-28
+                  {groupTitle}
                 </h1>
-                <p className="mt-1 text-[11px] text-[var(--muted-foreground)] sm:text-xs">
+                <p className="mt-2 text-sm text-[var(--muted-foreground)] sm:text-base">
                   Chilonzor filiali · O‘qituvchi: Chorshanba / Juma, 18:30 · 24
                   nafar talaba
                 </p>
               </div>
               <div className="shrink-0 text-right">
                 <p
-                  className="text-[11px] font-semibold uppercase tracking-[0.12em]
+                  className="text-sm font-semibold uppercase tracking-[0.12em]
                               text-[var(--pdp-stat-fg-muted)]"
                 >
                   Joriy davomat
                 </p>
                 <p
-                  className="text-xl font-bold tabular-nums tracking-[-0.02em]
-                              text-[var(--destructive)] sm:text-2xl
+                  className="text-3xl font-bold tabular-nums tracking-[-0.02em]
+                              text-[var(--destructive)] sm:text-4xl
                               [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
                 >
                   64.5%
@@ -197,28 +208,28 @@ export default function DirectorGroupsPage() {
               </div>
             </div>
 
-            <div className="relative z-20 mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="relative z-20 mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <p className="text-[11px] text-[var(--muted-foreground)]">
+                <p className="text-sm text-[var(--muted-foreground)]">
                   O‘rtacha filial davomati
                 </p>
-                <p className="mt-0.5 text-sm font-semibold text-[var(--foreground)]">
+                <p className="mt-1 text-lg font-semibold text-[var(--foreground)]">
                   91.8%
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[var(--muted-foreground)]">
+                <p className="text-sm text-[var(--muted-foreground)]">
                   Oxirgi darsda kelmaganlar
                 </p>
-                <p className="mt-0.5 text-sm font-semibold text-[var(--warning)]">
+                <p className="mt-1 text-lg font-semibold text-[var(--warning)]">
                   6 nafar talaba
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[var(--muted-foreground)]">
+                <p className="text-sm text-[var(--muted-foreground)]">
                   Keyingi dars
                 </p>
-                <p className="mt-0.5 text-sm font-semibold text-[var(--foreground)]">
+                <p className="mt-1 text-lg font-semibold text-[var(--foreground)]">
                   4-noy (Payshanba)
                 </p>
               </div>
@@ -236,9 +247,9 @@ export default function DirectorGroupsPage() {
               delay: 0.06,
             }}
             whileHover={reduced ? undefined : { y: -2 }}
-            className="group relative overflow-hidden rounded-[28px]
+            className="group relative overflow-hidden rounded-[32px]
                        border border-[var(--pdp-card-border)]
-                       bg-[var(--pdp-card-bg)] px-4 py-4 sm:px-5
+                       bg-[var(--pdp-card-bg)] px-5 py-5 sm:px-7 sm:py-6
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
                        transition-[border-color,box-shadow,transform] duration-500
@@ -254,30 +265,30 @@ export default function DirectorGroupsPage() {
 
             <div className="relative z-20">
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.12em]
+                className="text-sm font-semibold uppercase tracking-[0.12em]
                             text-[var(--pdp-stat-fg-muted)]"
               >
                 Guruh o‘qituvchisi
               </p>
-              <div className="mt-2 flex items-center gap-3">
+              <div className="mt-3 flex items-center gap-4">
                 <div
-                  className="grid size-11 shrink-0 place-items-center rounded-full
-                                bg-[var(--pdp-stat-accent-soft)] text-sm font-bold
+                  className="grid size-14 shrink-0 place-items-center rounded-full
+                                bg-[var(--pdp-stat-accent-soft)] text-base font-bold
                                 text-[var(--pdp-stat-accent-fg)]"
                 >
                   DO
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                  <p className="truncate text-lg font-semibold text-[var(--foreground)]">
                     Dilshod Orifov
                   </p>
-                  <p className="text-[11px] text-[var(--muted-foreground)]">
+                  <p className="text-sm text-[var(--muted-foreground)]">
                     Senior Frontend Mentor
                   </p>
                 </div>
               </div>
-              <div className="mt-4 border-t border-[var(--pdp-card-border)] pt-3">
-                <p className="text-xs tabular-nums text-[var(--muted-foreground)]">
+              <div className="mt-5 border-t border-[var(--pdp-card-border)] pt-4">
+                <p className="text-base tabular-nums text-[var(--muted-foreground)]">
                   +998 90 771 24 00
                 </p>
               </div>
@@ -295,9 +306,9 @@ export default function DirectorGroupsPage() {
             damping: 24,
             delay: 0.08,
           }}
-          className="group relative mt-4 overflow-hidden rounded-[28px]
+          className="group relative mt-5 overflow-hidden rounded-[32px]
                      border border-[var(--pdp-card-border)]
-                     bg-[var(--pdp-card-bg)] px-4 py-4 sm:px-5
+                     bg-[var(--pdp-card-bg)] px-5 py-5 sm:px-7 sm:py-6
                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                      shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
                      transition-[border-color,box-shadow] duration-500
@@ -314,42 +325,42 @@ export default function DirectorGroupsPage() {
           <div className="relative z-20 flex items-start justify-between gap-3">
             <div>
               <h2
-                className="font-heading text-sm font-extrabold tracking-[-0.02em]
-                             text-[var(--foreground)]"
+                className="font-heading text-lg font-extrabold tracking-[-0.02em]
+                             text-[var(--foreground)] sm:text-xl"
               >
                 So‘nggi 6 haftalik davomat dinamikasi
               </h2>
-              <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+              <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                 O‘rtacha ko‘rsatkich 88% dan 64.5% gacha pasaygan
               </p>
             </div>
             <span
-              className="shrink-0 rounded-full bg-[var(--destructive)]/10 px-2 py-0.5
-                             text-[11px] font-semibold text-[var(--destructive)]"
+              className="shrink-0 rounded-full bg-[var(--destructive)]/10 px-3 py-1
+                             text-sm font-semibold text-[var(--destructive)]"
             >
               -23.5 pp pasayish
             </span>
           </div>
 
           {/* Chart */}
-          <div className="relative z-20 mt-5 grid grid-cols-6 gap-2 sm:gap-4">
+          <div className="relative z-20 mt-6 grid grid-cols-6 gap-3 sm:gap-5">
             {WEEK_DATA.map((w, i) => {
               const h = Math.max(6, Math.round((w.value / 100) * 100));
               return (
                 <motion.div
                   key={w.label}
-                  className="flex flex-col items-center gap-1.5"
+                  className="flex flex-col items-center gap-2"
                   initial={reduced ? false : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25, delay: 0.1 + i * 0.05 }}
                 >
                   <span
-                    className="text-[11px] font-semibold tabular-nums
+                    className="text-sm font-semibold tabular-nums
                                    text-[var(--pdp-stat-fg)]"
                   >
                     {w.value}%
                   </span>
-                  <div className="flex h-32 w-full max-w-[42px] items-end sm:h-40">
+                  <div className="flex h-40 w-full max-w-[52px] items-end sm:h-52">
                     <motion.div
                       className={`w-full rounded-t-md ${toneBg(w.tone)} ${
                         i === WEEK_DATA.length - 1
@@ -370,7 +381,7 @@ export default function DirectorGroupsPage() {
                       }
                     />
                   </div>
-                  <span className="text-[10px] text-[var(--muted-foreground)] sm:text-[11px]">
+                  <span className="text-xs text-[var(--muted-foreground)] sm:text-sm">
                     {w.label}
                   </span>
                 </motion.div>
@@ -389,7 +400,7 @@ export default function DirectorGroupsPage() {
             damping: 24,
             delay: 0.12,
           }}
-          className="group relative mt-4 overflow-hidden rounded-[28px]
+          className="group relative mt-5 overflow-hidden rounded-[32px]
                      border border-[var(--pdp-card-border)]
                      bg-[var(--pdp-card-bg)]
                      ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -405,23 +416,23 @@ export default function DirectorGroupsPage() {
                        dark:via-white/20"
           />
 
-          <div className="relative z-20 border-b border-[var(--pdp-card-border)] px-4 py-3 sm:px-5">
+          <div className="relative z-20 border-b border-[var(--pdp-card-border)] px-5 py-4 sm:px-7">
             <h2
-              className="font-heading text-sm font-extrabold tracking-[-0.02em]
-                           text-[var(--foreground)]"
+              className="font-heading text-lg font-extrabold tracking-[-0.02em]
+                           text-[var(--foreground)] sm:text-xl"
             >
               Muntazam dars qoldirayotgan talabalar
             </h2>
-            <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               Oxirgi haftalarda darslarni ko‘p qoldirgan talabalar
             </p>
           </div>
 
           <div
             className="relative z-20 hidden grid-cols-[1.2fr_1fr_0.8fr_1.3fr_0.8fr] items-center gap-3
-                          border-b border-[var(--pdp-card-border)] px-4 py-2.5
-                          text-[11px] font-semibold uppercase tracking-[0.12em]
-                          text-[var(--pdp-stat-fg-muted)] sm:grid sm:px-5"
+                          border-b border-[var(--pdp-card-border)] px-5 py-3
+                          text-sm font-semibold uppercase tracking-[0.12em]
+                          text-[var(--pdp-stat-fg-muted)] sm:grid sm:px-7"
           >
             <span>Talaba</span>
             <span>Telefon</span>
@@ -438,14 +449,14 @@ export default function DirectorGroupsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, delay: i * 0.04 }}
                 className="grid grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)]
-                           px-4 py-3 text-xs last:border-b-0
+                           px-5 py-4 text-sm last:border-b-0
                            transition-colors duration-200
                            hover:bg-[var(--pdp-stat-accent-soft)]
                            sm:grid-cols-[1.2fr_1fr_0.8fr_1.3fr_0.8fr]
-                           sm:items-center sm:gap-3 sm:px-5"
+                           sm:items-center sm:gap-3 sm:px-7"
               >
                 <div className="flex items-center gap-2">
-                  <User className="size-3.5 shrink-0 text-[var(--muted-foreground)] sm:hidden" />
+                  <User className="size-4 shrink-0 text-[var(--muted-foreground)] sm:hidden" />
                   <span className="font-semibold text-[var(--foreground)]">
                     {d.name}
                   </span>
@@ -469,8 +480,8 @@ export default function DirectorGroupsPage() {
                 </span>
                 <div className="sm:text-right">
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5
-                                text-[11px] font-semibold ${
+                    className={`inline-flex items-center rounded-full px-3 py-1
+                                text-xs font-semibold ${
                                   d.paid
                                     ? "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-success)]"
                                     : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
@@ -482,7 +493,7 @@ export default function DirectorGroupsPage() {
               </motion.li>
             ))}
             {filteredDebtors.length === 0 && (
-              <li className="px-4 py-10 text-center text-xs text-[var(--muted-foreground)]">
+              <li className="px-5 py-12 text-center text-sm text-[var(--muted-foreground)]">
                 Hech narsa topilmadi
               </li>
             )}

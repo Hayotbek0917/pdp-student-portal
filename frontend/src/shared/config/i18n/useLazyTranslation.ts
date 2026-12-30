@@ -8,32 +8,28 @@ export function useLazyTranslation(ns: string, lng?: string) {
   const currentLng = normalizeLang(lng ?? i18n.language ?? "en");
   const bundleKey = `${currentLng}:${ns}`;
 
-  const [loadedKey, setLoadedKey] = useState<string | null>(() =>
+  const [readyKey, setReadyKey] = useState<string | null>(() =>
     hasBundle(currentLng, ns) ? bundleKey : null,
   );
 
-  const alreadyHasBundle = hasBundle(currentLng, ns);
-  const ready = alreadyHasBundle || loadedKey === bundleKey;
-
   useEffect(() => {
-    if (alreadyHasBundle) {
-      setLoadedKey(bundleKey);
+    if (hasBundle(currentLng, ns)) {
+      setReadyKey(bundleKey);
       return;
     }
     let cancelled = false;
     loadNamespace(currentLng, ns).then(() => {
-      if (!cancelled) setLoadedKey(bundleKey);
+      if (cancelled) return;
+      setReadyKey(bundleKey);
     });
     return () => {
       cancelled = true;
     };
-  }, [alreadyHasBundle, bundleKey, currentLng, ns]);
+  }, [bundleKey, currentLng, ns]);
 
-  // при смене языка сбрасываем loadedKey и перезагружаем
-  useEffect(() => {
-    setLoadedKey(hasBundle(currentLng, ns) ? bundleKey : null);
-  }, [currentLng, ns, bundleKey]);
+  const t = useTranslation(ns, {
+    bindI18n: "loaded languageChanged",
+  }).t;
 
-  const t = useTranslation(ns).t;
-  return { t, ready };
+  return { t, ready: readyKey === bundleKey };
 }

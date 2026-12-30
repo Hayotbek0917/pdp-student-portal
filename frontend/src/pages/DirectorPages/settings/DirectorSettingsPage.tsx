@@ -51,11 +51,23 @@ const NOTIF_SETTINGS: NotifSetting[] = [
     subtitle: "Guruh davomati 75% dan pastga tushganda",
     enabled: true,
   },
+  {
+    id: 4,
+    title: "Filial daromadi pasayishi",
+    subtitle: "Oylik daromad rejadan 15% dan ortiq kam bo‘lsa",
+    enabled: false,
+  },
+  {
+    id: 5,
+    title: "Yangi o‘qituvchi qo‘shildi",
+    subtitle: "Filialga yangi mentor biriktirilganda",
+    enabled: true,
+  },
 ];
 
 /* ---------------- CARD class ---------------- */
 const CARD =
-  "relative overflow-hidden rounded-[28px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] duration-500 hover:border-[var(--pdp-card-hover-br)] hover:shadow-[var(--pdp-card-hover-sh)]";
+  "relative overflow-hidden rounded-[32px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] duration-500 hover:border-[var(--pdp-card-hover-br)] hover:shadow-[var(--pdp-card-hover-sh)]";
 
 /* ---------------- UI bits ---------------- */
 function Field({
@@ -63,11 +75,15 @@ function Field({
   value,
   delay,
   reduced,
+  type = "text",
+  placeholder,
 }: {
   label: string;
   value: string;
   delay: number;
   reduced: boolean;
+  type?: string;
+  placeholder?: string;
 }) {
   return (
     <motion.label
@@ -76,12 +92,14 @@ function Field({
       transition={{ type: "spring", stiffness: 240, damping: 24, delay }}
       className="block"
     >
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)]">
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)]">
         {label}
       </span>
       <input
+        type={type}
         defaultValue={value}
-        className="h-9 w-full rounded-xl border border-[var(--pdp-card-border)] bg-transparent px-3 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--pdp-card-hover-br)]"
+        placeholder={placeholder}
+        className="h-11 w-full rounded-xl border border-[var(--pdp-card-border)] bg-transparent px-4 text-sm text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--pdp-card-hover-br)]"
       />
     </motion.label>
   );
@@ -105,17 +123,17 @@ function SelectBox({
       transition={{ type: "spring", stiffness: 240, damping: 24, delay }}
       className="block"
     >
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)]">
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)]">
         {label}
       </span>
       <div className="relative">
         <select
           defaultValue={value}
-          className="h-9 w-full appearance-none rounded-xl border border-[var(--pdp-card-border)] bg-transparent px-3 pr-8 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--pdp-card-hover-br)]"
+          className="h-11 w-full appearance-none rounded-xl border border-[var(--pdp-card-border)] bg-transparent px-4 pr-10 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--pdp-card-hover-br)]"
         >
           <option className="bg-[var(--pdp-card-bg)]">{value}</option>
         </select>
-        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--muted-foreground)]" />
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
       </div>
     </motion.label>
   );
@@ -134,13 +152,13 @@ function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`grid size-6 shrink-0 place-items-center rounded-full transition-all ${
+      className={`grid size-7 shrink-0 place-items-center rounded-full transition-all ${
         checked
           ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
           : "border border-[var(--pdp-card-border)] bg-transparent text-transparent"
       }`}
     >
-      <Check className="size-3.5" strokeWidth={3} />
+      <Check className="size-4" strokeWidth={3} />
     </button>
   );
 }
@@ -157,37 +175,37 @@ export default function DirectorSettingsPage() {
   };
 
   return (
-    <div className="pdp-app-bg min-h-screen px-4 py-5 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="pdp-app-bg min-h-screen px-4 py-6 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1600px]">
         {/* Header */}
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 240, damping: 24 }}
-          className="flex flex-wrap items-start justify-between gap-3"
+          className="flex flex-wrap items-start justify-between gap-4"
         >
           <div>
-            <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+            <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
               Sozlamalar
             </h1>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
+            <p className="mt-2 text-sm text-[var(--muted-foreground)] sm:text-base">
               Shaxsiy profil, interfeys tili, bildirishnoma qoidalari va rollar
               boshqaruvi
             </p>
           </div>
           <button
             type="button"
-            className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--primary-foreground)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
           >
-            <Save className="size-4" />
+            <Save className="size-5" />
             O‘zgarishlarni saqlash
           </button>
         </motion.div>
 
         {/* Grid */}
-        <div className="mt-5 grid gap-4 lg:grid-cols-[1.05fr_1fr]">
+        <div className="mt-6 grid gap-5 lg:grid-cols-[1.05fr_1fr]">
           {/* LEFT column */}
-          <div className="space-y-4">
+          <div className="space-y-5">
             {/* Profile */}
             <motion.section
               initial={reduced ? false : { opacity: 0, y: 16, scale: 0.99 }}
@@ -198,27 +216,27 @@ export default function DirectorSettingsPage() {
                 damping: 24,
                 delay: 0.04,
               }}
-              className={`${CARD} p-4 sm:p-5`}
+              className={`${CARD} p-5 sm:p-6`}
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-white/20"
               />
-              <div className="relative z-20 flex items-center gap-3">
-                <div className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--pdp-stat-accent-soft)] text-sm font-bold text-[var(--pdp-stat-accent-fg)] ring-1 ring-[var(--pdp-stat-accent-fg)]/30">
+              <div className="relative z-20 flex items-center gap-4">
+                <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--pdp-stat-accent-soft)] text-base font-bold text-[var(--pdp-stat-accent-fg)] ring-1 ring-[var(--pdp-stat-accent-fg)]/30">
                   AK
                 </div>
                 <div>
-                  <h2 className="font-heading text-sm font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-base">
+                  <h2 className="font-heading text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-xl">
                     Profil ma’lumotlari
                   </h2>
-                  <p className="text-[11px] text-[var(--muted-foreground)]">
+                  <p className="text-sm text-[var(--muted-foreground)]">
                     Bosh direktor hisobi
                   </p>
                 </div>
               </div>
 
-              <div className="relative z-20 mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="relative z-20 mt-5 grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Ism va familiya"
                   value="Azizbek Karimov"
@@ -256,38 +274,65 @@ export default function DirectorSettingsPage() {
                 damping: 24,
                 delay: 0.08,
               }}
-              className={`${CARD} p-4 sm:p-5`}
+              className={`${CARD} p-5 sm:p-6`}
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-white/20"
               />
-              <h2 className="relative z-20 font-heading text-sm font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-base">
-                Til va hududiy sozlamalar
+              <h2 className="relative z-20 font-heading text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-xl">
+                Parolni o‘zgartirish
               </h2>
-              <p className="relative z-20 mt-0.5 text-[11px] text-[var(--muted-foreground)]">
-                Panel interfeysi va hisobotlar uchun asosiy til
+              <p className="relative z-20 mt-1 text-sm text-[var(--muted-foreground)]">
+                Hisob xavfsizligi uchun parolni muntazam yangilab turing
               </p>
 
-              <div className="relative z-20 mt-4 grid gap-3 sm:grid-cols-2">
-                <SelectBox
-                  label="Interfeys tili"
-                  value="O‘zbekcha (lotin)"
+              <div className="relative z-20 mt-5 grid gap-4">
+                <Field
+                  label="Joriy parol"
+                  value=""
                   delay={0.12}
                   reduced={reduced}
+                  type="password"
+                  placeholder="••••••••"
                 />
-                <SelectBox
-                  label="Asosiy valyuta"
-                  value="UZS (so‘m)"
-                  delay={0.16}
-                  reduced={reduced}
-                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Yangi parol"
+                    value=""
+                    delay={0.16}
+                    reduced={reduced}
+                    type="password"
+                    placeholder="Kamida 8 belgi"
+                  />
+                  <Field
+                    label="Yangi parolni tasdiqlang"
+                    value=""
+                    delay={0.2}
+                    reduced={reduced}
+                    type="password"
+                    placeholder="Parolni qayta kiriting"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    Kamida 8 belgi, katta harf va raqam bo‘lishi tavsiya etiladi
+                  </p>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                  >
+                    <Save className="size-4" />
+                    Parolni yangilash
+                  </button>
+                </div>
               </div>
             </motion.section>
           </div>
 
           {/* RIGHT column */}
-          <div className="space-y-4">
+          <div className="space-y-5">
             {/* Notifications */}
             <motion.section
               initial={reduced ? false : { opacity: 0, y: 16, scale: 0.99 }}
@@ -298,33 +343,33 @@ export default function DirectorSettingsPage() {
                 damping: 24,
                 delay: 0.06,
               }}
-              className={`${CARD} p-4 sm:p-5`}
+              className={`${CARD} p-5 sm:p-6`}
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-white/20"
               />
-              <h2 className="relative z-20 font-heading text-sm font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-base">
+              <h2 className="relative z-20 font-heading text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-xl">
                 Bildirishnoma sozlamalari
               </h2>
-              <p className="relative z-20 mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+              <p className="relative z-20 mt-1 text-sm text-[var(--muted-foreground)]">
                 Qaysi hodisalar haqida tezkor ogohlantirish olishni tanlang
               </p>
 
-              <ul className="relative z-20 mt-4 divide-y divide-[var(--pdp-card-border)]">
+              <ul className="relative z-20 mt-5 divide-y divide-[var(--pdp-card-border)]">
                 {notifs.map((n, i) => (
                   <motion.li
                     key={n.id}
                     initial={reduced ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.22, delay: 0.1 + i * 0.04 }}
-                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                    className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[var(--foreground)] sm:text-sm">
+                      <p className="text-sm font-semibold text-[var(--foreground)] sm:text-base">
                         {n.title}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+                      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                         {n.subtitle}
                       </p>
                     </div>
@@ -353,16 +398,16 @@ export default function DirectorSettingsPage() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-white/20"
               />
-              <div className="relative z-20 px-4 py-3 sm:px-5">
-                <h2 className="font-heading text-sm font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-base">
+              <div className="relative z-20 px-5 py-4 sm:px-6">
+                <h2 className="font-heading text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-xl">
                   Rollar va ruxsatlar
                 </h2>
-                <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                   Tizim foydalanuvchilarining kirish huquqlari
                 </p>
               </div>
 
-              <div className="relative z-20 hidden grid-cols-[1.2fr_1.2fr_0.5fr] items-center gap-3 border-y border-[var(--pdp-card-border)] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)] sm:grid sm:px-5">
+              <div className="relative z-20 hidden grid-cols-[1.2fr_1.2fr_0.5fr] items-center gap-3 border-y border-[var(--pdp-card-border)] px-5 py-4 text-sm font-semibold uppercase tracking-[0.12em] text-[var(--pdp-stat-fg-muted)] sm:grid sm:px-6">
                 <span>Rol</span>
                 <span>Ruxsat darajasi</span>
                 <span className="text-right">Xodimlar</span>
@@ -375,7 +420,7 @@ export default function DirectorSettingsPage() {
                     initial={reduced ? false : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, delay: 0.14 + i * 0.04 }}
-                    className="grid grid-cols-1 gap-1.5 border-b border-[var(--pdp-card-border)] px-4 py-3 text-xs last:border-b-0 transition-colors duration-200 hover:bg-[var(--pdp-stat-accent-soft)] sm:grid-cols-[1.2fr_1.2fr_0.5fr] sm:items-center sm:gap-3 sm:px-5"
+                    className="grid grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)] px-5 py-5 text-sm last:border-b-0 transition-colors duration-200 hover:bg-[var(--pdp-stat-accent-soft)] sm:grid-cols-[1.2fr_1.2fr_0.5fr] sm:items-center sm:gap-3 sm:px-6"
                   >
                     <span className="font-semibold text-[var(--foreground)]">
                       {r.role}

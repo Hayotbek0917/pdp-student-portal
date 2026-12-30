@@ -32,7 +32,7 @@ const NOTIFICATIONS: NotificationItem[] = [
     time: "15 daqiqa oldin",
     unread: true,
     tone: "red",
-    icon: <Wallet className="size-5" />,
+    icon: <Wallet className="size-6" />,
     actionLabel: "Qarzdorlikni ko‘rish",
     actionStyle: "outline",
   },
@@ -43,7 +43,7 @@ const NOTIFICATIONS: NotificationItem[] = [
     time: "42 daqiqa oldin",
     unread: true,
     tone: "amber",
-    icon: <Contact className="size-5" />,
+    icon: <Contact className="size-6" />,
     actionLabel: "Qabul va CRM ga o‘tish",
     actionStyle: "outline",
   },
@@ -55,7 +55,7 @@ const NOTIFICATIONS: NotificationItem[] = [
     time: "1 soat oldin",
     unread: true,
     tone: "red",
-    icon: <CalendarDays className="size-5" />,
+    icon: <CalendarDays className="size-6" />,
     actionLabel: "Guruhni ko‘rish",
     actionStyle: "filled",
   },
@@ -67,7 +67,7 @@ const NOTIFICATIONS: NotificationItem[] = [
     time: "20 dekabr, 10:00 · O‘qilgan",
     unread: false,
     tone: "neutral",
-    icon: <Building2 className="size-5" />,
+    icon: <Building2 className="size-6" />,
     actionLabel: "Filialni ko‘rish",
     actionStyle: "ghost",
   },
@@ -115,32 +115,32 @@ export default function DirectorNotifciation() {
   const unreadCount = NOTIFICATIONS.filter((n) => n.unread).length;
 
   return (
-    <div className="pdp-app-bg min-h-screen px-4 py-5 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="pdp-app-bg min-h-screen px-4 py-6 tabular-nums text-[var(--foreground)] sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1600px]">
         {/* Header */}
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 240, damping: 24 }}
-          className="flex flex-wrap items-start justify-between gap-3"
+          className="flex flex-wrap items-start justify-between gap-4"
         >
           <div>
-            <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+            <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
               Bildirishnomalar
             </h1>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
+            <p className="mt-2 text-sm text-[var(--muted-foreground)] sm:text-base">
               Direktor e’tiborini talab qiluvchi ogohlantirishlar va tizim
               xabarlari
             </p>
           </div>
-          <span className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--pdp-stat-accent-soft)] px-3 text-xs font-semibold text-[var(--pdp-stat-success)]">
-            <span className="size-2 rounded-full bg-[var(--pdp-stat-success)]" />
+          <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--pdp-stat-accent-soft)] px-4 text-sm font-semibold text-[var(--pdp-stat-success)]">
+            <span className="size-2.5 rounded-full bg-[var(--pdp-stat-success)]" />
             {unreadCount} ta o‘qilmagan
           </span>
         </motion.div>
 
         {/* Notifications list */}
-        <ul className="mt-5 space-y-3">
+        <ul className="mt-6 space-y-4">
           {NOTIFICATIONS.map((n, i) => {
             const styles = toneStyles(n.tone);
             const isFilledGreen = n.actionStyle === "filled";
@@ -157,7 +157,7 @@ export default function DirectorNotifciation() {
                   delay: i * 0.05,
                 }}
                 whileHover={reduced ? undefined : { y: -2 }}
-                className={`group relative flex flex-col gap-4 overflow-hidden rounded-[28px] border px-4 py-4 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] duration-500 hover:shadow-[var(--pdp-card-hover-sh)] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${styles.card}`}
+                className={`group relative flex flex-col gap-4 overflow-hidden rounded-[32px] border px-5 py-5 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] duration-500 hover:shadow-[var(--pdp-card-hover-sh)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-6 ${styles.card}`}
               >
                 {/* Верхний блик */}
                 <span
@@ -166,37 +166,37 @@ export default function DirectorNotifciation() {
                 />
 
                 {/* Left: icon + text */}
-                <div className="relative z-20 flex min-w-0 items-start gap-3 sm:gap-4">
+                <div className="relative z-20 flex min-w-0 items-start gap-4 sm:gap-5">
                   <div
-                    className={`grid size-11 shrink-0 place-items-center rounded-2xl ${styles.iconBox}`}
+                    className={`grid size-14 shrink-0 place-items-center rounded-2xl ${styles.iconBox}`}
                   >
                     {n.icon}
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       {n.unread && (
                         <span
-                          className={`size-2 shrink-0 rounded-full ${styles.dot}`}
+                          className={`size-2.5 shrink-0 rounded-full ${styles.dot}`}
                         />
                       )}
-                      <h3 className="font-heading text-sm font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-base">
+                      <h3 className="font-heading text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-xl">
                         {n.title}
                       </h3>
                       {n.unread && (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${styles.badge}`}
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${styles.badge}`}
                         >
                           O‘qilmagan
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-1 max-w-3xl text-xs text-[var(--muted-foreground)] sm:text-sm">
+                    <p className="mt-2 max-w-3xl text-sm text-[var(--muted-foreground)] sm:text-base">
                       {n.description}
                     </p>
 
-                    <p className="mt-1 text-[11px] text-[var(--muted-foreground)]/80">
+                    <p className="mt-2 text-xs text-[var(--muted-foreground)]/80 sm:text-sm">
                       {n.time}
                     </p>
                   </div>
@@ -206,7 +206,7 @@ export default function DirectorNotifciation() {
                 <div className="relative z-20 shrink-0 sm:pl-4">
                   <button
                     type="button"
-                    className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-transform hover:scale-[1.03] active:scale-[0.98] sm:w-auto ${
+                    className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-transform hover:scale-[1.03] active:scale-[0.98] sm:w-auto ${
                       isFilledGreen
                         ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                         : styles.button
@@ -214,7 +214,7 @@ export default function DirectorNotifciation() {
                   >
                     {n.actionLabel}
                     {n.actionStyle !== "ghost" && (
-                      <ArrowRight className="size-3.5" />
+                      <ArrowRight className="size-4" />
                     )}
                   </button>
                 </div>

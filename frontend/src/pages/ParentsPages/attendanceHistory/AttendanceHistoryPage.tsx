@@ -142,24 +142,24 @@ function StatusPill({ status }: { status: AttendanceStatus }) {
   if (status === "present") {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${ACCENT}`}
+        className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold ${ACCENT}`}
       >
-        <CheckCircle2 className="size-3" aria-hidden />
+        <CheckCircle2 className="size-4" aria-hidden />
         {t("status.present")}
       </span>
     );
   }
   if (status === "excused") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/12 px-3 py-1 text-[11px] font-semibold text-sky-400">
-        <Info className="size-3" aria-hidden />
+      <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/12 px-4 py-1.5 text-sm font-semibold text-sky-400">
+        <Info className="size-4" aria-hidden />
         {t("status.excused")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/35 bg-red-500/12 px-3 py-1 text-[11px] font-semibold text-red-400">
-      <XCircle className="size-3" aria-hidden />
+    <span className="inline-flex items-center gap-2 rounded-full border border-red-500/35 bg-red-500/12 px-4 py-1.5 text-sm font-semibold text-red-400">
+      <XCircle className="size-4" aria-hidden />
       {t("status.absent")}
     </span>
   );
@@ -171,7 +171,7 @@ function StatusPill({ status }: { status: AttendanceStatus }) {
 
 function ProgressRing({ value, reduce }: { value: number; reduce: boolean }) {
   return (
-    <div className="relative grid size-20 shrink-0 place-items-center">
+    <div className="relative grid size-24 shrink-0 place-items-center">
       <svg
         viewBox="0 0 80 80"
         className="absolute inset-0 -rotate-90"
@@ -191,7 +191,7 @@ function ProgressRing({ value, reduce }: { value: number; reduce: boolean }) {
           transition={{ duration: 0.9, ease: "easeOut" }}
         />
       </svg>
-      <span className="text-sm font-extrabold text-[var(--foreground)]">
+      <span className="text-lg font-extrabold text-[var(--foreground)]">
         <NumberFlow value={Math.round(value * 100)} suffix="%" />
       </span>
     </div>
@@ -248,14 +248,14 @@ const AttendanceHistoryPage = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-3 py-5 tabular-nums sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-x-clip px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
         {/* background glows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
         >
           <motion.div
-            className="absolute -top-40 -left-32 size-[480px] rounded-full opacity-30 blur-[120px]"
+            className="absolute -top-40 -left-32 size-[560px] rounded-full opacity-30 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, rgba(0,181,51,0.55), transparent)",
@@ -264,7 +264,7 @@ const AttendanceHistoryPage = () => {
             transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
           />
           <motion.div
-            className="absolute -bottom-48 -right-32 size-[520px] rounded-full opacity-25 blur-[120px]"
+            className="absolute -bottom-48 -right-32 size-[600px] rounded-full opacity-25 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, var(--pdp-card-glow-b), transparent)",
@@ -279,35 +279,28 @@ const AttendanceHistoryPage = () => {
           />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
           {/* Header */}
           <motion.header
             initial={reduce ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                aria-label={t("page.back")}
-                className={`${FOCUS} grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
-              >
-                <ArrowLeft className="size-4" aria-hidden />
-              </button>
+            <div className="flex items-center gap-4">
               <div className="min-w-0">
-                <h1 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                   {ready ? t("page.title") : "\u00A0"}
                 </h1>
-                <p className={`mt-1 text-[13px] ${MUTED}`}>
+                <p className={`mt-2 text-sm sm:text-base ${MUTED}`}>
                   {ready ? t("page.subtitle") : "\u00A0"}
                 </p>
               </div>
             </div>
 
             {/* Month picker */}
-            <div className="flex items-center gap-2">
-              <span className={`text-[12px] font-medium ${MUTED}`}>
+            <div className="flex items-center gap-3">
+              <span className={`text-sm font-medium ${MUTED}`}>
                 {t("month.label")}:
               </span>
               <div className="relative">
@@ -319,7 +312,7 @@ const AttendanceHistoryPage = () => {
                   onClick={() => setMonthOpen((v) => !v)}
                   aria-haspopup="listbox"
                   aria-expanded={monthOpen}
-                  className={`${FOCUS} inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 text-[12px] font-semibold text-[var(--foreground)] hover:border-[#00b533]/50`}
+                  className={`${FOCUS} inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold text-[var(--foreground)] hover:border-[#00b533]/50`}
                 >
                   {t("month.year", {
                     month: t(`months.${MONTH_KEYS[monthIndex]}`),
@@ -330,7 +323,7 @@ const AttendanceHistoryPage = () => {
                     transition={SPRING}
                     className={MUTED}
                   >
-                    <ChevronDown className="size-3.5" aria-hidden />
+                    <ChevronDown className="size-4" aria-hidden />
                   </motion.span>
                 </motion.button>
 
@@ -347,7 +340,7 @@ const AttendanceHistoryPage = () => {
                         reduce ? undefined : { opacity: 0, y: -6, scale: 0.96 }
                       }
                       transition={SPRING}
-                      className="absolute right-0 z-40 mt-2 max-h-60 min-w-[180px] origin-top-right overflow-y-auto rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
+                      className="absolute right-0 z-40 mt-2 max-h-72 min-w-[220px] origin-top-right overflow-y-auto rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
                     >
                       <LayoutGroup>
                         {MONTH_KEYS.map((m, i) => {
@@ -360,7 +353,7 @@ const AttendanceHistoryPage = () => {
                                   setMonthIndex(i);
                                   setMonthOpen(false);
                                 }}
-                                className={`relative flex w-full cursor-pointer items-center justify-between rounded-[8px] px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors ${
+                                className={`relative flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                                   active
                                     ? "text-[var(--pdp-lib-accent-fg)]"
                                     : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
@@ -370,7 +363,7 @@ const AttendanceHistoryPage = () => {
                                   <motion.span
                                     layoutId="attendance-month-active"
                                     transition={SPRING}
-                                    className="absolute inset-0 rounded-[8px] bg-[var(--pdp-lib-accent-soft)]"
+                                    className="absolute inset-0 rounded-lg bg-[var(--pdp-lib-accent-soft)]"
                                   />
                                 )}
                                 <span className="relative">
@@ -393,28 +386,28 @@ const AttendanceHistoryPage = () => {
             variants={stagger}
             initial={reduce ? false : "hidden"}
             animate="show"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5"
           >
             {stats.map(({ key, value, suffix, Icon, iconBox }) => (
               <motion.div
                 key={key}
                 variants={rise}
-                whileHover={reduce ? undefined : { y: -3 }}
+                whileHover={reduce ? undefined : { y: -4 }}
                 transition={SPRING}
-                className={`${CARD} flex items-center justify-between gap-3 rounded-[18px] p-4 transition-[border-color,box-shadow] duration-300 hover:border-[#00b533]/45 hover:shadow-[0_18px_40px_-24px_rgba(0,181,51,0.5)]`}
+                className={`${CARD} flex items-center justify-between gap-4 rounded-[24px] p-5 transition-[border-color,box-shadow] duration-300 hover:border-[#00b533]/45 hover:shadow-[0_18px_40px_-24px_rgba(0,181,51,0.5)]`}
               >
                 <div className="min-w-0">
-                  <p className={`text-[12px] font-medium ${MUTED}`}>
+                  <p className={`text-sm font-medium ${MUTED}`}>
                     {t(`stats.${key}`)}
                   </p>
-                  <p className="mt-1 text-[24px] font-extrabold leading-none tabular-nums text-[var(--foreground)]">
+                  <p className="mt-2 text-3xl font-extrabold leading-none tabular-nums text-[var(--foreground)] sm:text-4xl">
                     <NumberFlow value={value} suffix={suffix} />
                   </p>
                 </div>
                 <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-[11px] border ${iconBox}`}
+                  className={`grid size-12 shrink-0 place-items-center rounded-xl border ${iconBox}`}
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon className="size-5" aria-hidden />
                 </span>
               </motion.div>
             ))}
@@ -427,15 +420,15 @@ const AttendanceHistoryPage = () => {
             }
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ ...SPRING, delay: 0.1 }}
-            className={`${CARD} overflow-hidden rounded-[22px] ring-1 ring-inset ring-white/10`}
+            className={`${CARD} overflow-hidden rounded-[32px] ring-1 ring-inset ring-white/10`}
           >
             {/* Card head: title + ring */}
-            <div className="flex items-center justify-between gap-4 border-b border-[var(--pdp-card-border)] px-4 py-5 sm:px-6">
+            <div className="flex items-center justify-between gap-6 border-b border-[var(--pdp-card-border)] px-6 py-6 sm:px-8">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-[var(--foreground)]">
+                <h2 className="text-xl font-bold text-[var(--foreground)] sm:text-2xl">
                   {t("page.title")}
                 </h2>
-                <p className={`mt-1 text-xs sm:text-sm ${MUTED}`}>
+                <p className={`mt-2 text-sm sm:text-base ${MUTED}`}>
                   {t("page.subtitle")}
                 </p>
               </div>
@@ -447,29 +440,31 @@ const AttendanceHistoryPage = () => {
                 initial={reduce ? false : { opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={SPRING}
-                className={`flex flex-col items-center gap-3 px-6 py-16 text-center text-sm ${MUTED}`}
+                className={`flex flex-col items-center gap-4 px-6 py-20 text-center text-sm ${MUTED}`}
               >
-                <span className="grid size-14 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]">
-                  <CheckCircle2 className="size-7" aria-hidden />
+                <span className="grid size-16 place-items-center rounded-full bg-[#00b533]/10 text-[#00b533]">
+                  <CheckCircle2 className="size-8" aria-hidden />
                 </span>
                 <div>
-                  <p className="font-semibold text-[var(--foreground)]">
+                  <p className="text-base font-semibold text-[var(--foreground)]">
                     {t("empty.title")}
                   </p>
-                  <p className="mt-1 text-xs">{t("empty.hint")}</p>
+                  <p className="mt-1 text-sm">{t("empty.hint")}</p>
                 </div>
               </motion.div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left">
+                <table className="w-full min-w-[720px] text-left">
                   <thead>
                     <tr
-                      className={`border-b border-[var(--pdp-card-border)] text-[11px] font-semibold uppercase tracking-wider ${MUTED}`}
+                      className={`border-b border-[var(--pdp-card-border)] text-xs font-semibold uppercase tracking-wider ${MUTED}`}
                     >
-                      <th className="px-5 py-3.5">{t("table.date")}</th>
-                      <th className="px-5 py-3.5">{t("table.topic")}</th>
-                      <th className="px-5 py-3.5">{t("table.arrivedAt")}</th>
-                      <th className="px-5 py-3.5 text-right">
+                      <th className="px-6 py-4 sm:px-8">{t("table.date")}</th>
+                      <th className="px-6 py-4 sm:px-8">{t("table.topic")}</th>
+                      <th className="px-6 py-4 sm:px-8">
+                        {t("table.arrivedAt")}
+                      </th>
+                      <th className="px-6 py-4 text-right sm:px-8">
                         {t("table.status")}
                       </th>
                     </tr>
@@ -506,22 +501,22 @@ const AttendanceHistoryPage = () => {
                           className="border-b border-[var(--pdp-card-border)] last:border-b-0 transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
                         >
                           <td
-                            className={`px-5 py-4 text-[13px] font-medium tabular-nums ${MUTED}`}
+                            className={`px-6 py-5 text-sm font-medium tabular-nums sm:px-8 ${MUTED}`}
                           >
                             {row.date}
                           </td>
-                          <td className="px-5 py-4 text-[14px] font-bold text-[var(--foreground)]">
+                          <td className="px-6 py-5 text-base font-bold text-[var(--foreground)] sm:px-8">
                             {row.topic}
                           </td>
                           <td
-                            className={`px-5 py-4 text-[13px] font-medium tabular-nums ${MUTED}`}
+                            className={`px-6 py-5 text-sm font-medium tabular-nums sm:px-8 ${MUTED}`}
                           >
-                            <span className="inline-flex items-center gap-1.5">
-                              <Clock className="size-3.5" aria-hidden />
+                            <span className="inline-flex items-center gap-2">
+                              <Clock className="size-4" aria-hidden />
                               {row.arrivedAt}
                             </span>
                           </td>
-                          <td className="px-5 py-4 text-right">
+                          <td className="px-6 py-5 text-right sm:px-8">
                             <StatusPill status={row.status} />
                           </td>
                         </motion.tr>

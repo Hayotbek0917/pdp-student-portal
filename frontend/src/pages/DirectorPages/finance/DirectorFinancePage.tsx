@@ -115,6 +115,7 @@ const fmtSum = (v: number) =>
 
 /* ---------------- константы ---------------- */
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+const softSpring = { type: "spring", stiffness: 220, damping: 26 } as const;
 const FOCUS =
   "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]/50";
 
@@ -124,17 +125,25 @@ const stagger: Variants = {
 };
 const rise: Variants = {
   hidden: { opacity: 0, y: 18, scale: 0.98 },
-  show: { opacity: 1, y: 0, scale: 1, transition: spring },
+  show: { opacity: 1, y: 0, scale: 1, transition: softSpring },
 };
 
 /* ---------------- NumberFlow ---------------- */
-function Num({ value, suffix }: { value: number; suffix?: string }) {
+function Num({
+  value,
+  suffix,
+  format,
+}: {
+  value: number;
+  suffix?: string;
+  format?: Intl.NumberFormatOptions;
+}) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     const id = requestAnimationFrame(() => setShown(value));
     return () => cancelAnimationFrame(id);
   }, [value]);
-  return <NumberFlow value={shown} suffix={suffix} />;
+  return <NumberFlow value={shown} suffix={suffix} format={format} />;
 }
 
 /* ---------------- Popover + Option ---------------- */
@@ -178,9 +187,9 @@ function Popover({
         onClick={() => setOpen((v) => !v)}
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.96 }}
-        className={`${FOCUS} inline-flex h-9 w-full items-center justify-between gap-2
+        className={`${FOCUS} inline-flex h-11 w-full items-center justify-between gap-2
                     rounded-xl border border-[var(--pdp-card-border)]
-                    bg-[var(--pdp-card-bg)] px-3 text-[12px] font-semibold
+                    bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold
                     text-[var(--foreground)]
                     ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                     shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.06)]
@@ -197,7 +206,7 @@ function Popover({
           {text}
         </motion.span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
-          <ChevronDown className="size-3.5" aria-hidden="true" />
+          <ChevronDown className="size-4" aria-hidden="true" />
         </motion.span>
       </motion.button>
 
@@ -217,7 +226,7 @@ function Popover({
             transition={spring}
             className={`absolute z-30 mt-1.5 origin-top rounded-2xl
                         border border-[var(--pdp-card-border)]
-                        bg-[var(--pdp-card-bg)] p-1.5
+                        bg-[var(--pdp-card-bg)] p-2
                         shadow-[var(--pdp-card-hover-sh)]
                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                         ${panelClass}`}
@@ -248,7 +257,7 @@ function Option({
       whileHover={{ x: 3 }}
       whileTap={{ scale: 0.95 }}
       className={`flex w-full items-center justify-between gap-1
-                  rounded-lg px-2 py-1.5 text-left text-[12px] font-medium
+                  rounded-lg px-3 py-2 text-left text-sm font-medium
                   transition-colors ${
                     selected
                       ? "bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-success)]"
@@ -256,7 +265,7 @@ function Option({
                   }`}
     >
       <span className="truncate">{label}</span>
-      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+      {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
     </motion.button>
   );
 }
@@ -268,16 +277,18 @@ function StatBox({
   color,
   Icon,
   suffix,
+  format,
 }: {
   label: string;
   value: number;
   color: string;
   Icon: typeof Users;
   suffix?: string;
+  format?: Intl.NumberFormatOptions;
 }) {
   const x = useMotionValue(-200);
   const y = useMotionValue(-200);
-  const glow = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
+  const glow = useMotionTemplate`radial-gradient(240px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 16%, transparent), transparent 75%)`;
   const move = (e: ReactMouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     x.set(e.clientX - r.left);
@@ -287,11 +298,11 @@ function StatBox({
   return (
     <motion.div
       variants={rise}
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -6 }}
       onMouseMove={move}
-      className="group relative overflow-hidden rounded-[28px]
+      className="group relative overflow-hidden rounded-[32px]
                  border border-[var(--pdp-card-border)]
-                 bg-[var(--pdp-card-bg)] p-4
+                 bg-[var(--pdp-card-bg)] p-5
                  ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                  shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
                  transition-[border-color,box-shadow,transform] duration-500
@@ -311,34 +322,76 @@ function StatBox({
         style={{ background: glow }}
       />
 
-      <div className="relative z-20 flex items-center gap-3.5">
+      <div className="relative z-20 flex items-center gap-4">
         <motion.span
-          className="grid size-11 shrink-0 place-items-center rounded-2xl
+          className="grid size-14 shrink-0 place-items-center rounded-2xl
                      bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
           initial={{ rotate: -90, scale: 0 }}
           animate={{ rotate: 0, scale: 1 }}
           transition={{ ...spring, delay: 0.25 }}
           aria-hidden="true"
         >
-          <Icon className="size-5" />
+          <Icon className="size-6" />
         </motion.span>
         <div>
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.12em]
+            className="text-xs font-semibold uppercase tracking-[0.12em]
                         text-[var(--pdp-stat-fg-muted)]"
           >
             {label}
           </p>
           <p
-            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums
+            className="mt-1 text-3xl font-bold leading-none tabular-nums
                        tracking-[-0.02em] text-[var(--pdp-stat-fg)]
                        [text-shadow:0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.16)]"
           >
-            <Num value={value} suffix={suffix} />
+            <Num value={value} suffix={suffix} format={format} />
           </p>
         </div>
       </div>
     </motion.div>
+  );
+}
+
+/* ---------------- Checkbox ---------------- */
+function Checkbox({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+}) {
+  return (
+    <motion.button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      whileHover={{ scale: 1.08 }}
+      whileTap={{ scale: 0.92 }}
+      transition={spring}
+      className={`${FOCUS} grid size-5 shrink-0 place-items-center rounded-md border transition-colors ${
+        checked
+          ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+          : "border-[var(--pdp-card-border)] bg-transparent text-transparent hover:border-[var(--pdp-card-hover-br)]"
+      }`}
+    >
+      <AnimatePresence initial={false}>
+        {checked && (
+          <motion.span
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 500, damping: 18 }}
+          >
+            <Check className="size-3.5" strokeWidth={3} />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.button>
   );
 }
 
@@ -404,88 +457,61 @@ export default function DirectorFinancePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-5 tabular-nums sm:px-6 sm:py-6 lg:px-8">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 tabular-nums sm:px-6 sm:py-7 lg:px-8">
         <motion.div
           variants={stagger}
           initial={reduce ? false : "hidden"}
           animate="show"
-          className="@container mx-auto flex w-full max-w-[1400px] flex-col gap-3 sm:gap-4 lg:gap-5"
+          className="@container mx-auto flex w-full max-w-[1600px] flex-col gap-5 sm:gap-6 lg:gap-7"
         >
           {/* ── top bar ── */}
           <motion.header
             variants={rise}
-            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="relative z-30 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex flex-wrap items-center gap-3">
-              <motion.button
-                type="button"
-                whileHover={reduce ? undefined : { y: -1, scale: 1.02 }}
-                whileTap={reduce ? undefined : { scale: 0.98 }}
-                transition={spring}
-                className={`${FOCUS} flex h-9 items-center gap-2 rounded-xl
-                            border border-[var(--pdp-card-border)]
-                            bg-[var(--pdp-card-bg)] px-3 text-[12px] font-semibold
-                            text-[var(--foreground)]
-                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                            shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.06)]
-                            transition-[border-color,box-shadow] duration-300
-                            hover:border-[var(--pdp-card-hover-br)]
-                            hover:shadow-[var(--pdp-card-hover-sh)]`}
-              >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                Orqaga
-              </motion.button>
-              <nav
-                aria-label="Breadcrumb"
-                className="flex items-center gap-2 text-[12px] text-[var(--muted-foreground)]"
-              >
-                <span>Boshqaruv</span>
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-                <span className="text-[var(--foreground)]">Qarzdorlik</span>
-              </nav>
-            </div>
+            <div className="flex flex-wrap items-center gap-4"></div>
 
             <motion.button
               type="button"
-              whileHover={reduce ? undefined : { y: -1, scale: 1.02 }}
-              whileTap={reduce ? undefined : { scale: 0.98 }}
+              whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
+              whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={spring}
-              className={`${FOCUS} flex h-9 items-center gap-2 rounded-xl
-                          bg-[var(--pdp-stat-accent-soft)] px-3 text-[12px]
+              className={`${FOCUS} flex h-11 items-center gap-2 rounded-xl
+                          bg-[var(--pdp-stat-accent-soft)] px-4 text-sm
                           font-semibold text-[var(--pdp-stat-success)]
                           transition-colors`}
             >
-              <Send className="size-3.5" aria-hidden="true" />
+              <Send className="size-4" aria-hidden="true" />
               Tanlanganlarga eslatma ({selected.size})
             </motion.button>
           </motion.header>
 
           {/* ── title ── */}
-          <motion.div variants={rise} className="flex items-start gap-3">
+          <motion.div variants={rise} className="flex items-start gap-4">
             <motion.span
               initial={reduce ? false : { rotate: -180, scale: 0 }}
               animate={{ rotate: 0, scale: 1 }}
               transition={spring}
-              className="grid size-11 shrink-0 place-items-center rounded-2xl
+              className="grid size-14 shrink-0 place-items-center rounded-2xl
                          bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
               aria-hidden="true"
             >
-              <Wallet className="size-5" />
+              <Wallet className="size-6" />
             </motion.span>
             <div>
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.1em]
+                className="text-xs font-semibold uppercase tracking-[0.1em]
                             text-[var(--pdp-stat-success)]"
               >
                 Moliya bo‘limi
               </p>
               <h1
-                className="font-heading text-[24px] font-extrabold tracking-[-0.02em]
-                             text-[var(--foreground)] sm:text-[30px]"
+                className="font-heading text-3xl font-extrabold tracking-[-0.02em]
+                             text-[var(--foreground)] sm:text-4xl"
               >
                 Muddati o‘tgan to‘lovlar
               </h1>
-              <p className="mt-1 text-[13px] text-[var(--muted-foreground)]">
+              <p className="mt-2 text-sm text-[var(--muted-foreground)] sm:text-base">
                 Barcha filiallar bo‘yicha to‘lov muddati o‘tgan talabalar
                 ro‘yxati va SMS/Telegram eslatmalar
               </p>
@@ -495,7 +521,7 @@ export default function DirectorFinancePage() {
           {/* ── Stats ── */}
           <motion.section
             variants={stagger}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5"
           >
             <StatBox
               label="Jami qarzdorlik"
@@ -515,15 +541,16 @@ export default function DirectorFinancePage() {
               color="var(--pdp-stat-fg)"
               Icon={Clock}
               suffix=" kun"
+              format={{ maximumFractionDigits: 1 }}
             />
           </motion.section>
 
           {/* ── Filters ── */}
           <motion.section
             variants={rise}
-            className="group relative flex flex-col gap-3 overflow-hidden
-                       rounded-[28px] border border-[var(--pdp-card-border)]
-                       bg-[var(--pdp-card-bg)] p-3
+            className="group relative flex flex-col gap-4 overflow-hidden
+                       rounded-[32px] border border-[var(--pdp-card-border)]
+                       bg-[var(--pdp-card-bg)] p-4
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]
                        transition-[border-color,box-shadow] duration-500
@@ -538,31 +565,31 @@ export default function DirectorFinancePage() {
                          dark:via-white/20"
             />
 
-            <div className="relative z-20 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative z-20 flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)]"
+                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[var(--muted-foreground)]"
                   aria-hidden="true"
                 />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Talaba yoki guruh qidirish..."
-                  className={`${FOCUS} h-9 w-full rounded-xl
+                  className={`${FOCUS} h-11 w-full rounded-xl
                               border border-[var(--pdp-card-border)]
-                              bg-transparent pl-8 pr-3 text-[12px]
+                              bg-transparent pl-10 pr-4 text-sm
                               text-[var(--foreground)]
                               placeholder:text-[var(--muted-foreground)]
                               focus:border-[var(--pdp-card-hover-br)]
-                              focus:outline-none sm:w-64`}
+                              focus:outline-none sm:w-80`}
                 />
               </div>
 
               <Popover
                 text={branch}
                 label="Filialni tanlash"
-                className="w-[190px]"
-                panelClass="left-0 w-full min-w-[220px]"
+                className="w-[220px]"
+                panelClass="left-0 w-full min-w-[240px]"
               >
                 {(close) => (
                   <ul role="listbox" aria-label="Filialni tanlash">
@@ -585,8 +612,8 @@ export default function DirectorFinancePage() {
               <Popover
                 text={period}
                 label="Muddatni tanlash"
-                className="w-[180px]"
-                panelClass="left-0 w-full min-w-[200px]"
+                className="w-[200px]"
+                panelClass="left-0 w-full min-w-[220px]"
               >
                 {(close) => (
                   <ul role="listbox" aria-label="Muddatni tanlash">
@@ -607,7 +634,7 @@ export default function DirectorFinancePage() {
               </Popover>
             </div>
 
-            <p className="relative z-20 text-[11px] text-[var(--muted-foreground)] lg:text-xs">
+            <p className="relative z-20 text-xs text-[var(--muted-foreground)] lg:text-sm">
               {total === 0
                 ? "0"
                 : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
@@ -618,7 +645,7 @@ export default function DirectorFinancePage() {
           {/* ── Table ── */}
           <motion.section
             variants={rise}
-            className="group relative overflow-hidden rounded-[28px]
+            className="group relative overflow-hidden rounded-[32px]
                        border border-[var(--pdp-card-border)]
                        bg-[var(--pdp-card-bg)] p-0
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
@@ -636,17 +663,15 @@ export default function DirectorFinancePage() {
 
             {/* Desktop header */}
             <div
-              className="relative z-20 hidden grid-cols-[2rem_1.4fr_1fr_1fr_1.2fr_1fr_9rem] items-center gap-3
-                            border-b border-[var(--pdp-card-border)] px-4 py-2.5
-                            text-[11px] font-semibold uppercase tracking-[0.12em]
+              className="relative z-20 hidden grid-cols-[2.5rem_1.4fr_1fr_1fr_1.2fr_1fr_10rem] items-center gap-3
+                            border-b border-[var(--pdp-card-border)] px-6 py-4
+                            text-sm font-semibold uppercase tracking-[0.12em]
                             text-[var(--pdp-stat-fg-muted)] @4xl:grid"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allChecked}
                 onChange={toggleAll}
-                aria-label="Barchasini tanlash"
-                className="size-4 accent-[var(--primary)]"
+                label="Barchasini tanlash"
               />
               <span>Talaba</span>
               <span>Filial</span>
@@ -654,114 +679,128 @@ export default function DirectorFinancePage() {
               <span>Qarzdorlik summasi</span>
               <span className="flex items-center gap-1">
                 Kechikkan kun
-                <ChevronDown className="size-3" aria-hidden="true" />
+                <ChevronDown className="size-4" aria-hidden="true" />
               </span>
               <span className="text-right">Amal</span>
             </div>
 
             {/* Rows */}
             <ul className="relative z-20">
-              {visible.map((d, i) => {
-                const checked = selected.has(d.id);
-                const isHigh = d.overdueDays >= 15;
-                return (
-                  <motion.li
-                    key={d.id}
-                    initial={reduce ? false : { opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: i * 0.035 }}
-                    className="grid grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)]
-                               px-4 py-3 text-xs last:border-b-0
-                               transition-colors duration-200
-                               hover:bg-[var(--pdp-stat-accent-soft)]
-                               @4xl:grid-cols-[2rem_1.4fr_1fr_1fr_1.2fr_1fr_9rem]
-                               @4xl:items-center @4xl:gap-3"
-                  >
-                    {/* checkbox + name (mobile) */}
-                    <div className="flex items-start gap-3 @4xl:items-center">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleOne(d.id)}
-                        aria-label={`${d.name} tanlash`}
-                        className="mt-1 size-4 accent-[var(--primary)] @4xl:mt-0"
-                      />
-                      <div className="min-w-0 @4xl:hidden">
-                        <p className="font-semibold text-[var(--foreground)]">
+              <AnimatePresence mode="popLayout">
+                {visible.map((d, i) => {
+                  const checked = selected.has(d.id);
+                  const isHigh = d.overdueDays >= 15;
+                  return (
+                    <motion.li
+                      key={d.id}
+                      layout
+                      initial={reduce ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{
+                        opacity: 0,
+                        x: -20,
+                        transition: { duration: 0.18 },
+                      }}
+                      transition={{ duration: 0.22, delay: i * 0.035 }}
+                      whileHover={reduce ? undefined : { x: 4 }}
+                      className={`grid grid-cols-1 gap-2 border-b border-[var(--pdp-card-border)]
+                                 px-6 py-5 text-sm last:border-b-0
+                                 transition-colors duration-200
+                                 hover:bg-[var(--pdp-stat-accent-soft)]
+                                 @4xl:grid-cols-[2.5rem_1.4fr_1fr_1fr_1.2fr_1fr_10rem]
+                                 @4xl:items-center @4xl:gap-3 ${
+                                   checked
+                                     ? "bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]"
+                                     : ""
+                                 }`}
+                    >
+                      {/* checkbox + name (mobile) */}
+                      <div className="flex items-start gap-3 @4xl:items-center">
+                        <Checkbox
+                          checked={checked}
+                          onChange={() => toggleOne(d.id)}
+                          label={`${d.name} tanlash`}
+                        />
+                        <div className="min-w-0 @4xl:hidden">
+                          <p className="font-semibold text-[var(--foreground)]">
+                            {d.name}
+                          </p>
+                          <p className="text-xs text-[var(--muted-foreground)]">
+                            {d.phone}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* name (desktop) */}
+                      <div className="hidden min-w-0 @4xl:block">
+                        <p className="truncate font-semibold text-[var(--foreground)]">
                           {d.name}
                         </p>
-                        <p className="text-[11px] text-[var(--muted-foreground)]">
+                        <p className="text-xs text-[var(--muted-foreground)]">
                           {d.phone}
                         </p>
                       </div>
-                    </div>
 
-                    {/* name (desktop) */}
-                    <div className="hidden min-w-0 @4xl:block">
-                      <p className="truncate font-semibold text-[var(--foreground)]">
-                        {d.name}
-                      </p>
-                      <p className="text-[11px] text-[var(--muted-foreground)]">
-                        {d.phone}
-                      </p>
-                    </div>
-
-                    <span className="text-[var(--muted-foreground)]">
-                      {d.branch}
-                    </span>
-
-                    <span className="text-[var(--foreground)]">
-                      <span className="underline decoration-[var(--pdp-card-border)] underline-offset-4">
-                        {d.group}
+                      <span className="text-[var(--muted-foreground)]">
+                        {d.branch}
                       </span>
-                    </span>
 
-                    <span className="font-semibold tabular-nums text-[var(--foreground)] @4xl:text-right">
-                      {fmtSum(d.amount)}
-                    </span>
+                      <span className="text-[var(--foreground)]">
+                        <span className="underline decoration-[var(--pdp-card-border)] underline-offset-4">
+                          {d.group}
+                        </span>
+                      </span>
 
-                    <span className="@4xl:justify-self-start">
-                      <span
-                        className="inline-flex items-center rounded-full px-2 py-0.5
-                                   text-[11px] font-semibold"
-                        style={
-                          isHigh
-                            ? {
-                                background:
-                                  "color-mix(in srgb, var(--destructive) 12%, transparent)",
-                                color: "var(--destructive)",
-                              }
-                            : {
-                                background:
-                                  "color-mix(in srgb, var(--warning) 15%, transparent)",
-                                color: "var(--warning)",
-                              }
-                        }
+                      <span className="font-semibold tabular-nums text-[var(--foreground)] @4xl:text-right">
+                        {fmtSum(d.amount)}
+                      </span>
+
+                      <span className="@4xl:justify-self-start">
+                        <motion.span
+                          initial={reduce ? false : { scale: 0.8, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ ...spring, delay: 0.1 + i * 0.03 }}
+                          className="inline-flex items-center rounded-full px-3 py-1
+                                     text-xs font-semibold"
+                          style={
+                            isHigh
+                              ? {
+                                  background:
+                                    "color-mix(in srgb, var(--destructive) 12%, transparent)",
+                                  color: "var(--destructive)",
+                                }
+                              : {
+                                  background:
+                                    "color-mix(in srgb, var(--warning) 15%, transparent)",
+                                  color: "var(--warning)",
+                                }
+                          }
+                        >
+                          {d.overdueDays} kun
+                        </motion.span>
+                      </span>
+
+                      <motion.button
+                        type="button"
+                        whileHover={reduce ? undefined : { y: -2, scale: 1.04 }}
+                        whileTap={reduce ? undefined : { scale: 0.96 }}
+                        transition={spring}
+                        className={`${FOCUS} flex h-10 items-center justify-center gap-1.5
+                                    rounded-xl bg-[var(--primary)] px-4
+                                    text-xs font-semibold
+                                    text-[var(--primary-foreground)]
+                                    transition-colors hover:bg-[var(--primary-hover)]
+                                    @4xl:justify-self-end`}
                       >
-                        {d.overdueDays} kun
-                      </span>
-                    </span>
-
-                    <motion.button
-                      type="button"
-                      whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
-                      whileTap={reduce ? undefined : { scale: 0.97 }}
-                      transition={spring}
-                      className={`${FOCUS} flex h-8 items-center justify-center gap-1.5
-                                  rounded-xl bg-[var(--primary)] px-3
-                                  text-[11px] font-semibold
-                                  text-[var(--primary-foreground)]
-                                  transition-colors hover:bg-[var(--primary-hover)]
-                                  @4xl:justify-self-end`}
-                    >
-                      <Send className="size-3.5" aria-hidden="true" />
-                      Eslatma yuborish
-                    </motion.button>
-                  </motion.li>
-                );
-              })}
+                        <Send className="size-4" aria-hidden="true" />
+                        Eslatma yuborish
+                      </motion.button>
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
               {visible.length === 0 && (
-                <li className="px-4 py-10 text-center text-xs text-[var(--muted-foreground)]">
+                <li className="px-6 py-14 text-center text-sm text-[var(--muted-foreground)]">
                   Hech narsa topilmadi
                 </li>
               )}
@@ -769,9 +808,9 @@ export default function DirectorFinancePage() {
 
             {/* Footer / pagination */}
             <div
-              className="relative z-20 flex flex-wrap items-center justify-between gap-3
-                            border-t border-[var(--pdp-card-border)] px-4 py-3
-                            text-[11px] text-[var(--muted-foreground)]"
+              className="relative z-20 flex flex-wrap items-center justify-between gap-4
+                            border-t border-[var(--pdp-card-border)] px-6 py-4
+                            text-xs text-[var(--muted-foreground)] sm:text-sm"
             >
               <span>
                 {total === 0
@@ -779,18 +818,18 @@ export default function DirectorFinancePage() {
                   : `${start + 1}–${Math.min(start + PAGE_SIZE, total)}`}{" "}
                 / {total}
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-lg
-                              border border-[var(--pdp-card-border)] px-2
+                  className={`${FOCUS} flex h-9 items-center gap-1 rounded-lg
+                              border border-[var(--pdp-card-border)] px-3
                               transition-colors
                               hover:bg-[var(--pdp-stat-divider)]
                               disabled:cursor-not-allowed disabled:opacity-40`}
                 >
-                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  <ChevronLeft className="size-4" aria-hidden="true" />
                   Oldingi
                 </button>
 
@@ -803,7 +842,7 @@ export default function DirectorFinancePage() {
                     type="button"
                     onClick={() => setPage(p)}
                     aria-current={currentPage === p ? "page" : undefined}
-                    className={`${FOCUS} size-7 rounded-lg text-[11px] transition-colors ${
+                    className={`${FOCUS} size-9 rounded-lg text-sm transition-colors ${
                       currentPage === p
                         ? "bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]"
                         : "border border-[var(--pdp-card-border)] hover:bg-[var(--pdp-stat-divider)]"
@@ -815,12 +854,12 @@ export default function DirectorFinancePage() {
 
                 {totalPages > 3 && (
                   <>
-                    <span className="px-1">...</span>
+                    <span className="px-1.5">...</span>
                     <button
                       type="button"
                       onClick={() => setPage(totalPages)}
-                      className={`${FOCUS} h-7 rounded-lg
-                                  border border-[var(--pdp-card-border)] px-2
+                      className={`${FOCUS} h-9 rounded-lg
+                                  border border-[var(--pdp-card-border)] px-3
                                   transition-colors
                                   hover:bg-[var(--pdp-stat-divider)]`}
                     >
@@ -833,14 +872,14 @@ export default function DirectorFinancePage() {
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className={`${FOCUS} flex h-7 items-center gap-1 rounded-lg
-                              border border-[var(--pdp-card-border)] px-2
+                  className={`${FOCUS} flex h-9 items-center gap-1 rounded-lg
+                              border border-[var(--pdp-card-border)] px-3
                               transition-colors
                               hover:bg-[var(--pdp-stat-divider)]
                               disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   Keyingi
-                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                  <ChevronRight className="size-4" aria-hidden="true" />
                 </button>
               </div>
             </div>

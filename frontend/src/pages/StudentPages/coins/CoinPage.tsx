@@ -18,7 +18,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 import coins from "../../../shared/assets/images/pdp-coin.png";
 import stars from "../../../shared/assets/images/pdp-stars.png";
@@ -270,7 +270,7 @@ function GameCard({
   index: number;
   reduce: boolean;
 }) {
-  const { t } = useTranslation("studentCoins");
+  const { t } = useLazyTranslation("studentCoins");
   const Icon = game.icon;
 
   const handlePlay = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -387,7 +387,7 @@ function GameCard({
 }
 
 export default function CoinPage() {
-  const { t } = useTranslation("studentCoins");
+  const { t, ready } = useLazyTranslation("studentCoins");
   const reduce = useReducedMotion() ?? false;
   const loading = useFakeLoading(900);
 
@@ -410,6 +410,22 @@ export default function CoinPage() {
       })),
     [t],
   );
+
+  if (!ready) {
+    return (
+      <SkeletonTheme
+        baseColor="var(--settings-border)"
+        highlightColor="var(--settings-card)"
+      >
+        <div className="min-h-screen bg-[var(--settings-bg)] text-[var(--settings-text)] p-4 sm:p-8 transition-colors duration-300">
+          <div className="w-full mx-auto max-w-7xl space-y-8">
+            <HeroSkeleton />
+            <GamesSkeleton />
+          </div>
+        </div>
+      </SkeletonTheme>
+    );
+  }
 
   return (
     <SkeletonTheme

@@ -20,7 +20,6 @@ import {
   useTransform,
   type Variants,
 } from "framer-motion";
-import { useTranslation } from "react-i18next";
 
 import { StatsAndRatingCard } from "../../../features/student-dashboard/components/StatsAndRatingCard";
 import { ActiveHomeworkCard } from "../../../features/student-dashboard/components/ActiveHomeworkCard";
@@ -31,6 +30,7 @@ import { GroupLeadersCard } from "../../../features/student-dashboard/components
 import shapka from "../../../shared/assets/images/shapka-sayta.jpeg";
 import lightShapka from "../../../shared/assets/images/shapka-sayta-light-v.jpeg";
 import { useThemeStore } from "../../../shared/store/theme/useThemeStore";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 import type {
   LibraryItem,
@@ -213,7 +213,7 @@ class SectionBoundary extends Component<
 }
 
 /* ------------------------------------------------------------------ */
-/*  ITEM: reveal on scroll. `lead` = главный блок (смелее, со свечением) */
+/*  ITEM                                                               */
 /* ------------------------------------------------------------------ */
 
 function Item({
@@ -270,7 +270,7 @@ function Item({
 }
 
 /* ------------------------------------------------------------------ */
-/*  HERO FRAME (spotlight + running border)                            */
+/*  HERO FRAME                                                         */
 /* ------------------------------------------------------------------ */
 
 function HeroFrame({ children }: { children: ReactNode }) {
@@ -349,13 +349,7 @@ const lineVariants: Variants = {
   show: { opacity: 1, y: 0, transition: spring },
 };
 
-function Greeting({
-  greeting,
-  isDark,
-}: {
-  greeting: string;
-  isDark: boolean;
-}) {
+function Greeting({ greeting, isDark }: { greeting: string; isDark: boolean }) {
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 220], [0, -36]);
@@ -397,18 +391,19 @@ function Greeting({
     </motion.div>
   );
 }
+
 /* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 
 export default function DashboardPage() {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const { data, isLoading, isError, refetch } = useDashboardData();
   const rootRef = useRef<HTMLDivElement>(null);
   const theme = useThemeStore((s) => s.theme);
   const isDark = theme === "dark";
 
-  if (isLoading) return <DashboardSkeleton />;
+  if (isLoading || !ready) return <DashboardSkeleton />;
 
   if (isError || !data) {
     return (
@@ -480,10 +475,8 @@ export default function DashboardPage() {
               </>
             ) : (
               <>
-                {/* только мягкая вуаль слева под текстом, фото справа остаётся видимым */}
                 <div className="absolute inset-0 bg-gradient-to-r from-[var(--pdp-card-bg)]/70 via-[var(--pdp-card-bg)]/25 to-transparent" />
                 <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_12%_50%,rgba(16,185,129,0.10),transparent_65%)]" />
-                {/* лёгкий уход в фон только по самому низу */}
                 <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[var(--pdp-card-bg)]" />
               </>
             )}
@@ -563,7 +556,6 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* 3 ряд: Services */}
           {services && (
             <Item className="order-8 self-start overflow-x-clip md:col-span-2 lg:order-none lg:col-span-9 lg:col-start-1 lg:row-start-3">
               <SectionBoundary label={retry}>

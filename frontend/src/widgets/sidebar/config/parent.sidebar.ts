@@ -4,6 +4,7 @@ import {
   CalendarRange,
   MessageCircle,
   Bell,
+  Settings,
 } from "lucide-react";
 import type { SidebarNavItem } from "./types";
 
@@ -24,6 +25,6 @@ export const parentSidebarConfig: SidebarNavItem[] = [
   {
     labelKey: "settings",
     path: "/parent/settings",
-    icon: Bell,
+    icon: Settings,
   },
 ];

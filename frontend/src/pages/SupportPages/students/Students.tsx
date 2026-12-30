@@ -162,6 +162,12 @@ export default function Students() {
             </motion.div>
           </header>
 
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
+
           <motion.section
             initial={reduce ? false : { opacity: 0, y: 32 }}
             animate={{ opacity: 1, y: 0 }}

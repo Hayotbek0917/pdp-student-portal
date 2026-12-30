@@ -385,6 +385,11 @@ const TeacherSchedulePage = () => {
             </motion.button>
           </motion.header>
 
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           <section className="grid grid-cols-3 gap-3">
             {summaryStats.map(({ label, value, Icon }, i) => (
               <motion.div

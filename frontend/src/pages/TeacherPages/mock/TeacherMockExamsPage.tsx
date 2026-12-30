@@ -192,10 +192,10 @@ const TeacherMockExamsPage = () => {
             <div className="flex items-center gap-4">
               <span
                 className="grid size-14 shrink-0 place-items-center rounded-2xl border
-                           border-[var(--pdp-lib-accent-fg)]/30
-                           bg-[var(--pdp-lib-accent-soft)]
-                           text-[var(--pdp-lib-accent-fg)]
-                           shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
+                   border-[var(--pdp-lib-accent-fg)]/30
+                   bg-[var(--pdp-lib-accent-soft)]
+                   text-[var(--pdp-lib-accent-fg)]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
               >
                 <HelpCircle className="size-6" aria-hidden="true" />
               </span>
@@ -218,20 +218,25 @@ const TeacherMockExamsPage = () => {
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={SPRING}
             className="pdp-focus inline-flex h-11 w-fit items-center gap-2 rounded-xl
-                       border border-[var(--pdp-lib-accent-fg)]/40
-                       bg-[var(--pdp-lib-accent-soft)] px-5
-                       text-sm font-semibold text-[var(--pdp-lib-accent-fg)]
-                       shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
-                       transition-[border-color,background-color] duration-300
-                       hover:border-[var(--pdp-card-hover-br)]
-                       focus-visible:outline-2 focus-visible:outline-offset-2
-                       focus-visible:outline-[var(--pdp-card-ring)]"
+               border border-[var(--pdp-lib-accent-fg)]/40
+               bg-[var(--pdp-lib-accent-soft)] px-5
+               text-sm font-semibold text-[var(--pdp-lib-accent-fg)]
+               shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
+               transition-[border-color,background-color] duration-300
+               hover:border-[var(--pdp-card-hover-br)]
+               focus-visible:outline-2 focus-visible:outline-offset-2
+               focus-visible:outline-[var(--pdp-card-ring)]"
           >
             <Plus className="size-5" aria-hidden="true" />
             {mock.addQuestion}
           </motion.button>
         </motion.header>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
         {(modulesError || actionError) && (
           <p
             role="alert"

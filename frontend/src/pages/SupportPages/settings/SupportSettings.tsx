@@ -697,6 +697,11 @@ const SupportSettings = () => {
             </div>
           </motion.header>
 
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-7">
             {/* ── LEFT: Sidebar ── */}
             <motion.aside

@@ -8,13 +8,7 @@ import {
   useReducedMotion,
   type Variants,
 } from "motion/react";
-import {
-  ArrowLeft,
-  Bell,
-  CheckCheck,
-  ChevronRight,
-  Trash2,
-} from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Trash2 } from "lucide-react";
 import NumberFlow from "@number-flow/react";
 
 import NotificationChild from "./ui/NotificationChild";
@@ -329,13 +323,6 @@ export default function NotificationPage() {
             className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-center gap-4">
-              <button
-                type="button"
-                aria-label={t("page.back")}
-                className={`${FOCUS} grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)] transition-colors hover:border-[#00b533]/50`}
-              >
-                <ArrowLeft className="size-5" aria-hidden />
-              </button>
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
                   <h1 className="font-heading text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
@@ -409,6 +396,12 @@ export default function NotificationPage() {
               </motion.button>
             </div>
           </motion.header>
+
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
 
           {/* Filters */}
           <LayoutGroup>

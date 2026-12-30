@@ -493,7 +493,7 @@ export default function DirectorStaffPage() {
                 animate={{ rotate: 0, scale: 1 }}
                 transition={spring}
                 className="grid size-14 shrink-0 place-items-center rounded-2xl
-                           bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
+                 bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
                 aria-hidden="true"
               >
                 <Briefcase className="size-6" />
@@ -501,13 +501,13 @@ export default function DirectorStaffPage() {
               <div>
                 <p
                   className="text-xs font-semibold uppercase tracking-[0.1em]
-                              text-[var(--pdp-stat-success)]"
+                    text-[var(--pdp-stat-success)]"
                 >
                   Xodimlar bazasi
                 </p>
                 <h1
                   className="font-heading text-3xl font-bold tracking-[-0.02em]
-                               text-[var(--foreground)] sm:text-4xl"
+                     text-[var(--foreground)] sm:text-4xl"
                 >
                   Xodimlar
                 </h1>
@@ -527,14 +527,20 @@ export default function DirectorStaffPage() {
               />
               <span
                 className="inline-flex h-11 items-center gap-2 rounded-full
-                               bg-[var(--pdp-stat-accent-soft)] px-4 text-sm
-                               font-medium text-[var(--pdp-stat-success)]"
+                 bg-[var(--pdp-stat-accent-soft)] px-4 text-sm
+                 font-medium text-[var(--pdp-stat-success)]"
               >
                 <Briefcase className="size-5" aria-hidden="true" />
                 Jami: <Num value={86} /> nafar
               </span>
             </div>
           </motion.header>
+
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
 
           {/* ── Stats ── */}
           <motion.section

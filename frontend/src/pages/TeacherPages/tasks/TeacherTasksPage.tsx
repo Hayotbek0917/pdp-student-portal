@@ -773,10 +773,10 @@ const TeacherTasksPage = () => {
           <div className="flex items-start gap-4">
             <span
               className="grid size-14 shrink-0 place-items-center rounded-2xl border
-                         border-[var(--pdp-lib-accent-fg)]/30
-                         bg-[var(--pdp-lib-accent-soft)]
-                         text-[var(--pdp-lib-accent-fg)]
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
+                 border-[var(--pdp-lib-accent-fg)]/30
+                 bg-[var(--pdp-lib-accent-soft)]
+                 text-[var(--pdp-lib-accent-fg)]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
             >
               <ClipboardList className="size-6" aria-hidden="true" />
             </span>
@@ -802,16 +802,16 @@ const TeacherTasksPage = () => {
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={SPRING}
                 className="pdp-focus inline-flex h-11 items-center gap-2 rounded-xl
-                           border border-[var(--pdp-card-border)]
-                           bg-[var(--pdp-card-bg)] px-4
-                           text-sm font-semibold text-[var(--foreground)]
-                           ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                           shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
-                           transition-[border-color,color] duration-300
-                           hover:border-[var(--pdp-card-hover-br)]
-                           hover:text-[var(--pdp-lib-accent-fg)]
-                           focus-visible:outline-2 focus-visible:outline-offset-2
-                           focus-visible:outline-[var(--pdp-card-ring)]"
+                   border border-[var(--pdp-card-border)]
+                   bg-[var(--pdp-card-bg)] px-4
+                   text-sm font-semibold text-[var(--foreground)]
+                   ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                   shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
+                   transition-[border-color,color] duration-300
+                   hover:border-[var(--pdp-card-hover-br)]
+                   hover:text-[var(--pdp-lib-accent-fg)]
+                   focus-visible:outline-2 focus-visible:outline-offset-2
+                   focus-visible:outline-[var(--pdp-card-ring)]"
               >
                 <Users
                   className="size-5 text-[var(--pdp-lib-accent-fg)]"
@@ -838,8 +838,8 @@ const TeacherTasksPage = () => {
                     }
                     transition={SPRING}
                     className="absolute right-0 z-[70] mt-2 min-w-[220px] overflow-hidden rounded-2xl
-                               border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2
-                               shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+                       border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2
+                       shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl"
                   >
                     <li
                       role="option"
@@ -906,14 +906,14 @@ const TeacherTasksPage = () => {
               whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={SPRING}
               className="pdp-focus inline-flex h-11 items-center gap-2 rounded-xl
-                         border border-[var(--pdp-lib-accent-fg)]/40
-                         bg-[var(--pdp-lib-accent-soft)] px-4
-                         text-sm font-semibold text-[var(--pdp-lib-accent-fg)]
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
-                         transition-[border-color,background-color] duration-300
-                         hover:border-[var(--pdp-card-hover-br)]
-                         focus-visible:outline-2 focus-visible:outline-offset-2
-                         focus-visible:outline-[var(--pdp-card-ring)]"
+                 border border-[var(--pdp-lib-accent-fg)]/40
+                 bg-[var(--pdp-lib-accent-soft)] px-4
+                 text-sm font-semibold text-[var(--pdp-lib-accent-fg)]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
+                 transition-[border-color,background-color] duration-300
+                 hover:border-[var(--pdp-card-hover-br)]
+                 focus-visible:outline-2 focus-visible:outline-offset-2
+                 focus-visible:outline-[var(--pdp-card-ring)]"
             >
               <Plus className="size-5" aria-hidden="true" />
               Yangi vazifa yaratish
@@ -925,16 +925,16 @@ const TeacherTasksPage = () => {
               whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={SPRING}
               className="pdp-focus inline-flex h-11 items-center gap-2 rounded-xl
-                         border border-[var(--pdp-card-border)]
-                         bg-[var(--pdp-card-bg)] px-4
-                         text-sm font-semibold text-[var(--foreground)]
-                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
-                         transition-[border-color,color] duration-300
-                         hover:border-[var(--pdp-card-hover-br)]
-                         hover:text-[var(--pdp-lib-accent-fg)]
-                         focus-visible:outline-2 focus-visible:outline-offset-2
-                         focus-visible:outline-[var(--pdp-card-ring)]"
+                 border border-[var(--pdp-card-border)]
+                 bg-[var(--pdp-card-bg)] px-4
+                 text-sm font-semibold text-[var(--foreground)]
+                 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
+                 transition-[border-color,color] duration-300
+                 hover:border-[var(--pdp-card-hover-br)]
+                 hover:text-[var(--pdp-lib-accent-fg)]
+                 focus-visible:outline-2 focus-visible:outline-offset-2
+                 focus-visible:outline-[var(--pdp-card-ring)]"
             >
               <Plus className="size-5" aria-hidden="true" />
               Masala yaratish
@@ -942,6 +942,11 @@ const TeacherTasksPage = () => {
           </div>
         </motion.header>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
         {/* Two columns */}
         {(groupsError || hwError || probError || actionError) && (
           <p

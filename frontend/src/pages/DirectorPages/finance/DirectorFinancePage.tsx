@@ -516,7 +516,10 @@ export default function DirectorFinancePage() {
               </p>
             </div>
           </motion.div>
-
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           {/* ── Stats ── */}
           <motion.section
             variants={stagger}

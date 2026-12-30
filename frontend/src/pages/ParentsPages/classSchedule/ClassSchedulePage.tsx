@@ -8,7 +8,6 @@ import {
   type Variants,
 } from "motion/react";
 import {
-  ArrowLeft,
   Building2,
   CalendarDays,
   Clock,
@@ -351,6 +350,11 @@ const ClassSchedulePage = () => {
             </div>
           </motion.header>
 
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           {/* Timeline + lessons */}
           {lessons.length > 0 ? (
             <motion.section

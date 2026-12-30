@@ -271,6 +271,12 @@ export default function TeacherCoinsPage() {
           )}
         </motion.header>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           {/* Left: Gift Form */}
           <motion.section

@@ -432,7 +432,7 @@ export default function DirectorStudentsPage() {
                 animate={{ rotate: 0, scale: 1 }}
                 transition={spring}
                 className="grid size-14 shrink-0 place-items-center rounded-2xl
-                           bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
+                 bg-[var(--pdp-stat-accent-soft)] text-[var(--pdp-stat-accent-fg)]"
                 aria-hidden="true"
               >
                 <Users className="size-6" />
@@ -440,13 +440,13 @@ export default function DirectorStudentsPage() {
               <div>
                 <p
                   className="text-xs font-semibold uppercase tracking-[0.1em]
-                              text-[var(--pdp-stat-success)]"
+                    text-[var(--pdp-stat-success)]"
                 >
                   Talabalar bazasi
                 </p>
                 <h1
                   className="font-heading text-3xl font-bold tracking-[-0.02em]
-                               text-[var(--foreground)] sm:text-4xl"
+                     text-[var(--foreground)] sm:text-4xl"
                 >
                   Talabalar
                 </h1>
@@ -460,14 +460,20 @@ export default function DirectorStudentsPage() {
             <div className="flex items-center gap-3">
               <span
                 className="inline-flex h-11 items-center gap-2 rounded-full
-                               bg-[var(--pdp-stat-accent-soft)] px-4 text-sm
-                               font-medium text-[var(--pdp-stat-success)]"
+                 bg-[var(--pdp-stat-accent-soft)] px-4 text-sm
+                 font-medium text-[var(--pdp-stat-success)]"
               >
                 <Users className="size-5" aria-hidden="true" />
                 Jami: <Num value={12_840} /> nafar
               </span>
             </div>
           </motion.header>
+
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
 
           {/* ── Stats ── */}
           <motion.section

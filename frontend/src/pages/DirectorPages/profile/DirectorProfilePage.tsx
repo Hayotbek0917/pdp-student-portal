@@ -197,6 +197,12 @@ export default function DirectorProfilePage() {
           </motion.button>
         </motion.div>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+
         {/* Grid */}
         <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.4fr]">
           {/* LEFT: Profile card */}

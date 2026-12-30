@@ -333,6 +333,7 @@ export default function Reserved() {
                   )}
                   <Clock className="size-7" aria-hidden />
                 </motion.span>
+
                 <motion.h1
                   initial={
                     reduce ? false : { opacity: 0, y: 24, filter: "blur(10px)" }
@@ -344,9 +345,6 @@ export default function Reserved() {
                   {t("reserved.title")}
                 </motion.h1>
               </div>
-              <p className={`mt-3 text-sm sm:text-base ${MUTED}`}>
-                {t("reserved.subtitle")}
-              </p>
             </div>
 
             <AnimatePresence>
@@ -365,6 +363,24 @@ export default function Reserved() {
               )}
             </AnimatePresence>
           </header>
+
+          {/* white line — full width, без анимации */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
+
+          {/* заголовок секции записей */}
+          <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold tracking-tight text-[var(--foreground)] sm:text-xl">
+                {t("reserved.listTitle")}
+              </h2>
+              <p className={`mt-1 text-xs sm:text-sm ${MUTED}`}>
+                {t("reserved.listSubtitle")}
+              </p>
+            </div>
+          </div>
 
           {/* фильтр */}
           <LayoutGroup>

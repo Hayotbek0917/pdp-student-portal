@@ -664,6 +664,11 @@ const TeacherGroupsPage = () => {
             </div>
           </motion.header>
 
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           <motion.section
             variants={stagger}
             className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5"

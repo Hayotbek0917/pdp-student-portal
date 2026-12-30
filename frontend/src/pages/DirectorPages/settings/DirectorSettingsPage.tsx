@@ -1,7 +1,9 @@
 // src/pages/director/DirectorSettingsPage.tsx
 import { useState } from "react";
-import { Check, ChevronDown, Save } from "lucide-react";
+import { Check, ChevronDown, Loader2, LogOut, Save } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { authApi } from "../../../features/auth/api/auth.api";
+import { t } from "i18next";
 
 /* ---------------- Types & mock ---------------- */
 type RoleRow = {
@@ -167,7 +169,24 @@ function Toggle({
 export default function DirectorSettingsPage() {
   const reduced = useReducedMotion() ?? false;
   const [notifs, setNotifs] = useState(NOTIF_SETTINGS);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const reduce = useReducedMotion() ?? false;
 
+  const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
+
+  const FOCUS =
+    "pdp-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)]";
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await authApi.logout();
+    } finally {
+      setLoggingOut(false);
+      window.location.href = "/auth";
+    }
+  };
   const toggleNotif = (id: number) => {
     setNotifs((prev) =>
       prev.map((n) => (n.id === id ? { ...n, enabled: !n.enabled } : n)),
@@ -201,6 +220,12 @@ export default function DirectorSettingsPage() {
             O‘zgarishlarni saqlash
           </button>
         </motion.div>
+
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 relative top-[10px] block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
 
         {/* Grid */}
         <div className="mt-6 grid gap-5 lg:grid-cols-[1.05fr_1fr]">
@@ -329,6 +354,26 @@ export default function DirectorSettingsPage() {
                 </div>
               </div>
             </motion.section>
+            <motion.button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              whileHover={reduce ? undefined : { y: -2 }}
+              whileTap={reduce ? undefined : { scale: 0.98 }}
+              transition={spring}
+              className={`${FOCUS} flex w-full items-center justify-center gap-3 rounded-[24px] border-2 border-red-500/60 bg-[var(--pdp-card-bg)] px-6 py-4 text-base font-bold text-red-500 ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.10)] transition-colors hover:border-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:ring-white/[0.06]`}
+            >
+              {loggingOut ? (
+                <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="size-5" aria-hidden="true" />
+              )}
+              <span>
+                {loggingOut
+                  ? t("loggingOut", { defaultValue: "Chiqilmoqda..." })
+                  : t("logout", { defaultValue: "Chiqish" })}
+              </span>
+            </motion.button>
           </div>
 
           {/* RIGHT column */}

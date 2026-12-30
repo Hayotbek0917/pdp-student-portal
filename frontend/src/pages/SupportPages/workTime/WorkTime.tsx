@@ -237,6 +237,11 @@ export default function WorkTime() {
             {addButton}
           </motion.header>
 
+          {/* white line */}
+          <span
+            aria-hidden
+            className="mb-6 relative top-[15px] block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           <LayoutGroup>
             <nav className="scrollbar-hide my-6 flex gap-2 overflow-x-auto p-1">
               {(["all", ...days] as const).map((day) => (

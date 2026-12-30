@@ -139,6 +139,12 @@ export default function DirectorNotifciation() {
           </span>
         </motion.div>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+
         {/* Notifications list */}
         <ul className="mt-6 space-y-4">
           {NOTIFICATIONS.map((n, i) => {

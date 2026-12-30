@@ -190,6 +190,11 @@ export default function DirectorBranchesPageDetail() {
           </p>
         </motion.div>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6  relative top-[10px] block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
         {/* Top stat cards */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
           <StatCard

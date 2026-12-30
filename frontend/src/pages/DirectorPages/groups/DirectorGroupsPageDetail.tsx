@@ -275,6 +275,12 @@ export default function DirectorGroupsPageDetail() {
           </span>
         </motion.div>
 
+        {/* white line */}
+        <span
+          aria-hidden
+          className="mb-6 relative top-[10px]  block h-px w-full bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+
         {/* Filters */}
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 14 }}

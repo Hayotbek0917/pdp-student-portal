@@ -9,7 +9,7 @@ import {
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { CalendarClock, Clock, DoorOpen, Plus, Trash2 } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 import AddWorkTime, {
   type WorkTimePayload,
@@ -111,7 +111,7 @@ function SlotCard({
   onDelete: (id: number) => void;
   ref?: Ref<HTMLLIElement>; // нужен для mode="popLayout"
 }) {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
 
   return (
     <motion.li
@@ -174,7 +174,7 @@ function SlotCard({
 }
 
 export default function WorkTime() {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
   const reduce = useReducedMotion() ?? false;
 
   const [slots, setSlots] = useState<WorkSlot[]>(MOCK_SLOTS);

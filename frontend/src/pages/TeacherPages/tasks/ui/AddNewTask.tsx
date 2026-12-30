@@ -1,3 +1,4 @@
+// src/pages/teacher/ui/AddNewTask.tsx
 import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X, ClipboardList, Users, Check } from "lucide-react";
@@ -37,7 +38,7 @@ const GlassInput = memo(function GlassInput({
 }) {
   const [focused, setFocused] = useState(false);
   const base =
-    "relative flex items-start gap-2 rounded-[12px] border bg-[var(--pdp-stat-bg)] px-3.5 py-2.5 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] transition-[border-color,box-shadow] duration-300";
+    "relative flex items-start gap-2.5 rounded-xl border bg-[var(--pdp-stat-bg)] px-4 py-3 ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] transition-[border-color,box-shadow] duration-300";
   const state = focused
     ? "border-[var(--pdp-lib-accent-fg)]/50 shadow-[0_0_0_3px_var(--pdp-lib-accent-soft)]"
     : "border-[var(--pdp-card-border)]";
@@ -45,7 +46,7 @@ const GlassInput = memo(function GlassInput({
   return (
     <label className="block">
       {label && (
-        <span className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--pdp-stat-fg-muted)]">
+        <span className="mb-2 block text-sm font-semibold tracking-wide text-[var(--pdp-stat-fg-muted)]">
           {label}
         </span>
       )}
@@ -63,7 +64,7 @@ const GlassInput = memo(function GlassInput({
             onBlur={() => setFocused(false)}
             placeholder={placeholder}
             rows={rows}
-            className="w-full resize-none bg-transparent text-[12.5px] leading-relaxed outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 text-[var(--foreground)]"
+            className="w-full resize-none bg-transparent text-base leading-relaxed outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 text-[var(--foreground)]"
           />
         ) : (
           <input
@@ -73,7 +74,7 @@ const GlassInput = memo(function GlassInput({
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             placeholder={placeholder}
-            className="w-full bg-transparent text-[12.5px] outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 text-[var(--foreground)]"
+            className="w-full bg-transparent text-base outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 text-[var(--foreground)]"
           />
         )}
       </span>
@@ -82,7 +83,7 @@ const GlassInput = memo(function GlassInput({
           initial={{ scaleX: 0, opacity: 0 }}
           animate={{ scaleX: 1, opacity: 1 }}
           transition={{ duration: 0.3, ease: EASE }}
-          className="mt-1 block h-px origin-left bg-gradient-to-r from-[var(--pdp-lib-accent-fg)] to-transparent"
+          className="mt-1.5 block h-px origin-left bg-gradient-to-r from-[var(--pdp-lib-accent-fg)] to-transparent"
         />
       )}
     </label>
@@ -138,7 +139,7 @@ const AddNewTask = ({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
           initial={reduce ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -163,7 +164,7 @@ const AddNewTask = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.35, ease: EASE }}
-            className="group relative w-full max-w-[520px] overflow-hidden rounded-[26px] p-px outline-none"
+            className="group relative w-full max-w-[600px] overflow-hidden rounded-[32px] p-px outline-none"
           >
             {!reduce && (
               <span
@@ -174,10 +175,10 @@ const AddNewTask = ({
               </span>
             )}
 
-            <div className="relative overflow-hidden rounded-[25px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-card-hover-sh)]">
+            <div className="relative overflow-hidden rounded-[31px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-card-hover-sh)]">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full blur-3xl opacity-50"
+                className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full blur-3xl opacity-50"
                 style={{
                   background:
                     "radial-gradient(closest-side, rgba(34,197,94,0.35), transparent)",
@@ -188,21 +189,21 @@ const AddNewTask = ({
                 className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent dark:via-white/20"
               />
 
-              <div className="relative z-10 max-h-[85vh] overflow-y-auto p-5 sm:p-6">
+              <div className="relative z-10 max-h-[85vh] overflow-y-auto p-6 sm:p-8">
                 {/* Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]">
-                      <ClipboardList className="size-5" aria-hidden="true" />
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]">
+                      <ClipboardList className="size-6" aria-hidden="true" />
                     </span>
                     <div>
                       <h2
                         id="add-task-title"
-                        className="font-heading text-[18px] sm:text-[20px] font-bold tracking-[-0.02em] text-[var(--foreground)]"
+                        className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl"
                       >
                         Yangi vazifa yaratish
                       </h2>
-                      <p className="mt-0.5 text-[11px] sm:text-[12px] text-[var(--pdp-stat-fg-muted)]">
+                      <p className="mt-1 text-sm text-[var(--pdp-stat-fg-muted)]">
                         Uyga vazifa uchun guruh va tavsifni kiriting
                       </p>
                     </div>
@@ -217,27 +218,27 @@ const AddNewTask = ({
                     whileTap={reduce ? undefined : { scale: 0.92 }}
                     transition={SPRING}
                     aria-label="Yopish"
-                    className="pdp-focus grid size-9 shrink-0 place-items-center rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--pdp-stat-fg-muted)] ring-1 ring-inset ring-white/10 transition-[border-color,color] duration-300 hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] dark:ring-white/[0.06]"
+                    className="pdp-focus grid size-11 shrink-0 place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--pdp-stat-fg-muted)] ring-1 ring-inset ring-white/10 transition-[border-color,color] duration-300 hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] dark:ring-white/[0.06]"
                   >
-                    <X className="size-4" aria-hidden="true" />
+                    <X className="size-5" aria-hidden="true" />
                   </motion.button>
                 </div>
 
                 {/* Group */}
-                <div className="mt-5">
+                <div className="mt-6">
                   <label className="block">
-                    <span className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--pdp-stat-fg-muted)]">
+                    <span className="mb-2 block text-sm font-semibold tracking-wide text-[var(--pdp-stat-fg-muted)]">
                       Guruh
                     </span>
-                    <span className="relative flex items-center gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 py-2.5 ring-1 ring-inset ring-white/10 transition-[border-color] duration-300 focus-within:border-[var(--pdp-lib-accent-fg)]/50 dark:ring-white/[0.06]">
+                    <span className="relative flex items-center gap-2.5 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 py-3 ring-1 ring-inset ring-white/10 transition-[border-color] duration-300 focus-within:border-[var(--pdp-lib-accent-fg)]/50 dark:ring-white/[0.06]">
                       <Users
-                        className="size-4 shrink-0 text-[var(--pdp-stat-fg-muted)]"
+                        className="size-5 shrink-0 text-[var(--pdp-stat-fg-muted)]"
                         aria-hidden="true"
                       />
                       <select
                         value={group}
                         onChange={(e) => setGroup(e.target.value)}
-                        className="w-full bg-transparent text-[12.5px] text-[var(--foreground)] outline-none"
+                        className="w-full bg-transparent text-base text-[var(--foreground)] outline-none"
                       >
                         {groups.map((g) => (
                           <option key={g} value={g}>
@@ -250,11 +251,11 @@ const AddNewTask = ({
                 </div>
 
                 {/* Title */}
-                <div className="mt-4">
+                <div className="mt-5">
                   <GlassInput
                     label="Vazifa nomi"
                     icon={
-                      <ClipboardList className="size-4" aria-hidden="true" />
+                      <ClipboardList className="size-5" aria-hidden="true" />
                     }
                     value={title}
                     onChange={setTitle}
@@ -264,7 +265,7 @@ const AddNewTask = ({
                 </div>
 
                 {/* Description */}
-                <div className="mt-4">
+                <div className="mt-5">
                   <GlassInput
                     label="Tavsif"
                     value={description}
@@ -277,14 +278,14 @@ const AddNewTask = ({
                 </div>
 
                 {/* Footer */}
-                <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                   <motion.button
                     type="button"
                     onClick={onClose}
-                    whileHover={reduce ? undefined : { y: -1 }}
+                    whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.97 }}
                     transition={SPRING}
-                    className="pdp-focus inline-flex items-center justify-center gap-1.5 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 py-2.5 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 transition-[border-color,color] duration-300 hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--pdp-lib-accent-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] dark:ring-white/[0.06]"
+                    className="pdp-focus inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-5 text-sm font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 transition-[border-color,color] duration-300 hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--pdp-lib-accent-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] dark:ring-white/[0.06]"
                   >
                     Bekor qilish
                   </motion.button>
@@ -294,17 +295,17 @@ const AddNewTask = ({
                     onClick={handleSave}
                     disabled={!canSave}
                     whileHover={
-                      reduce || !canSave ? undefined : { y: -1, scale: 1.03 }
+                      reduce || !canSave ? undefined : { y: -2, scale: 1.03 }
                     }
                     whileTap={reduce || !canSave ? undefined : { scale: 0.97 }}
                     transition={SPRING}
-                    className={`pdp-focus inline-flex items-center justify-center gap-1.5 rounded-[12px] border px-4 py-2.5 text-[12px] font-semibold transition-[border-color,background-color,opacity] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] ${
+                    className={`pdp-focus inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold transition-[border-color,background-color,opacity] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pdp-card-ring)] ${
                       canSave
                         ? "border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)] hover:border-[var(--pdp-card-hover-br)]"
                         : "cursor-not-allowed border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--pdp-stat-fg-muted)] opacity-60"
                     }`}
                   >
-                    <Check className="size-4" aria-hidden="true" />
+                    <Check className="size-5" aria-hidden="true" />
                     Vazifani e'lon qilish
                   </motion.button>
                 </div>

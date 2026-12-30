@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useTranslation } from "react-i18next";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -171,7 +172,8 @@ const LessonBronSkeleton = () => (
 );
 
 export default function LessonBron() {
-  const { t, i18n } = useTranslation("lessonBron");
+  const { t } = useLazyTranslation("lessonBron");
+  const { i18n } = useTranslation();
   const reduce = useReducedMotion() ?? false;
   const todayIso = useMemo(() => getTodayIso(), []);
   const [viewMonth, setViewMonth] = useState(() => {

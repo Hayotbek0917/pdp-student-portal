@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, MapPin, Phone, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 
 interface ItemDetailModalProps {
@@ -44,7 +44,7 @@ export default function ItemDetailModal({
   errorMessage = null,
   onConfirm,
 }: ItemDetailModalProps) {
-  const { t } = useTranslation("studentItemDetailModal");
+  const { t } = useLazyTranslation("studentItemDetailModal");
   const fullName = useAuthStore((s) => s.user?.full_name) ?? "";
   const authPhone = useAuthStore((s) => s.user?.phone) ?? "";
 

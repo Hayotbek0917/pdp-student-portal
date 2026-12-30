@@ -1,4 +1,4 @@
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { LifeBuoy } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
@@ -13,7 +13,7 @@ type Props = Omit<
 >;
 
 export function DirectorSidebar(props: Props) {
-  const { t } = useTranslation("sidebar");
+  const { t, ready } = useLazyTranslation("sidebar");
   const openSupport = useSupportStore((s) => s.openSupport);
 
   const handleLogout = async () => {

@@ -110,6 +110,7 @@ function Popover({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (!open) return;
@@ -133,20 +134,25 @@ function Popover({
         aria-expanded={open}
         aria-label={`${label}: ${text}`}
         onClick={() => setOpen((v) => !v)}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.96 }}
-        className={`${FOCUS} inline-flex w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
+        whileHover={reduced ? undefined : { y: -2 }}
+        whileTap={reduced ? undefined : { scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 300, damping: 24 }}
+        className={`${FOCUS} inline-flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
       >
         <motion.span
           key={text}
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
           className="truncate"
         >
           {text}
         </motion.span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
-          <ChevronDown className="size-3.5" aria-hidden="true" />
+        <motion.span
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 22 }}
+        >
+          <ChevronDown className="size-4" aria-hidden="true" />
         </motion.span>
       </motion.button>
 
@@ -155,16 +161,16 @@ function Popover({
           <motion.div
             role="listbox"
             aria-label={label}
-            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{
               opacity: 0,
-              y: -8,
-              scale: 0.96,
-              transition: { duration: 0.14 },
+              y: -6,
+              scale: 0.97,
+              transition: { duration: 0.12 },
             }}
-            transition={spring}
-            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            className={`absolute left-0 z-[70] mt-1.5 w-full min-w-[240px] origin-top overflow-hidden rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2 shadow-[var(--pdp-card-hover-sh)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] ${panelClass}`}
           >
             {children(() => setOpen(false))}
           </motion.div>
@@ -191,14 +197,14 @@ function Option({
       onClick={onClick}
       whileHover={{ x: 3 }}
       whileTap={{ scale: 0.95 }}
-      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+      className={`flex w-full items-center justify-between gap-1 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
         selected
           ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
           : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
       }`}
     >
       <span className="truncate">{label}</span>
-      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+      {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
     </motion.button>
   );
 }
@@ -216,7 +222,7 @@ function Ring({
 }) {
   return (
     <div
-      className="relative grid size-[68px] shrink-0 place-items-center"
+      className="relative grid size-24 shrink-0 place-items-center"
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -250,7 +256,7 @@ function Ring({
           transition={{ duration: 1.3, ease: EASE, delay: 0.25 }}
         />
       </svg>
-      <span className="text-[14px] font-bold tabular-nums text-[var(--foreground)]">
+      <span className="text-lg font-bold tabular-nums text-[var(--foreground)]">
         <Num value={value} suffix="%" />
       </span>
     </div>
@@ -276,7 +282,7 @@ const LessonRow = memo(function LessonRow({
   const rowRef = useRef<HTMLLIElement | null>(null);
   const mx = useMotionValue(-300);
   const my = useMotionValue(-300);
-  const spotlight = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
 
   const handleMove = (e: React.PointerEvent<HTMLLIElement>) => {
     if (reduce || e.pointerType !== "mouse") return;
@@ -297,9 +303,9 @@ const LessonRow = memo(function LessonRow({
       variants={rise}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
-      whileHover={reduce ? undefined : { y: -2 }}
+      whileHover={reduce ? undefined : { y: -3 }}
       transition={spring}
-      className="group relative overflow-hidden rounded-[18px] p-px transition-[box-shadow] duration-300"
+      className="group relative overflow-hidden rounded-[24px] p-px transition-[box-shadow] duration-300"
     >
       {!reduce && !isCurrent && (
         <span
@@ -311,7 +317,7 @@ const LessonRow = memo(function LessonRow({
       )}
 
       <div
-        className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-[17px] px-4 py-3.5 transition-[border-color,box-shadow] duration-300 ${
+        className={`relative flex items-center justify-between gap-4 overflow-hidden rounded-[23px] px-5 py-4 transition-[border-color,box-shadow] duration-300 ${
           isCurrent
             ? "border border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)]"
             : "border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] group-hover:border-[var(--pdp-card-hover-br)]"
@@ -319,7 +325,7 @@ const LessonRow = memo(function LessonRow({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-10 size-36 rounded-full blur-2xl opacity-45 transition-transform duration-700 ease-out group-hover:scale-125 group-hover:translate-x-2 group-hover:translate-y-2"
+          className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full blur-2xl opacity-45 transition-transform duration-700 ease-out group-hover:scale-125 group-hover:translate-x-2 group-hover:translate-y-2"
           style={{
             background: isCurrent
               ? "radial-gradient(closest-side, rgba(34,197,94,0.35), transparent)"
@@ -347,9 +353,9 @@ const LessonRow = memo(function LessonRow({
           className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
         />
 
-        <div className="relative z-10 flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="relative z-10 flex min-w-0 items-center gap-4">
           <span
-            className="w-7 shrink-0 text-[12px] font-semibold tabular-nums"
+            className="w-8 shrink-0 text-sm font-semibold tabular-nums"
             style={{
               color: isCurrent
                 ? "var(--pdp-lib-accent-fg)"
@@ -364,7 +370,7 @@ const LessonRow = memo(function LessonRow({
           <motion.span
             whileHover={reduce ? undefined : { rotate: -6, scale: 1.1 }}
             transition={spring}
-            className={`grid size-10 shrink-0 place-items-center rounded-[12px] border transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`grid size-12 shrink-0 place-items-center rounded-xl border transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isDone
                 ? "border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                 : isCurrent
@@ -373,43 +379,41 @@ const LessonRow = memo(function LessonRow({
             } shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-6px_rgba(0,0,0,0.25)]`}
           >
             {isDone ? (
-              <CheckCircle2 className="size-5" aria-hidden="true" />
+              <CheckCircle2 className="size-6" aria-hidden="true" />
             ) : (
-              <PlayCircle className="size-5" aria-hidden="true" />
+              <PlayCircle className="size-6" aria-hidden="true" />
             )}
           </motion.span>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-[14px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[15px]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="truncate text-base font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-lg">
                 {lesson.title}
               </p>
               {isCurrent && (
-                <span className="relative inline-flex items-center gap-1 rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-card-bg)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--pdp-lib-accent-fg)]">
+                <span className="relative inline-flex items-center gap-1.5 rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-card-bg)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--pdp-lib-accent-fg)]">
                   {!reduce && (
-                    <span className="relative flex size-1.5">
+                    <span className="relative flex size-2">
                       <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-60" />
-                      <span className="relative size-1.5 rounded-full bg-current" />
+                      <span className="relative size-2 rounded-full bg-current" />
                     </span>
                   )}
                   Joriy
                 </span>
               )}
             </div>
-            <p className={`mt-1 truncate text-[11px] sm:text-[12px] ${MUTED}`}>
-              {lesson.meta}
-            </p>
+            <p className={`mt-1.5 truncate text-sm ${MUTED}`}>{lesson.meta}</p>
           </div>
         </div>
 
-        <div className="relative z-10 flex shrink-0 items-center gap-2">
+        <div className="relative z-10 flex shrink-0 items-center gap-3">
           <motion.button
             type="button"
             onClick={onOpenMaterial}
-            whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+            whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={spring}
-            className={`${FOCUS} rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-1.5 text-[11px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_12px_-8px_rgba(0,0,0,0.35)] transition-[border-color,color] duration-300 hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--pdp-lib-accent-fg)] dark:ring-white/[0.06] sm:text-[12px]`}
+            className={`${FOCUS} h-11 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_12px_-8px_rgba(0,0,0,0.35)] transition-[border-color,color] duration-300 hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--pdp-lib-accent-fg)] dark:ring-white/[0.06]`}
           >
             Material
           </motion.button>
@@ -417,10 +421,10 @@ const LessonRow = memo(function LessonRow({
           <motion.button
             type="button"
             onClick={onAdvance}
-            whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+            whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={spring}
-            className={`${FOCUS} inline-flex items-center gap-1 rounded-[10px] border px-3 py-1.5 text-[11px] font-semibold transition-[border-color,background-color,color] duration-300 sm:text-[12px] ${
+            className={`${FOCUS} inline-flex h-11 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold transition-[border-color,background-color,color] duration-300 ${
               isDone
                 ? "border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                 : isCurrent
@@ -430,13 +434,13 @@ const LessonRow = memo(function LessonRow({
           >
             {isDone ? (
               <>
-                <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                <CheckCircle2 className="size-4" aria-hidden="true" />
                 Tugallandi
               </>
             ) : isCurrent ? (
               <>
                 Davom etish
-                <ChevronRight className="size-3.5" aria-hidden="true" />
+                <ChevronRight className="size-4" aria-hidden="true" />
               </>
             ) : (
               "Boshlash"
@@ -452,10 +456,7 @@ const LessonRow = memo(function LessonRow({
 
 const TeacherLessonsPage = () => {
   const reduce = useReducedMotion() ?? false;
-  const {
-    data: apiGroups = [],
-    isError: groupsError,
-  } = useTeacherGroups();
+  const { data: apiGroups = [], isError: groupsError } = useTeacherGroups();
   const [selectedGroup, setActiveGroup] = useState<string>("");
   const [actionError, setActionError] = useState<string | null>(null);
   const activeGroup =
@@ -567,13 +568,13 @@ const TeacherLessonsPage = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
         >
           <motion.div
-            className="absolute -left-32 -top-40 size-[520px] rounded-full opacity-40 blur-[120px]"
+            className="absolute -left-32 -top-40 size-[600px] rounded-full opacity-40 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, var(--pdp-card-glow-a), transparent)",
@@ -582,7 +583,7 @@ const TeacherLessonsPage = () => {
             transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
           />
           <motion.div
-            className="absolute -bottom-48 -right-32 size-[560px] rounded-full opacity-35 blur-[120px]"
+            className="absolute -bottom-48 -right-32 size-[640px] rounded-full opacity-35 blur-[120px]"
             style={{
               background:
                 "radial-gradient(closest-side, var(--pdp-card-glow-b), transparent)",
@@ -601,38 +602,38 @@ const TeacherLessonsPage = () => {
           variants={stagger}
           initial="hidden"
           animate="show"
-          className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5"
+          className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 sm:gap-6"
         >
           {/* ── заголовок + селект группы + кнопка ── */}
           <motion.header
             variants={rise}
-            className="relative z-30 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+            className="relative z-30 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4">
               <motion.span
                 initial={{ rotate: -180, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={spring}
-                className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
               >
-                <BookOpen className="size-5" aria-hidden="true" />
+                <BookOpen className="size-6" aria-hidden="true" />
               </motion.span>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pdp-lib-accent-fg)]">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pdp-lib-accent-fg)]">
                   Ta'lim yo'lingiz
                 </p>
-                <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                <h1 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                   Guruhlar va Darslar
                 </h1>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <Popover
                 text={currentGroup.label}
                 label="Guruhni tanlash"
-                className="w-[170px] sm:w-[200px]"
-                panelClass="right-0 w-full min-w-[200px]"
+                className="w-[200px] sm:w-[240px]"
+                panelClass=""
               >
                 {(close) => (
                   <ul role="listbox" aria-label="Guruhni tanlash">
@@ -662,9 +663,9 @@ const TeacherLessonsPage = () => {
                 whileHover={reduce ? undefined : { y: -2 }}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={spring}
-                className={`${FOCUS} inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] px-3.5 py-2 text-[12px] font-semibold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)] transition-[border-color,background-color] duration-300 hover:border-[var(--pdp-card-hover-br)]`}
+                className={`${FOCUS} inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] px-5 text-sm font-semibold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)] transition-[border-color,background-color] duration-300 hover:border-[var(--pdp-card-hover-br)]`}
               >
-                <Plus className="size-4" aria-hidden="true" />
+                <Plus className="size-5" aria-hidden="true" />
                 Yangi dars qo'shish
               </motion.button>
             </div>
@@ -673,7 +674,7 @@ const TeacherLessonsPage = () => {
           {/* ── Summary card ── */}
           <motion.section
             variants={rise}
-            className="group relative overflow-hidden rounded-[22px] p-px"
+            className="group relative overflow-hidden rounded-[28px] p-px"
           >
             {!reduce && (
               <span
@@ -684,10 +685,10 @@ const TeacherLessonsPage = () => {
               </span>
             )}
 
-            <div className="relative flex flex-col gap-4 overflow-hidden rounded-[21px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-4 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative flex flex-col gap-5 overflow-hidden rounded-[27px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-5 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full opacity-45 blur-2xl transition-transform duration-700 ease-out group-hover:scale-125"
+                className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full opacity-45 blur-2xl transition-transform duration-700 ease-out group-hover:scale-125"
                 style={{
                   background:
                     "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
@@ -698,39 +699,39 @@ const TeacherLessonsPage = () => {
                 className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
               />
 
-              <div className="relative z-10 flex items-center gap-3.5">
+              <div className="relative z-10 flex items-center gap-4">
                 <motion.span
                   whileHover={reduce ? undefined : { rotate: -6, scale: 1.1 }}
                   transition={spring}
-                  className="grid size-12 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
+                  className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
                 >
-                  <Users className="size-5" aria-hidden="true" />
+                  <Users className="size-6" aria-hidden="true" />
                 </motion.span>
                 <div>
-                  <h2 className="font-heading text-[16px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[18px]">
+                  <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                     {currentGroup.label}
                   </h2>
-                  <p className={`mt-0.5 text-[11px] sm:text-[12px] ${MUTED}`}>
+                  <p className={`mt-1 text-sm ${MUTED}`}>
                     Mentor: {currentGroup.mentor} • {currentGroup.modulesInfo}
                   </p>
                 </div>
               </div>
 
-              <div className="relative z-10 flex w-full max-w-[340px] items-center gap-4">
+              <div className="relative z-10 flex w-full max-w-[420px] items-center gap-5">
                 <Ring
                   value={currentGroup.progress}
                   label={`${currentGroup.label} progress`}
                   reduce={reduce}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="mb-1.5 flex items-center justify-between text-[11px] sm:text-[12px]">
+                  <div className="mb-2 flex items-center justify-between text-sm">
                     <span className={MUTED}>Umumiy progress</span>
                     <span className="font-semibold tabular-nums text-[var(--pdp-lib-accent-fg)]">
                       <Num value={currentGroup.progress} suffix="%" />
                     </span>
                   </div>
                   <div
-                    className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+                    className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
                     role="progressbar"
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -761,7 +762,7 @@ const TeacherLessonsPage = () => {
                       )}
                     </motion.div>
                   </div>
-                  <p className={`mt-1.5 text-right text-[11px] ${MUTED}`}>
+                  <p className={`mt-2 text-right text-xs ${MUTED}`}>
                     {currentGroup.progressNote}
                   </p>
                 </div>
@@ -772,18 +773,18 @@ const TeacherLessonsPage = () => {
           {/* ── Список уроков (как Talabalar-секция) ── */}
           <motion.section
             variants={rise}
-            className={`${CARD} @container overflow-hidden rounded-[22px]`}
+            className={`${CARD} @container overflow-hidden rounded-[32px]`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-[10px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
-                  <BookOpen className="size-4" aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-6">
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 place-items-center rounded-xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                  <BookOpen className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                   Darslar ro'yxati
                 </h2>
               </div>
-              <p className={`text-[11px] ${MUTED}`}>
+              <p className={`text-sm ${MUTED}`}>
                 {lessons.filter((l) => l.status === "done").length} /{" "}
                 {lessons.length} tugallangan
               </p>
@@ -792,7 +793,7 @@ const TeacherLessonsPage = () => {
             {(groupsError || actionError) && (
               <p
                 role="alert"
-                className="mx-4 mb-3 rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500 sm:mx-5"
+                className="mx-5 mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500 sm:mx-6"
               >
                 {actionError ||
                   "Guruhlarni yuklab bo'lmadi (server/API xatosi). Backend yangilanganini va ishlayotganini tekshiring."}
@@ -801,7 +802,7 @@ const TeacherLessonsPage = () => {
 
             <motion.ul
               variants={stagger}
-              className="space-y-3 px-4 pb-4 sm:px-5 sm:pb-5"
+              className="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6"
             >
               {lessons.map((lesson) => (
                 <LessonRow

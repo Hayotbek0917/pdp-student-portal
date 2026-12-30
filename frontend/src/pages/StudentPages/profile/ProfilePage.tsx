@@ -50,7 +50,7 @@ import {
 } from "../../../shared/api/queries/student.queries";
 import type { CertificateItem } from "../../../shared/api/student.api";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const stagger: Variants = {
   hidden: {},
@@ -116,7 +116,7 @@ function Card({
 }
 
 function BillingBlock({ balanceValue }: { balanceValue: number }) {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
 
   return (
     <div className="mt-6 border-t border-[var(--settings-border)] pt-6">
@@ -144,7 +144,7 @@ const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
 function HeroCard({ profile }: { profile: StudentProfileResponse | null }) {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
   const authUser = useAuthStore((s) => s.user);
   const uploadAvatarMutation = useUploadAvatarMutation();
   const deleteAvatarMutation = useDeleteAvatarMutation();
@@ -322,7 +322,7 @@ function HeroCard({ profile }: { profile: StudentProfileResponse | null }) {
 }
 
 function CertificatesSection({ studentName }: { studentName: string }) {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
   const { data: certificates = [], isLoading } = useCertificatesQuery();
   const [selected, setSelected] = useState<CertificateItem | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -473,7 +473,7 @@ function CertificatesSection({ studentName }: { studentName: string }) {
 }
 
 function SkillsSection({ initialSkills }: { initialSkills: string[] }) {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
   const updateSettingsMutation = useUpdateStudentSettingsMutation();
   const [draftSkills, setDraftSkills] = useState<string[] | null>(null);
   const [editing, setEditing] = useState(false);
@@ -641,7 +641,7 @@ function SkillsSection({ initialSkills }: { initialSkills: string[] }) {
 }
 
 function ContactSection({ profile }: { profile: StudentProfileResponse | null }) {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
   const authUser = useAuthStore((s) => s.user);
 
   const contacts: { label: string; value: string; icon: LucideIcon }[] = [
@@ -717,7 +717,7 @@ function ContactSection({ profile }: { profile: StudentProfileResponse | null })
 }
 
 function LogoutSection() {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -776,7 +776,7 @@ const ProfileSkeleton = () => (
 );
 
 export default function ProfilePage() {
-  const { t } = useTranslation("studentProfile");
+  const { t } = useLazyTranslation("studentProfile");
   const authUser = useAuthStore((s) => s.user);
   const { data: profile = null, isLoading } = useStudentProfileQuery();
 

@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useVacanciesQuery } from "../../../shared/api/queries/student.queries";
 import type { VacancyItem } from "../../../shared/api/student.api";
 
@@ -79,7 +79,7 @@ const ListSkeleton = () => (
 );
 
 function VacancyCard({ v }: { v: Vacancy }) {
-  const { t } = useTranslation("studentVacancy");
+  const { t } = useLazyTranslation("studentVacancy");
 
   return (
     <motion.li
@@ -190,7 +190,7 @@ function VacancyCard({ v }: { v: Vacancy }) {
 }
 
 export default function VacancyPage() {
-  const { t } = useTranslation("studentVacancy");
+  const { t } = useLazyTranslation("studentVacancy");
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isFetching, isError, refetch } = useVacanciesQuery({

@@ -1,6 +1,6 @@
 import { type ReactNode, memo } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { safeArray } from "../../../shared/utils/safe-array";
 import { LibraryItem } from "../types/dashboard.types";
 import { Play, Headphones, BookOpen } from "lucide-react";
@@ -85,7 +85,7 @@ export interface LibrarySectionProps {
 }
 
 function LibrarySectionBase({ items }: LibrarySectionProps) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
   const list = safeArray(items);
   const [podcast, video, book] = list;

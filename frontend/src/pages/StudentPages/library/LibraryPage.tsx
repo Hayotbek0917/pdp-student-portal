@@ -27,7 +27,7 @@ import {
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { usePagination } from "../../../shared/hooks/usePagination";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useLibraryQuery } from "../../../shared/api/queries/student.queries";
 import type { LibraryResourceItem } from "../../../shared/api/student.api";
 import {
@@ -244,7 +244,7 @@ function BookCard({
   reduce: boolean;
   onClick: () => void;
 }) {
-  const { t } = useTranslation("studentLibrary");
+  const { t } = useLazyTranslation("studentLibrary");
   const [imgFailed, setImgFailed] = useState(false);
   const extra = getBookExtraDetails(book.title);
   const category = resolveBookCategory(book.title, book.meta);
@@ -371,7 +371,7 @@ function BookDetailModal({
   book: LibraryResourceItem | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation("studentLibrary");
+  const { t } = useLazyTranslation("studentLibrary");
   const [failedBookId, setFailedBookId] = useState<number | null>(null);
   const extra = book ? getBookExtraDetails(book.title) : null;
   const category = book ? resolveBookCategory(book.title, book.meta) : "uzbek";
@@ -664,7 +664,7 @@ function Pagination({
 }
 
 export default function LibraryPage() {
-  const { t } = useTranslation("studentLibrary");
+  const { t } = useLazyTranslation("studentLibrary");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<FilterTab>("all");
   const [selectedBook, setSelectedBook] = useState<LibraryResourceItem | null>(

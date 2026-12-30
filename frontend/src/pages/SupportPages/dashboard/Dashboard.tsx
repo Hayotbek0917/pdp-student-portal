@@ -8,7 +8,7 @@ import {
   useTransform,
   type Variants,
 } from "framer-motion";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import confetti from "canvas-confetti";
 
 import { SupportWelcomeHeader } from "../../../features/support-dashboard/components/SupportWelcomeHeader";
@@ -158,7 +158,7 @@ function HeroBackdrop({ isDark }: { isDark: boolean }) {
 /* ------------------------------- PAGE -------------------------------- */
 
 export default function SupportDashboardPage() {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
   const reduce = useReducedMotion() ?? false;
   const isDark = useIsDark();
 

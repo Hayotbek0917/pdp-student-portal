@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { isAxiosError } from "axios";
+
 import {
   motion,
   AnimatePresence,
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { Button } from "../../../shared/ui/Button/Button";
 import {
   useStudentLessonsQuery,
@@ -173,7 +174,7 @@ function VideoModal({
   isCompleting: boolean;
   completeError: string | null;
 }) {
-  const { t } = useTranslation("studentLessons");
+  const { t } = useLazyTranslation("studentLessons");
   const [endedLessonId, setEndedLessonId] = useState<number | null>(null);
   const [watchedState, setWatchedState] = useState<{
     lessonId: number;
@@ -450,7 +451,7 @@ function LessonRow({
   reduce: boolean;
   onPlay: (lesson: Lesson) => void;
 }) {
-  const { t } = useTranslation("studentLessons");
+  const { t } = useLazyTranslation("studentLessons");
 
   const isContinue = lesson.status === "continue";
   const isLocked = lesson.status === "locked";
@@ -695,7 +696,7 @@ function LessonRow({
 }
 
 export default function LessonsPage() {
-  const { t } = useTranslation("studentLessons");
+  const { t } = useLazyTranslation("studentLessons");
   const { data: res, isLoading } = useStudentLessonsQuery();
   const updateProgressMutation = useUpdateLessonProgressMutation();
   const [activeLessonId, setActiveLessonId] = useState<number | null>(null);

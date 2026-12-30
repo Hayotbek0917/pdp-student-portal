@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import {
   useEventsQuery,
   useRegisterEventMutation,
@@ -73,7 +73,7 @@ type EventItem = {
 };
 
 const EventTicket = ({ event }: { event: EventItem }) => {
-  const { t } = useTranslation("studentEvents");
+  const { t } = useLazyTranslation("studentEvents");
   const registerMutation = useRegisterEventMutation();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const rotateX = useSpring(useMotionValue(0), { stiffness: 260, damping: 24 });
@@ -291,7 +291,7 @@ const EventsSkeleton = () => (
 );
 
 export default function EventsPage() {
-  const { t } = useTranslation("studentEvents");
+  const { t } = useLazyTranslation("studentEvents");
   const { data: apiEvents = [], isLoading, isError } = useEventsQuery();
 
   const events: EventItem[] = useMemo(

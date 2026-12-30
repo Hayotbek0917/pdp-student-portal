@@ -1,3 +1,4 @@
+// src/pages/teacher/TeacherNotification.tsx
 import {
   memo,
   useEffect,
@@ -92,8 +93,8 @@ const ChatListItem = memo(function ChatListItem({
       type="button"
       variants={itemVariants}
       onClick={onSelect}
-      className={`pdp-focus group relative flex w-full items-center gap-3 rounded-[14px] border
-                  px-3 py-2.5 text-left transition-colors duration-200
+      className={`pdp-focus group relative flex w-full items-center gap-3 rounded-xl border
+                  px-4 py-3 text-left transition-colors duration-200
                   ${
                     reduce
                       ? ""
@@ -114,7 +115,7 @@ const ChatListItem = memo(function ChatListItem({
       }
     >
       <span
-        className="relative grid size-10 shrink-0 place-items-center rounded-full border text-[11px] font-bold"
+        className="relative grid size-12 shrink-0 place-items-center rounded-full border text-sm font-bold"
         style={{
           backgroundColor: "rgba(34,197,94,0.12)",
           borderColor: "rgba(34,197,94,0.3)",
@@ -124,8 +125,8 @@ const ChatListItem = memo(function ChatListItem({
         {chat.initial}
         {chat.unread ? (
           <span
-            className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full
-                       bg-[#22c55e] text-[9px] font-bold text-[#06210f]"
+            className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full
+                       bg-[#22c55e] text-[11px] font-bold text-[#06210f]"
           >
             {chat.unread}
           </span>
@@ -135,20 +136,20 @@ const ChatListItem = memo(function ChatListItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <p
-            className="truncate text-[12.5px] font-semibold"
+            className="truncate text-sm font-semibold"
             style={{ color: "var(--foreground)" }}
           >
             {chat.name}
           </p>
           <span
-            className="shrink-0 text-[10px]"
+            className="shrink-0 text-xs"
             style={{ color: "var(--pdp-stat-fg-muted)" }}
           >
             {chat.time}
           </span>
         </div>
         <p
-          className="mt-0.5 truncate text-[11px]"
+          className="mt-1 truncate text-sm"
           style={{ color: "var(--pdp-stat-fg-muted)" }}
         >
           {chat.preview}
@@ -165,19 +166,19 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
         href={att.url}
         target="_blank"
         rel="noreferrer"
-        className="mt-2 block overflow-hidden rounded-[10px] border"
+        className="mt-2 block overflow-hidden rounded-xl border"
         style={{ borderColor: "var(--pdp-card-border)" }}
       >
         <img
           src={att.url}
           alt={att.name}
-          className="max-h-48 w-full object-cover"
+          className="max-h-64 w-full object-cover"
         />
         <span
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px]"
+          className="flex items-center gap-2 px-3 py-2 text-xs"
           style={{ color: "var(--pdp-stat-fg-muted)" }}
         >
-          <ImageIcon className="size-3" />
+          <ImageIcon className="size-4" />
           {att.name} • {(att.size / 1024).toFixed(2)} KB
         </span>
       </a>
@@ -190,18 +191,18 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
       target="_blank"
       rel="noreferrer"
       download={att.name}
-      className="mt-2 flex items-center gap-2 rounded-[10px] border px-3 py-2
-                 text-[11px] transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
+      className="mt-2 flex items-center gap-2.5 rounded-xl border px-3 py-2.5
+                 text-sm transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
       style={{
         backgroundColor: "var(--pdp-card-bg)",
         borderColor: "var(--pdp-card-border)",
         color: "var(--foreground)",
       }}
     >
-      <FileText className="size-4 shrink-0 text-[#4ade80]" />
+      <FileText className="size-5 shrink-0 text-[#4ade80]" />
       <span className="truncate">{att.name}</span>
       <span
-        className="ml-auto shrink-0 text-[10px]"
+        className="ml-auto shrink-0 text-xs"
         style={{ color: "var(--pdp-stat-fg-muted)" }}
       >
         {(att.size / 1024).toFixed(2)} KB
@@ -232,20 +233,20 @@ const MessageBubble = memo(function MessageBubble({
 
   return (
     <div className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-      <div className="mb-1 flex items-center gap-2 text-[10px]">
+      <div className="mb-1.5 flex items-center gap-2 text-xs">
         <span style={{ color: "var(--pdp-stat-fg-muted)" }}>
           {msg.author} • {msg.time}
         </span>
         {msg.pinned && (
           <span className="inline-flex items-center gap-1 text-[#4ade80]">
-            <Pin className="size-3" /> Pin
+            <Pin className="size-3.5" /> Pin
           </span>
         )}
       </div>
 
       <div
-        className={`group relative max-w-[85%] rounded-[12px] border px-3.5 py-2.5
-                    text-[12px] leading-relaxed`}
+        className={`group relative max-w-[85%] rounded-2xl border px-4 py-3
+                    text-sm leading-relaxed`}
         style={
           isMe
             ? {
@@ -261,23 +262,23 @@ const MessageBubble = memo(function MessageBubble({
         }
       >
         {editing ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              rows={2}
-              className="w-full resize-none rounded-[8px] border bg-transparent px-2 py-1.5
-                         text-[12px] outline-none"
+              rows={3}
+              className="w-full resize-none rounded-lg border bg-transparent px-3 py-2
+                         text-sm outline-none"
               style={{ borderColor: "var(--pdp-card-border)" }}
             />
-            <div className="flex items-center gap-1.5 self-end">
+            <div className="flex items-center gap-2 self-end">
               <button
                 type="button"
                 onClick={saveEdit}
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#22c55e] px-2 py-1
-                           text-[10px] font-semibold text-[#06210f]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#22c55e] px-3 py-1.5
+                           text-xs font-semibold text-[#06210f]"
               >
-                <Check className="size-3" /> Saqlash
+                <Check className="size-4" /> Saqlash
               </button>
               <button
                 type="button"
@@ -285,14 +286,14 @@ const MessageBubble = memo(function MessageBubble({
                   setDraft(msg.text);
                   setEditing(false);
                 }}
-                className="inline-flex items-center gap-1 rounded-[6px] border px-2 py-1
-                           text-[10px] font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5
+                           text-xs font-semibold"
                 style={{
                   borderColor: "var(--pdp-card-border)",
                   color: "var(--pdp-stat-fg-muted)",
                 }}
               >
-                <X className="size-3" /> Bekor
+                <X className="size-4" /> Bekor
               </button>
             </div>
           </div>
@@ -303,8 +304,8 @@ const MessageBubble = memo(function MessageBubble({
 
             {/* Action buttons on hover */}
             <div
-              className="absolute -top-2.5 right-2 hidden items-center gap-1 rounded-full border
-                         px-1.5 py-0.5 shadow-sm group-hover:flex"
+              className="absolute -top-3 right-2 hidden items-center gap-1 rounded-full border
+                         px-2 py-1 shadow-sm group-hover:flex"
               style={{
                 backgroundColor: "var(--pdp-card-bg)",
                 borderColor: "var(--pdp-card-border)",
@@ -314,21 +315,21 @@ const MessageBubble = memo(function MessageBubble({
                 type="button"
                 onClick={() => setEditing(true)}
                 title="Tahrirlash"
-                className="grid size-5 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
+                className="grid size-7 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
                 style={{ color: "var(--pdp-stat-fg-muted)" }}
               >
-                <Pencil className="size-3" />
+                <Pencil className="size-4" />
               </button>
               <button
                 type="button"
                 onClick={() => onPin(msg.id)}
                 title="Pin qilish"
-                className="grid size-5 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
+                className="grid size-7 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
                 style={{
                   color: msg.pinned ? "#4ade80" : "var(--pdp-stat-fg-muted)",
                 }}
               >
-                <Pin className="size-3" />
+                <Pin className="size-4" />
               </button>
             </div>
           </>
@@ -660,11 +661,11 @@ const TeacherNotification = () => {
   const pinnedMessage = activeChat?.messages.find((m) => m.pinned);
 
   return (
-    <main className="pdp-app-bg min-h-screen w-full px-3 py-4 sm:px-5 sm:py-6">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col">
+    <main className="pdp-app-bg min-h-screen w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col">
         <section
-          className="grid min-h-[640px] grid-cols-1 overflow-hidden rounded-[18px] border
-                     md:grid-cols-[320px_minmax(0,1fr)]"
+          className="grid min-h-[720px] grid-cols-1 overflow-hidden rounded-[32px] border
+                     md:grid-cols-[360px_minmax(0,1fr)]"
           style={{
             backgroundColor: "var(--pdp-card-bg)",
             borderColor: "var(--pdp-card-border)",
@@ -675,15 +676,15 @@ const TeacherNotification = () => {
             className="flex flex-col border-b md:border-b-0 md:border-r"
             style={{ borderColor: "var(--pdp-card-border)" }}
           >
-            <div className="flex items-center justify-between px-4 pb-3 pt-4">
+            <div className="flex items-center justify-between px-5 pb-4 pt-5">
               <h2
-                className="font-heading text-[18px] font-bold tracking-[-0.02em]"
+                className="font-heading text-xl font-bold tracking-[-0.02em]"
                 style={{ color: "var(--foreground)" }}
               >
                 Xabarlar
               </h2>
               <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                className="rounded-full px-3 py-1 text-xs font-semibold"
                 style={{
                   backgroundColor: "rgba(34,197,94,0.14)",
                   color: "#4ade80",
@@ -693,23 +694,23 @@ const TeacherNotification = () => {
               </span>
             </div>
 
-            <div className="px-3 pb-2">
+            <div className="px-4 pb-3">
               <div
-                className="flex items-center gap-2 rounded-[10px] border px-3 py-2"
+                className="flex items-center gap-2.5 rounded-xl border px-4 py-3"
                 style={{
                   backgroundColor: "var(--pdp-stat-bg)",
                   borderColor: "var(--pdp-card-border)",
                 }}
               >
                 <Search
-                  className="size-3.5"
+                  className="size-5"
                   style={{ color: "var(--pdp-stat-fg-muted)" }}
                 />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Qidirish..."
-                  className="w-full bg-transparent text-[12px] outline-none"
+                  className="w-full bg-transparent text-sm outline-none"
                   style={{ color: "var(--foreground)" }}
                 />
               </div>
@@ -719,7 +720,7 @@ const TeacherNotification = () => {
               variants={listVariants}
               initial={reduce ? false : "hidden"}
               animate="show"
-              className="flex-1 space-y-1 overflow-y-auto px-2 pb-3"
+              className="flex-1 space-y-1.5 overflow-y-auto px-3 pb-4"
             >
               {filteredChats.map((chat) => (
                 <ChatListItem
@@ -734,14 +735,14 @@ const TeacherNotification = () => {
           </aside>
 
           {/* RIGHT: conversation */}
-          <div className="flex min-h-[500px] flex-col">
+          <div className="flex min-h-[600px] flex-col">
             {/* Chat header */}
             <div
-              className="flex items-center gap-3 border-b px-4 py-3"
+              className="flex items-center gap-4 border-b px-5 py-4"
               style={{ borderColor: "var(--pdp-card-border)" }}
             >
               <span
-                className="grid size-9 place-items-center rounded-full border text-[11px] font-bold"
+                className="grid size-12 place-items-center rounded-full border text-sm font-bold"
                 style={{
                   backgroundColor: "rgba(34,197,94,0.12)",
                   borderColor: "rgba(34,197,94,0.3)",
@@ -752,13 +753,13 @@ const TeacherNotification = () => {
               </span>
               <div>
                 <p
-                  className="text-[13px] font-semibold"
+                  className="text-base font-semibold"
                   style={{ color: "var(--foreground)" }}
                 >
                   {activeChat?.name ?? ""}
                 </p>
-                <p className="flex items-center gap-1 text-[10px] text-[#4ade80]">
-                  <span className="size-1.5 rounded-full bg-[#22c55e]" />
+                <p className="flex items-center gap-1.5 text-sm text-[#4ade80]">
+                  <span className="size-2 rounded-full bg-[#22c55e]" />
                   {activeChat?.online ? "Onlayn" : "Oflayn"}
                 </p>
               </div>
@@ -767,14 +768,14 @@ const TeacherNotification = () => {
             {/* Pinned banner */}
             {pinnedMessage && (
               <div
-                className="flex items-center gap-2 border-b px-4 py-2 text-[11px]"
+                className="flex items-center gap-2.5 border-b px-5 py-3 text-sm"
                 style={{
                   borderColor: "var(--pdp-card-border)",
                   backgroundColor: "rgba(34,197,94,0.06)",
                   color: "var(--pdp-stat-fg-muted)",
                 }}
               >
-                <Pin className="size-3 text-[#4ade80]" />
+                <Pin className="size-4 text-[#4ade80]" />
                 <span className="truncate">
                   <span className="font-semibold text-[#4ade80]">
                     {pinnedMessage.author}:
@@ -785,7 +786,7 @@ const TeacherNotification = () => {
             )}
 
             {/* Messages */}
-            <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
               {(activeChat?.messages ?? []).map((msg) => (
                 <MessageBubble
                   key={msg.id}
@@ -798,28 +799,28 @@ const TeacherNotification = () => {
 
             {/* Input area */}
             <div
-              className="border-t px-3 py-3 sm:px-4"
+              className="border-t px-4 py-4 sm:px-5"
               style={{ borderColor: "var(--pdp-card-border)" }}
             >
               {fileError && (
-                <p className="mb-1.5 text-[10px] font-semibold text-[#ef4444]">
+                <p className="mb-2 text-sm font-semibold text-[#ef4444]">
                   {fileError}
                 </p>
               )}
 
               {pendingFile && (
                 <div
-                  className="mb-2 flex items-center justify-between gap-2 rounded-[10px] border px-3 py-2"
+                  className="mb-3 flex items-center justify-between gap-3 rounded-xl border px-4 py-3"
                   style={{
                     backgroundColor: "var(--pdp-stat-bg)",
                     borderColor: "var(--pdp-card-border)",
                   }}
                 >
-                  <span className="flex min-w-0 items-center gap-2 text-[11px]">
+                  <span className="flex min-w-0 items-center gap-2.5 text-sm">
                     {pendingFile.isImage ? (
-                      <ImageIcon className="size-3.5 shrink-0 text-[#4ade80]" />
+                      <ImageIcon className="size-5 shrink-0 text-[#4ade80]" />
                     ) : (
-                      <FileText className="size-3.5 shrink-0 text-[#4ade80]" />
+                      <FileText className="size-5 shrink-0 text-[#4ade80]" />
                     )}
                     <span
                       className="truncate"
@@ -834,21 +835,21 @@ const TeacherNotification = () => {
                   <button
                     type="button"
                     onClick={() => setPendingFile(null)}
-                    className="grid size-5 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
+                    className="grid size-8 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
                     style={{ color: "var(--pdp-stat-fg-muted)" }}
                   >
-                    <X className="size-3" />
+                    <X className="size-4" />
                   </button>
                 </div>
               )}
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Xabar yozing..."
-                  className="flex-1 rounded-[12px] border px-3.5 py-2.5 text-[12px] outline-none"
+                  className="flex-1 rounded-xl border px-4 py-3 text-sm outline-none"
                   style={{
                     backgroundColor: "var(--pdp-stat-bg)",
                     borderColor: "var(--pdp-card-border)",
@@ -868,7 +869,7 @@ const TeacherNotification = () => {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   title="Fayl yoki rasm yuklash (maks 1 KB)"
-                  className="pdp-focus grid size-10 shrink-0 place-items-center rounded-[10px] border
+                  className="pdp-focus grid size-12 shrink-0 place-items-center rounded-xl border
                              transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
                   style={{
                     backgroundColor: "var(--pdp-stat-bg)",
@@ -876,19 +877,19 @@ const TeacherNotification = () => {
                     color: "var(--pdp-stat-fg-muted)",
                   }}
                 >
-                  <Paperclip className="size-4" />
+                  <Paperclip className="size-5" />
                 </button>
 
                 {/* Send button */}
                 <button
                   type="button"
                   onClick={sendMessage}
-                  className="pdp-focus inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[10px]
-                             bg-[#22c55e] px-4 text-[12px] font-semibold text-[#06210f]
+                  className="pdp-focus inline-flex h-12 shrink-0 items-center gap-2 rounded-xl
+                             bg-[#22c55e] px-5 text-sm font-semibold text-[#06210f]
                              transition-colors hover:bg-[#16a34a] active:scale-[0.98]"
                 >
                   Yuborish
-                  <Send className="size-3.5" />
+                  <Send className="size-4" />
                 </button>
               </div>
             </div>

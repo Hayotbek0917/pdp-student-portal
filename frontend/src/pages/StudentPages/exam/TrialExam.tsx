@@ -18,7 +18,7 @@ import {
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import {
   useTrialQuestionsQuery,
   useToggleTrialQuestionMutation,
@@ -108,7 +108,7 @@ const TrialExamSkeleton = () => {
 };
 
 export default function TrialExam() {
-  const { t } = useTranslation("studentTrialExam");
+  const { t } = useLazyTranslation("studentTrialExam");
   const { data, isLoading } = useTrialQuestionsQuery();
   const toggleMutation = useToggleTrialQuestionMutation();
 

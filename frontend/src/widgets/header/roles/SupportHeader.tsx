@@ -1,7 +1,7 @@
 // src/widgets/header/roles/SupportHeader.tsx
 import { motion, useReducedMotion } from "motion/react";
 import { Menu, Bell, MessageCircle, User } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
@@ -10,7 +10,7 @@ import type { HeaderProps } from "../Header";
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 export function SupportHeader({ onOpenMobileMenu, isMobileOpen }: HeaderProps) {
-  const { t } = useTranslation();
+  const { t, ready } = useLazyTranslation("header");
   const reduce = useReducedMotion() ?? false;
 
   return (

@@ -5,7 +5,7 @@ import {
   type ReactElement,
 } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { safeArray } from "../../../shared/utils/safe-array";
 import { WeeklyActivity } from "../types/dashboard.types";
 import type { TFunction } from "i18next";
@@ -52,7 +52,7 @@ export interface WeeklyActivityChartProps {
 }
 
 function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const items = safeArray(data);
   const reduce = useReducedMotion() ?? false;
 

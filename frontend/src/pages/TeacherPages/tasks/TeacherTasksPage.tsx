@@ -1,3 +1,4 @@
+// src/pages/teacher/TeacherTasksPage.tsx
 import { memo, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
@@ -91,7 +92,7 @@ const GlassPanel = memo(function GlassPanel({
   const tiltY = useMotionValue(0);
   const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24 });
   const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24 });
-  const spotlight = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+  const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
 
   useEffect(
     () => () => {
@@ -131,7 +132,7 @@ const GlassPanel = memo(function GlassPanel({
       onPointerLeave={handleLeave}
       variants={cardVariants}
       style={{ rotateX, rotateY, transformPerspective: 1000 }}
-      className={`group relative overflow-hidden rounded-[24px] p-px
+      className={`group relative overflow-hidden rounded-[32px] p-px
                   [transform-style:preserve-3d] ${className}`}
     >
       {!reduce && (
@@ -151,9 +152,9 @@ const GlassPanel = memo(function GlassPanel({
       )}
 
       <div
-        className="relative overflow-hidden rounded-[23px]
+        className="relative overflow-hidden rounded-[31px]
                    border border-[var(--pdp-card-border)]
-                   bg-[var(--pdp-card-bg)] p-4 sm:p-5
+                   bg-[var(--pdp-card-bg)] p-5 sm:p-6
                    shadow-[var(--pdp-stat-shadow)]
                    transition-[border-color,box-shadow] duration-300
                    group-hover:border-[var(--pdp-card-hover-br)]
@@ -161,7 +162,7 @@ const GlassPanel = memo(function GlassPanel({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full
+          className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full
                      blur-2xl opacity-45 transition-transform duration-700
                      group-hover:scale-125"
           style={{
@@ -222,7 +223,7 @@ const HomeworkCard = memo(function HomeworkCard({
   const tiltY = useMotionValue(0);
   const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24 });
   const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24 });
-  const spotlight = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
 
   useEffect(
     () => () => {
@@ -264,7 +265,7 @@ const HomeworkCard = memo(function HomeworkCard({
       whileHover={reduce ? undefined : { y: -4 }}
       transition={SPRING}
       style={{ rotateX, rotateY, transformPerspective: 900 }}
-      className="group relative overflow-hidden rounded-[18px] p-px
+      className="group relative overflow-hidden rounded-[24px] p-px
                  [transform-style:preserve-3d]"
     >
       {!reduce && (
@@ -284,8 +285,8 @@ const HomeworkCard = memo(function HomeworkCard({
       )}
 
       <div
-        className={`relative overflow-hidden rounded-[17px] border
-                    bg-[var(--pdp-stat-bg)] p-3.5 sm:p-4
+        className={`relative overflow-hidden rounded-[23px] border
+                    bg-[var(--pdp-stat-bg)] p-5 sm:p-6
                     shadow-[var(--pdp-stat-shadow)]
                     transition-[border-color,box-shadow] duration-300
                     group-hover:shadow-[var(--pdp-card-hover-sh)]
@@ -297,7 +298,7 @@ const HomeworkCard = memo(function HomeworkCard({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-10 size-36 rounded-full
+          className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full
                      blur-2xl opacity-45 transition-transform duration-700
                      group-hover:scale-150"
           style={{
@@ -329,43 +330,43 @@ const HomeworkCard = memo(function HomeworkCard({
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-0 h-px
+          className="pointer-events-none absolute inset-x-6 top-0 h-px
                      bg-gradient-to-r from-transparent via-white/40 to-transparent
                      dark:via-white/15"
         />
 
-        <div className="relative z-10 flex items-start gap-3">
+        <div className="relative z-10 flex items-start gap-4">
           <span className="mt-0.5 shrink-0">
             {isActive ? (
               <CheckCircle2
-                className="size-5 text-[var(--pdp-lib-accent-fg)]"
+                className="size-6 text-[var(--pdp-lib-accent-fg)]"
                 aria-hidden="true"
               />
             ) : (
               <Circle
-                className="size-5 text-[var(--pdp-stat-fg-muted)]"
+                className="size-6 text-[var(--pdp-stat-fg-muted)]"
                 aria-hidden="true"
               />
             )}
           </span>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[13px] sm:text-[14px] font-bold leading-snug tracking-[-0.02em] text-[var(--foreground)]">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-base font-bold leading-snug tracking-[-0.02em] text-[var(--foreground)] sm:text-lg">
                 {item.title}
               </p>
-              <span className="shrink-0 rounded-[8px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pdp-stat-fg-muted)]">
+              <span className="shrink-0 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-1 text-xs font-semibold text-[var(--pdp-stat-fg-muted)]">
                 {item.group}
               </span>
             </div>
 
-            <p className="mt-1 text-[11px] sm:text-[12px] text-[var(--pdp-stat-fg-muted)]">
+            <p className="mt-1.5 text-sm text-[var(--pdp-stat-fg-muted)]">
               {item.description}
             </p>
 
             {/* Прогресс */}
-            <div className="mt-3">
-              <div className="mb-1 flex items-center justify-between text-[10px] sm:text-[11px]">
+            <div className="mt-4">
+              <div className="mb-1.5 flex items-center justify-between text-xs">
                 <span className="text-[var(--pdp-stat-fg-muted)]">
                   Topshirganlar
                 </span>
@@ -374,7 +375,7 @@ const HomeworkCard = memo(function HomeworkCard({
                 </span>
               </div>
               <div
-                className="relative h-1.5 w-full overflow-hidden rounded-full
+                className="relative h-2.5 w-full overflow-hidden rounded-full
                            bg-[var(--pdp-hw-track)]
                            shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
                 role="progressbar"
@@ -411,13 +412,13 @@ const HomeworkCard = memo(function HomeworkCard({
             </div>
 
             {/* Footer */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pdp-card-border)] pt-2.5 text-[10px] sm:text-[11px]">
-              <span className="inline-flex items-center gap-1.5 text-[var(--pdp-stat-fg-muted)]">
-                <Clock className="size-3.5" aria-hidden="true" />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pdp-card-border)] pt-3 text-xs">
+              <span className="inline-flex items-center gap-2 text-[var(--pdp-stat-fg-muted)]">
+                <Clock className="size-4" aria-hidden="true" />
                 Muddat: {item.deadline} • Max: {item.maxScore} ball
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--pdp-lib-accent-fg)]">
-                {isOpen && <Flame className="size-3.5" aria-hidden="true" />}
+                {isOpen && <Flame className="size-4" aria-hidden="true" />}
                 {item.completed}/{item.total} topshirdi
               </span>
             </div>
@@ -464,7 +465,7 @@ const ProblemRow = memo(function ProblemRow({
   const tiltY = useMotionValue(0);
   const rotateX = useSpring(tiltX, { stiffness: 260, damping: 24 });
   const rotateY = useSpring(tiltY, { stiffness: 260, damping: 24 });
-  const spotlight = useMotionTemplate`radial-gradient(220px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
 
   useEffect(
     () => () => {
@@ -506,7 +507,7 @@ const ProblemRow = memo(function ProblemRow({
       whileHover={reduce ? undefined : { y: -4 }}
       transition={SPRING}
       style={{ rotateX, rotateY, transformPerspective: 900 }}
-      className="group relative overflow-hidden rounded-[18px] p-px
+      className="group relative overflow-hidden rounded-[24px] p-px
                  [transform-style:preserve-3d]"
     >
       {!reduce && (
@@ -525,10 +526,10 @@ const ProblemRow = memo(function ProblemRow({
         </span>
       )}
 
-      <div className="relative overflow-hidden rounded-[17px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-3.5 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)]">
+      <div className="relative overflow-hidden rounded-[23px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-5 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)]">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-10 size-36 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-150"
+          className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-150"
           style={{
             background:
               "radial-gradient(closest-side, var(--pdp-card-glow-a), transparent)",
@@ -552,18 +553,18 @@ const ProblemRow = memo(function ProblemRow({
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
+          className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
         />
 
         <div className="relative z-10">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[13px] sm:text-[14px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="text-base font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-lg">
                   {item.title}
                 </p>
                 <span
-                  className="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                  className="rounded-full border px-2.5 py-1 text-xs font-semibold"
                   style={{
                     backgroundColor: diff.bg,
                     color: diff.fg,
@@ -575,7 +576,7 @@ const ProblemRow = memo(function ProblemRow({
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold">
+            <div className="flex shrink-0 items-center gap-2 text-sm font-semibold">
               <span className="tabular-nums text-[var(--pdp-stat-fg-muted)]">
                 {item.solved}/{item.total} yechdi
               </span>
@@ -583,9 +584,9 @@ const ProblemRow = memo(function ProblemRow({
           </div>
 
           {/* Прогресс решения */}
-          <div className="mt-3">
+          <div className="mt-4">
             <div
-              className="relative h-1.5 w-full overflow-hidden rounded-full
+              className="relative h-2.5 w-full overflow-hidden rounded-full
                          bg-[var(--pdp-hw-track)]
                          shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
               role="progressbar"
@@ -625,11 +626,11 @@ const ProblemRow = memo(function ProblemRow({
             href={`https://${item.url}`}
             target="_blank"
             rel="noreferrer"
-            whileHover={reduce ? undefined : { y: -1 }}
+            whileHover={reduce ? undefined : { y: -2 }}
             transition={SPRING}
-            className="pdp-focus mt-3 flex items-center justify-between gap-2 rounded-[12px]
+            className="pdp-focus mt-4 flex items-center justify-between gap-3 rounded-xl
                        border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)]
-                       px-3 py-2 text-[11px] text-[var(--pdp-stat-fg-muted)]
+                       px-4 py-2.5 text-sm text-[var(--pdp-stat-fg-muted)]
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                        transition-[border-color,color] duration-300
                        hover:border-[var(--pdp-card-hover-br)]
@@ -637,11 +638,11 @@ const ProblemRow = memo(function ProblemRow({
                        focus-visible:outline-2 focus-visible:outline-offset-2
                        focus-visible:outline-[var(--pdp-card-ring)]"
           >
-            <span className="inline-flex items-center gap-1.5 truncate">
-              <Code2 className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 truncate">
+              <Code2 className="size-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{item.url}</span>
             </span>
-            <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+            <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
           </motion.a>
         </div>
       </div>
@@ -726,7 +727,7 @@ const TeacherTasksPage = () => {
   }));
 
   return (
-    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
       {/* фоновые свечения */}
       <div
         aria-hidden="true"
@@ -748,7 +749,7 @@ const TeacherTasksPage = () => {
         ].map((b) => (
           <motion.div
             key={b.pos}
-            className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+            className={`absolute size-[600px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
             style={{
               background: `radial-gradient(closest-side, ${b.color}, transparent)`,
             }}
@@ -761,35 +762,35 @@ const TeacherTasksPage = () => {
           />
         ))}
       </div>
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 sm:gap-6">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 sm:gap-7">
         {/* Header */}
         <motion.header
           initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EASE }}
-          className="relative z-30 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+          className="relative z-30 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-4">
             <span
-              className="grid size-12 shrink-0 place-items-center rounded-[14px] border
+              className="grid size-14 shrink-0 place-items-center rounded-2xl border
                          border-[var(--pdp-lib-accent-fg)]/30
                          bg-[var(--pdp-lib-accent-soft)]
                          text-[var(--pdp-lib-accent-fg)]
                          shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
             >
-              <ClipboardList className="size-5" aria-hidden="true" />
+              <ClipboardList className="size-6" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="font-heading text-[26px] sm:text-[32px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+              <h1 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                 Vazifalar
               </h1>
-              <p className="mt-0.5 text-[12px] sm:text-[13px] text-[var(--pdp-stat-fg-muted)]">
+              <p className="mt-2 text-sm text-[var(--pdp-stat-fg-muted)] sm:text-base">
                 Uyga vazifalar va algoritmik masalalar ro'yxatini boshqarish
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Guruh tanlash dropdown */}
             <div ref={groupMenuRef} className="relative">
               <motion.button
@@ -797,13 +798,13 @@ const TeacherTasksPage = () => {
                 aria-haspopup="listbox"
                 aria-expanded={groupMenuOpen}
                 onClick={() => setGroupMenuOpen((v) => !v)}
-                whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+                whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={SPRING}
-                className="pdp-focus inline-flex items-center gap-2 rounded-[12px]
+                className="pdp-focus inline-flex h-11 items-center gap-2 rounded-xl
                            border border-[var(--pdp-card-border)]
-                           bg-[var(--pdp-card-bg)] px-4 py-2.5
-                           text-[12px] font-semibold text-[var(--foreground)]
+                           bg-[var(--pdp-card-bg)] px-4
+                           text-sm font-semibold text-[var(--foreground)]
                            ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
                            transition-[border-color,color] duration-300
@@ -812,10 +813,13 @@ const TeacherTasksPage = () => {
                            focus-visible:outline-2 focus-visible:outline-offset-2
                            focus-visible:outline-[var(--pdp-card-ring)]"
               >
-                <Users className="size-4 text-[var(--pdp-lib-accent-fg)]" aria-hidden="true" />
+                <Users
+                  className="size-5 text-[var(--pdp-lib-accent-fg)]"
+                  aria-hidden="true"
+                />
                 <span>{selectedGroupLabel}</span>
                 <ChevronDown
-                  className={`size-3.5 transition-transform duration-200 ${groupMenuOpen ? "rotate-180" : ""}`}
+                  className={`size-4 transition-transform duration-200 ${groupMenuOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
                 />
               </motion.button>
@@ -825,22 +829,29 @@ const TeacherTasksPage = () => {
                   <motion.ul
                     role="listbox"
                     aria-label="Guruhni tanlash"
-                    initial={reduce ? false : { opacity: 0, y: -8, scale: 0.96 }}
+                    initial={
+                      reduce ? false : { opacity: 0, y: -8, scale: 0.96 }
+                    }
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={reduce ? undefined : { opacity: 0, y: -6, scale: 0.96 }}
+                    exit={
+                      reduce ? undefined : { opacity: 0, y: -6, scale: 0.96 }
+                    }
                     transition={SPRING}
-                    className="absolute right-0 z-40 mt-2 min-w-[180px] overflow-hidden rounded-[14px]
-                               border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5
+                    className="absolute right-0 z-[70] mt-2 min-w-[220px] overflow-hidden rounded-2xl
+                               border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2
                                shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl"
                   >
-                    <li role="option" aria-selected={selectedGroupId === undefined}>
+                    <li
+                      role="option"
+                      aria-selected={selectedGroupId === undefined}
+                    >
                       <button
                         type="button"
                         onClick={() => {
                           setSelectedGroupId(undefined);
                           setGroupMenuOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] font-semibold transition-colors ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
                           selectedGroupId === undefined
                             ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                             : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
@@ -848,19 +859,26 @@ const TeacherTasksPage = () => {
                       >
                         <span>Barcha guruhlar</span>
                         {selectedGroupId === undefined && (
-                          <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                          <Check
+                            className="size-4 shrink-0"
+                            aria-hidden="true"
+                          />
                         )}
                       </button>
                     </li>
                     {groupsList.map((g) => (
-                      <li key={g.id} role="option" aria-selected={selectedGroupId === g.id}>
+                      <li
+                        key={g.id}
+                        role="option"
+                        aria-selected={selectedGroupId === g.id}
+                      >
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedGroupId(g.id);
                             setGroupMenuOpen(false);
                           }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] font-semibold transition-colors ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
                             selectedGroupId === g.id
                               ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                               : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
@@ -868,7 +886,10 @@ const TeacherTasksPage = () => {
                         >
                           <span className="truncate">{g.name}</span>
                           {selectedGroupId === g.id && (
-                            <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                            <Check
+                              className="size-4 shrink-0"
+                              aria-hidden="true"
+                            />
                           )}
                         </button>
                       </li>
@@ -881,32 +902,32 @@ const TeacherTasksPage = () => {
             <motion.button
               type="button"
               onClick={() => setTaskModalOpen(true)}
-              whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+              whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
               whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={SPRING}
-              className="pdp-focus inline-flex items-center gap-1.5 rounded-[12px]
+              className="pdp-focus inline-flex h-11 items-center gap-2 rounded-xl
                          border border-[var(--pdp-lib-accent-fg)]/40
-                         bg-[var(--pdp-lib-accent-soft)] px-4 py-2.5
-                         text-[12px] font-semibold text-[var(--pdp-lib-accent-fg)]
+                         bg-[var(--pdp-lib-accent-soft)] px-4
+                         text-sm font-semibold text-[var(--pdp-lib-accent-fg)]
                          shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
                          transition-[border-color,background-color] duration-300
                          hover:border-[var(--pdp-card-hover-br)]
                          focus-visible:outline-2 focus-visible:outline-offset-2
                          focus-visible:outline-[var(--pdp-card-ring)]"
             >
-              <Plus className="size-4" aria-hidden="true" />
+              <Plus className="size-5" aria-hidden="true" />
               Yangi vazifa yaratish
             </motion.button>
             <motion.button
               type="button"
               onClick={() => setLogicModalOpen(true)}
-              whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+              whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
               whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={SPRING}
-              className="pdp-focus inline-flex items-center gap-1.5 rounded-[12px]
+              className="pdp-focus inline-flex h-11 items-center gap-2 rounded-xl
                          border border-[var(--pdp-card-border)]
-                         bg-[var(--pdp-card-bg)] px-4 py-2.5
-                         text-[12px] font-semibold text-[var(--foreground)]
+                         bg-[var(--pdp-card-bg)] px-4
+                         text-sm font-semibold text-[var(--foreground)]
                          ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                          shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-8px_rgba(0,0,0,0.35)]
                          transition-[border-color,color] duration-300
@@ -915,7 +936,7 @@ const TeacherTasksPage = () => {
                          focus-visible:outline-2 focus-visible:outline-offset-2
                          focus-visible:outline-[var(--pdp-card-ring)]"
             >
-              <Plus className="size-4" aria-hidden="true" />
+              <Plus className="size-5" aria-hidden="true" />
               Masala yaratish
             </motion.button>
           </div>
@@ -925,7 +946,7 @@ const TeacherTasksPage = () => {
         {(groupsError || hwError || probError || actionError) && (
           <p
             role="alert"
-            className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+            className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500"
           >
             {actionError ||
               "Vazifalarni yuklab bo'lmadi (server/API xatosi). Backend ishlayotganini tekshiring."}
@@ -936,25 +957,25 @@ const TeacherTasksPage = () => {
           variants={listVariants}
           initial={reduce ? false : "hidden"}
           animate="show"
-          className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5"
+          className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6"
         >
           {/* Left: Homework */}
           <GlassPanel reduce={reduce}>
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
                 <span
-                  className="grid size-8 place-items-center rounded-[10px] border
+                  className="grid size-12 place-items-center rounded-xl border
                              border-[var(--pdp-lib-accent-fg)]/30
                              bg-[var(--pdp-lib-accent-soft)]
                              text-[var(--pdp-lib-accent-fg)]"
                 >
-                  <ClipboardList className="size-4" aria-hidden="true" />
+                  <ClipboardList className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-heading text-[16px] sm:text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                   Uyga vazifalar
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3 py-1.5 text-sm font-medium text-[var(--pdp-stat-fg-muted)]">
                 {homeworkList.length} ta topshiriq
               </span>
             </div>
@@ -963,7 +984,7 @@ const TeacherTasksPage = () => {
               variants={listVariants}
               initial={reduce ? false : "hidden"}
               animate="show"
-              className="space-y-3"
+              className="space-y-4"
             >
               {homeworkList.map((item) => (
                 <HomeworkCard key={item.id} item={item} reduce={reduce} />
@@ -973,21 +994,21 @@ const TeacherTasksPage = () => {
 
           {/* Right: Problems */}
           <GlassPanel reduce={reduce}>
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
                 <span
-                  className="grid size-8 place-items-center rounded-[10px] border
+                  className="grid size-12 place-items-center rounded-xl border
                              border-[var(--pdp-lib-accent-fg)]/30
                              bg-[var(--pdp-lib-accent-soft)]
                              text-[var(--pdp-lib-accent-fg)]"
                 >
-                  <Code2 className="size-4" aria-hidden="true" />
+                  <Code2 className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-heading text-[16px] sm:text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                   Masalalar (LeetCode & kep.uz)
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--pdp-stat-fg-muted)]">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3 py-1.5 text-sm font-medium text-[var(--pdp-stat-fg-muted)]">
                 {problemList.length} ta masala
               </span>
             </div>
@@ -996,7 +1017,7 @@ const TeacherTasksPage = () => {
               variants={listVariants}
               initial={reduce ? false : "hidden"}
               animate="show"
-              className="space-y-3"
+              className="space-y-4"
             >
               {problemList.map((item) => (
                 <ProblemRow key={item.id} item={item} reduce={reduce} />

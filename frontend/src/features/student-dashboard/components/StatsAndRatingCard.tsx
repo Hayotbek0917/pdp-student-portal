@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "../../../shared/utils/cn";
 import { StatsData } from "../types/dashboard.types";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import trophy from "../../../shared/assets/images/pdp-trophy.png";
 import stars from "../../../shared/assets/images/pdp-stars.png";
 import coins from "../../../shared/assets/images/pdp-coin.png";
@@ -125,7 +125,7 @@ function StatDivider({ reduce, delay }: { reduce: boolean; delay: number }) {
 }
 
 export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
 
   const coinsRef = useRef<HTMLParagraphElement>(null);

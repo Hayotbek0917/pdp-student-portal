@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Trophy } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../../shared/config/i18n/useLazyTranslation";
 import { Link } from "react-router-dom";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { GroupLeader } from "../../types/dashboard.types";
@@ -156,7 +156,7 @@ function LeaderRow({
 export const GroupLeadersCard = memo(function GroupLeadersCard({
   leaders,
 }: GroupLeadersCardProps) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const items = safeArray(leaders);
   const reduce = useReducedMotion();
   if (!items.length) return null;

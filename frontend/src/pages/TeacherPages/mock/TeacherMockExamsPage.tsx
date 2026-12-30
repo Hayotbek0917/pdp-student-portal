@@ -1,3 +1,4 @@
+// src/pages/teacher/TeacherMockExamsPage.tsx
 import { memo, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { HelpCircle, Plus, Play, Code2 } from "lucide-react";
@@ -46,8 +47,8 @@ const ModuleCard = memo(function ModuleCard({
       aria-pressed={active}
       whileTap={reduce ? undefined : { scale: 0.98 }}
       transition={SPRING}
-      className={`pdp-focus group relative flex w-full items-center justify-between gap-3
-                  overflow-hidden rounded-[16px] border px-3.5 py-3 text-left
+      className={`pdp-focus group relative flex w-full items-center justify-between gap-4
+                  overflow-hidden rounded-[20px] border px-4 py-4 text-left
                   transition-[border-color,box-shadow,background-color] duration-300
                   focus-visible:outline-2 focus-visible:outline-offset-2
                   focus-visible:outline-[var(--pdp-card-ring)]
@@ -59,7 +60,7 @@ const ModuleCard = memo(function ModuleCard({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 h-px
+        className="pointer-events-none absolute inset-x-5 top-0 h-px
                    bg-gradient-to-r from-transparent via-white/40 to-transparent
                    dark:via-white/15"
       />
@@ -67,7 +68,7 @@ const ModuleCard = memo(function ModuleCard({
       {active && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-12 -right-8 size-32 rounded-full blur-2xl opacity-60"
+          className="pointer-events-none absolute -top-14 -right-10 size-40 rounded-full blur-2xl opacity-60"
           style={{
             background:
               "radial-gradient(closest-side, rgba(34,197,94,0.35), transparent)",
@@ -75,9 +76,9 @@ const ModuleCard = memo(function ModuleCard({
         />
       )}
 
-      <div className="relative z-10 flex min-w-0 items-center gap-3">
+      <div className="relative z-10 flex min-w-0 items-center gap-4">
         <span
-          className="w-6 shrink-0 text-[12px] font-bold tabular-nums"
+          className="w-8 shrink-0 text-sm font-bold tabular-nums"
           style={{
             color: active
               ? "var(--pdp-lib-accent-fg)"
@@ -89,22 +90,22 @@ const ModuleCard = memo(function ModuleCard({
 
         <div className="min-w-0">
           <p
-            className="text-[11px] font-bold uppercase tracking-[0.04em]"
+            className="text-sm font-bold uppercase tracking-[0.04em]"
             style={{
               color: active ? "var(--pdp-lib-accent-fg)" : "var(--foreground)",
             }}
           >
             {mock.moduleLabel.replace("{{index}}", String(index))}
           </p>
-          <p className="mt-0.5 truncate text-[11px] sm:text-[12px] text-[var(--pdp-stat-fg-muted)]">
+          <p className="mt-1 truncate text-sm text-[var(--pdp-stat-fg-muted)]">
             {subtitle}
           </p>
         </div>
       </div>
 
       <span
-        className={`relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border
-                    px-2.5 py-1.5 text-[11px] font-semibold
+        className={`relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl border
+                    px-3 py-2 text-sm font-semibold
                     transition-[border-color,color,background-color] duration-300
                     ${
                       active
@@ -112,7 +113,7 @@ const ModuleCard = memo(function ModuleCard({
                         : "border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--foreground)]"
                     }`}
       >
-        <Play className="size-3 fill-current" aria-hidden="true" />
+        <Play className="size-4 fill-current" aria-hidden="true" />
         {mock.start}
       </span>
     </motion.button>
@@ -143,7 +144,7 @@ const TeacherMockExamsPage = () => {
     null;
 
   return (
-    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+    <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
       {/* фоновые свечения */}
       <div
         aria-hidden="true"
@@ -165,7 +166,7 @@ const TeacherMockExamsPage = () => {
         ].map((b) => (
           <motion.div
             key={b.pos}
-            className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+            className={`absolute size-[600px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
             style={{
               background: `radial-gradient(closest-side, ${b.color}, transparent)`,
             }}
@@ -179,33 +180,33 @@ const TeacherMockExamsPage = () => {
         ))}
       </div>
 
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 sm:gap-6">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 sm:gap-7">
         {/* Header */}
         <motion.header
           initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EASE }}
-          className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+          className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         >
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <span
-                className="grid size-12 shrink-0 place-items-center rounded-[14px] border
+                className="grid size-14 shrink-0 place-items-center rounded-2xl border
                            border-[var(--pdp-lib-accent-fg)]/30
                            bg-[var(--pdp-lib-accent-soft)]
                            text-[var(--pdp-lib-accent-fg)]
                            shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
               >
-                <HelpCircle className="size-5" aria-hidden="true" />
+                <HelpCircle className="size-6" aria-hidden="true" />
               </span>
-              <h1 className="font-heading text-[24px] sm:text-[30px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+              <h1 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                 {mock.titleBefore}{" "}
                 <span className="text-[var(--pdp-lib-accent-fg)]">
                   {mock.titleAccent}
                 </span>
               </h1>
             </div>
-            <p className="mt-1 text-[12px] sm:text-[13px] text-[var(--pdp-stat-fg-muted)]">
+            <p className="mt-2 text-sm text-[var(--pdp-stat-fg-muted)] sm:text-base">
               {mock.subtitle}
             </p>
           </div>
@@ -213,20 +214,20 @@ const TeacherMockExamsPage = () => {
           <motion.button
             type="button"
             onClick={() => setModalOpen(true)}
-            whileHover={reduce ? undefined : { y: -1, scale: 1.03 }}
+            whileHover={reduce ? undefined : { y: -2, scale: 1.03 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={SPRING}
-            className="pdp-focus inline-flex w-fit items-center gap-1.5 rounded-[12px]
+            className="pdp-focus inline-flex h-11 w-fit items-center gap-2 rounded-xl
                        border border-[var(--pdp-lib-accent-fg)]/40
-                       bg-[var(--pdp-lib-accent-soft)] px-4 py-2.5
-                       text-[12px] font-semibold text-[var(--pdp-lib-accent-fg)]
+                       bg-[var(--pdp-lib-accent-soft)] px-5
+                       text-sm font-semibold text-[var(--pdp-lib-accent-fg)]
                        shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]
                        transition-[border-color,background-color] duration-300
                        hover:border-[var(--pdp-card-hover-br)]
                        focus-visible:outline-2 focus-visible:outline-offset-2
                        focus-visible:outline-[var(--pdp-card-ring)]"
           >
-            <Plus className="size-4" aria-hidden="true" />
+            <Plus className="size-5" aria-hidden="true" />
             {mock.addQuestion}
           </motion.button>
         </motion.header>
@@ -234,7 +235,7 @@ const TeacherMockExamsPage = () => {
         {(modulesError || actionError) && (
           <p
             role="alert"
-            className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+            className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500"
           >
             {actionError ||
               "Mock imtihon modullarini yuklab bo'lmadi (server/API xatosi)."}
@@ -242,13 +243,13 @@ const TeacherMockExamsPage = () => {
         )}
 
         {/* Content grid */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-6">
           {/* Left: modules */}
           <motion.aside
             variants={listVariants}
             initial={reduce ? false : "hidden"}
             animate="show"
-            className="flex flex-col gap-2.5"
+            className="flex flex-col gap-3.5"
           >
             {displayModules.map((mod, idx) => (
               <ModuleCard
@@ -268,7 +269,7 @@ const TeacherMockExamsPage = () => {
             initial={reduce ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: EASE }}
-            className="group relative overflow-hidden rounded-[24px] p-px"
+            className="group relative overflow-hidden rounded-[32px] p-px"
           >
             {!reduce && (
               <span
@@ -286,10 +287,10 @@ const TeacherMockExamsPage = () => {
               </span>
             )}
 
-            <div className="relative overflow-hidden rounded-[23px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-4 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)] sm:p-5">
+            <div className="relative overflow-hidden rounded-[31px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-6 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)] sm:p-7">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-125"
+                className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full blur-2xl opacity-45 transition-transform duration-700 group-hover:scale-125"
                 style={{
                   background:
                     "radial-gradient(closest-side, rgba(99,102,241,0.28), transparent)",
@@ -302,23 +303,23 @@ const TeacherMockExamsPage = () => {
 
               <div className="relative z-10">
                 {/* Header */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
                     <span
-                      className="grid size-8 place-items-center rounded-[10px] border"
+                      className="grid size-12 place-items-center rounded-xl border"
                       style={{
                         backgroundColor: "rgba(99,102,241,0.14)",
                         borderColor: "rgba(99,102,241,0.3)",
                         color: "#818cf8",
                       }}
                     >
-                      <HelpCircle className="size-4" aria-hidden="true" />
+                      <HelpCircle className="size-5" aria-hidden="true" />
                     </span>
-                    <h2 className="font-heading text-[16px] sm:text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                    <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                       {mock.questionsTitle}
                     </h2>
                   </div>
-                  <span className="rounded-[10px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[var(--pdp-lib-accent-fg)]">
+                  <span className="rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3 py-1.5 text-sm font-semibold tabular-nums text-[var(--pdp-lib-accent-fg)]">
                     {mock.questionsCount.replace(
                       "{{count}}",
                       String(activeModule?.count ?? 0),
@@ -328,7 +329,7 @@ const TeacherMockExamsPage = () => {
 
                 {/* Progress line */}
                 <div
-                  className="relative mt-3 h-2 w-full overflow-hidden rounded-full
+                  className="relative mt-4 h-2.5 w-full overflow-hidden rounded-full
                              bg-[var(--pdp-hw-track)]
                              shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
                   role="progressbar"
@@ -364,23 +365,23 @@ const TeacherMockExamsPage = () => {
                 </div>
 
                 {/* Question text */}
-                <p className="mt-4 text-[13px] sm:text-[14px] leading-relaxed text-[var(--foreground)]">
+                <p className="mt-5 text-base leading-relaxed text-[var(--foreground)] sm:text-lg">
                   {activeModule?.q1 ?? ""}
                 </p>
 
                 {/* Code block */}
-                <div className="relative mt-3 overflow-hidden rounded-[14px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]">
-                  <div className="flex items-center gap-2 border-b border-[var(--pdp-card-border)] px-3.5 py-2">
+                <div className="relative mt-4 overflow-hidden rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]">
+                  <div className="flex items-center gap-2.5 border-b border-[var(--pdp-card-border)] px-4 py-3">
                     <Code2
-                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      className="size-4 text-[var(--pdp-lib-accent-fg)]"
                       aria-hidden="true"
                     />
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pdp-stat-fg-muted)]">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--pdp-stat-fg-muted)]">
                       Kod
                     </span>
                   </div>
                   <pre
-                    className="overflow-x-auto p-4 font-mono text-[11.5px] leading-relaxed text-[var(--foreground)]"
+                    className="overflow-x-auto p-5 font-mono text-sm leading-relaxed text-[var(--foreground)]"
                     style={{ borderLeft: "3px solid var(--pdp-lib-accent-fg)" }}
                   >
                     <code>{activeModule?.code ?? ""}</code>
@@ -402,7 +403,10 @@ const TeacherMockExamsPage = () => {
           setActionError(null);
           try {
             let targetModId: number | null = null;
-            if (data.moduleMode === "existing" && /^\d+$/.test(data.moduleKey)) {
+            if (
+              data.moduleMode === "existing" &&
+              /^\d+$/.test(data.moduleKey)
+            ) {
               targetModId = Number(data.moduleKey);
             } else {
               const created = await createModuleMutation.mutateAsync({

@@ -23,7 +23,7 @@ import {
   User,
   Sparkles,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { usePagination } from "../../../shared/hooks/usePagination";
 import {
   PODCAST_VIDEOS,
@@ -255,7 +255,7 @@ function Pagination({
 }
 
 export default function PodcastsPage() {
-  const { t } = useTranslation("studentPodcasts");
+  const { t } = useLazyTranslation("studentPodcasts");
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(
     () => searchParams.get("q") ?? "",

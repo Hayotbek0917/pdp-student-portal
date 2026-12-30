@@ -10,7 +10,7 @@ import {
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
 import { Check, Clock, DoorOpen, GraduationCap, UserCheck } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 const ACCENT = "#00b533";
@@ -99,7 +99,7 @@ function BookingRow({
   onApprove: (id: number) => void;
   ref?: Ref<HTMLLIElement>;
 }) {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
   const approved = booking.status === "approved";
   const initials = booking.studentName
     .split(" ")
@@ -275,7 +275,7 @@ function BookingRow({
 /* ------------------------------ PAGE -------------------------------- */
 
 export default function Reserved() {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
   const reduce = useReducedMotion() ?? false;
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
   const [filter, setFilter] = useState<Filter>("all");

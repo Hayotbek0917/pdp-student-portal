@@ -19,7 +19,7 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 import clickImg from "../../../shared/assets/images/click.jpg";
 import paymeImg from "../../../shared/assets/images/payme.jpg";
@@ -109,7 +109,7 @@ const PaymentSkeleton = () => (
 );
 
 function BalanceCard() {
-  const { t } = useTranslation("studentPayment");
+  const { t } = useLazyTranslation("studentPayment");
   const [value, setValue] = useState(0);
 
   useEffect(() => {
@@ -196,7 +196,7 @@ function MethodTile({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const { t } = useTranslation("studentPayment");
+  const { t } = useLazyTranslation("studentPayment");
   const label = t(`methods.${method.key}`);
 
   return (
@@ -348,7 +348,7 @@ function HistoryRow({ item, index }: { item: HistoryItem; index: number }) {
 }
 
 export default function PaymentPage() {
-  const { t } = useTranslation("studentPayment");
+  const { t } = useLazyTranslation("studentPayment");
   const [isLoading, setIsLoading] = useState(true);
   const [selected, setSelected] = useState<Method["key"] | null>(null);
 

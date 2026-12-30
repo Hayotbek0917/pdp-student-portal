@@ -138,7 +138,7 @@ function LessonCard({
   lesson: ScheduleLesson;
   reduce: boolean;
 }) {
-  const { t } = useLazyTranslation("parentClassSchedule");
+  const { t, ready } = useLazyTranslation("parentClassSchedule");
   const isNext = lesson.status === "next";
 
   return (

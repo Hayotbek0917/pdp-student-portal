@@ -167,8 +167,9 @@ function Popover({
         aria-label={`${label}: ${text}`}
         onClick={() => setOpen((v) => !v)}
         whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.96 }}
-        className={`${FOCUS} inline-flex w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
+        whileTap={{ scale: 0.97 }}
+        transition={spring}
+        className={`${FOCUS} inline-flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
       >
         <motion.span
           key={text}
@@ -179,7 +180,7 @@ function Popover({
           {text}
         </motion.span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
-          <ChevronDown className="size-3.5" aria-hidden="true" />
+          <ChevronDown className="size-4" aria-hidden="true" />
         </motion.span>
       </motion.button>
 
@@ -188,16 +189,16 @@ function Popover({
           <motion.div
             role={popup === "dialog" ? "dialog" : undefined}
             aria-label={label}
-            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{
               opacity: 0,
-              y: -8,
-              scale: 0.96,
-              transition: { duration: 0.14 },
+              y: -6,
+              scale: 0.97,
+              transition: { duration: 0.12 },
             }}
-            transition={spring}
-            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            className={`absolute left-0 z-[70] mt-1.5 w-full min-w-[240px] origin-top overflow-hidden rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2 shadow-[var(--pdp-card-hover-sh)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] ${panelClass}`}
           >
             {children(() => setOpen(false))}
           </motion.div>
@@ -222,14 +223,14 @@ function Option({
       onClick={onClick}
       whileHover={{ x: 3 }}
       whileTap={{ scale: 0.95 }}
-      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+      className={`flex w-full items-center justify-between gap-1 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
         selected
           ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
           : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
       }`}
     >
       <span className="truncate">{label}</span>
-      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+      {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
     </motion.button>
   );
 }
@@ -254,7 +255,7 @@ function StatBox({
 }) {
   const x = useMotionValue(-200);
   const y = useMotionValue(-200);
-  const glow = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
+  const glow = useMotionTemplate`radial-gradient(220px circle at ${x}px ${y}px, color-mix(in srgb, ${color} 14%, transparent), transparent 75%)`;
   const move = (e: ReactMouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     x.set(e.clientX - r.left);
@@ -264,30 +265,30 @@ function StatBox({
   return (
     <motion.div
       variants={rise}
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -5 }}
       onMouseMove={move}
-      className="group relative overflow-hidden rounded-[18px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4 shadow-[var(--pdp-stat-shadow)]"
+      className="group relative overflow-hidden rounded-[24px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-5 shadow-[var(--pdp-stat-shadow)]"
     >
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         style={{ background: glow }}
       />
-      <div className="relative flex items-center gap-3.5">
+      <div className="relative flex items-center gap-4">
         <motion.span
-          className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-[var(--pdp-card-border)]"
+          className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-card-border)]"
           style={{ color }}
           initial={{ rotate: -90, scale: 0 }}
           animate={{ rotate: 0, scale: 1 }}
           transition={{ ...spring, delay: 0.25 }}
           aria-hidden="true"
         >
-          <Icon className="size-5" />
+          <Icon className="size-6" />
         </motion.span>
         <div>
-          <p className={`text-[11px] font-medium ${MUTED}`}>{title}</p>
+          <p className={`text-sm font-medium ${MUTED}`}>{title}</p>
           <p
-            className="mt-0.5 text-[24px] font-bold leading-none tabular-nums"
+            className="mt-1 text-3xl font-bold leading-none tabular-nums"
             style={{ color }}
           >
             <Num value={value} suffix="%" />
@@ -295,12 +296,12 @@ function StatBox({
         </div>
       </div>
       {name && (
-        <p className="relative mt-2 truncate text-[12px] font-semibold text-[var(--foreground)]">
+        <p className="relative mt-3 truncate text-sm font-semibold text-[var(--foreground)]">
           {name}
         </p>
       )}
       <p
-        className="relative mt-2 text-[11px] font-semibold tabular-nums"
+        className="relative mt-2 text-xs font-semibold tabular-nums"
         style={{ color: deltaColor }}
       >
         {delta}
@@ -321,10 +322,10 @@ function Summary({ rows }: { rows: StudentRow[] }) {
   return (
     <motion.section
       variants={rise}
-      className={`${CARD} flex flex-col items-center gap-5 rounded-[22px] p-5 sm:flex-row sm:gap-8`}
+      className={`${CARD} flex flex-col items-center gap-6 rounded-[28px] p-6 sm:flex-row sm:gap-8 sm:p-8`}
     >
       <div
-        className="relative size-36 shrink-0"
+        className="relative size-44 shrink-0"
         role="img"
         aria-label={`Bugungi davomat: ${present} / ${total}`}
       >
@@ -359,17 +360,20 @@ function Summary({ rows }: { rows: StudentRow[] }) {
           ))}
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
-          <p className="text-[26px] font-bold leading-none tabular-nums text-[var(--foreground)]">
-            <Num value={total ? Math.round((present / total) * 100) : 0} suffix="%" />
+          <p className="text-3xl font-bold leading-none tabular-nums text-[var(--foreground)]">
+            <Num
+              value={total ? Math.round((present / total) * 100) : 0}
+              suffix="%"
+            />
           </p>
-          <p className={`mt-1 text-[11px] tabular-nums ${MUTED}`}>
+          <p className={`mt-1.5 text-sm tabular-nums ${MUTED}`}>
             {present} / {total}
           </p>
         </div>
       </div>
 
-      <div className="w-full space-y-3">
-        <h2 className="font-heading text-[16px] font-bold text-[var(--foreground)]">
+      <div className="w-full space-y-4">
+        <h2 className="font-heading text-xl font-bold text-[var(--foreground)] sm:text-2xl">
           Bugungi davomat
         </h2>
         {parts.map(({ key, count }) => {
@@ -377,16 +381,16 @@ function Summary({ rows }: { rows: StudentRow[] }) {
           return (
             <div
               key={key}
-              className="grid grid-cols-[96px_1fr_24px] items-center gap-3 text-[12px] font-semibold"
+              className="grid grid-cols-[110px_1fr_32px] items-center gap-4 text-sm font-semibold"
             >
               <span
                 className="inline-flex items-center gap-2"
                 style={{ color: solid }}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                <Icon className="size-5" aria-hidden="true" />
                 {label}
               </span>
-              <span className="h-2 overflow-hidden rounded-full bg-[var(--pdp-hw-track)]">
+              <span className="h-2.5 overflow-hidden rounded-full bg-[var(--pdp-hw-track)]">
                 <motion.span
                   className="block h-full rounded-full"
                   style={{ backgroundColor: solid }}
@@ -407,7 +411,7 @@ function Summary({ rows }: { rows: StudentRow[] }) {
 }
 
 const COLS =
-  "@4xl:grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_48px_280px_104px]";
+  "@4xl:grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_56px_320px_120px]";
 
 const StudentItem = memo(function StudentItem({
   row,
@@ -423,32 +427,32 @@ const StudentItem = memo(function StudentItem({
   return (
     <motion.li
       variants={rise}
-      className={`relative grid grid-cols-[24px_minmax(0,1fr)_48px] items-center gap-3 border-t border-[var(--pdp-card-border)] px-4 py-3 transition-colors duration-300 hover:bg-[var(--pdp-nav-hover-bg)] sm:px-5 ${COLS}`}
+      className={`relative grid grid-cols-[28px_minmax(0,1fr)_56px] items-center gap-4 border-t border-[var(--pdp-card-border)] px-5 py-4 transition-colors duration-300 hover:bg-[var(--pdp-nav-hover-bg)] sm:px-6 ${COLS}`}
     >
       <motion.span
         aria-hidden="true"
-        className="absolute inset-y-2 left-0 w-[3px] rounded-r-full"
+        className="absolute inset-y-2 left-0 w-[4px] rounded-r-full"
         animate={{ opacity: [0, 1] }}
         key={row.status}
         style={{ backgroundColor: STATUS[row.status].solid }}
       />
-      <span className={`text-[11px] tabular-nums ${MUTED}`}>{index + 1}</span>
+      <span className={`text-sm tabular-nums ${MUTED}`}>{index + 1}</span>
 
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-3">
         <motion.span
           whileHover={{ rotate: 12, scale: 1.15 }}
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[12px] font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-sm font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
         >
           {row.initial}
         </motion.span>
-        <span className="truncate text-[13px] font-semibold text-[var(--foreground)]">
+        <span className="truncate text-base font-semibold text-[var(--foreground)]">
           {row.name}
         </span>
       </div>
 
-      <div className="order-1 col-span-full flex items-center gap-2.5 @4xl:order-none @4xl:col-span-1">
+      <div className="order-1 col-span-full flex items-center gap-3 @4xl:order-none @4xl:col-span-1">
         <div
-          className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+          className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--pdp-hw-track)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -474,16 +478,16 @@ const StudentItem = memo(function StudentItem({
             />
           </motion.div>
         </div>
-        <span className="w-9 text-[11px] font-semibold tabular-nums text-[var(--foreground)]">
+        <span className="w-12 text-sm font-semibold tabular-nums text-[var(--foreground)]">
           {row.attendance}%
         </span>
       </div>
 
-      <span className="grid place-items-center rounded-[8px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] py-1 text-[11px] font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]">
+      <span className="grid place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] py-1.5 text-sm font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]">
         {row.grade}
       </span>
 
-      <div className="order-2 col-span-full grid grid-cols-3 rounded-full border border-[var(--pdp-card-border)] p-0.5 @4xl:order-none @4xl:col-span-1">
+      <div className="order-2 col-span-full grid grid-cols-3 rounded-full border border-[var(--pdp-card-border)] p-1 @4xl:order-none @4xl:col-span-1">
         {STATUS_KEYS.map((key) => {
           const { label, Icon, bg, fg, br } = STATUS[key];
           const active = row.status === key;
@@ -494,7 +498,7 @@ const StudentItem = memo(function StudentItem({
               aria-pressed={active}
               onClick={() => onStatusChange(row.id, key)}
               whileTap={{ scale: 0.9 }}
-              className={`${FOCUS} relative rounded-full px-2 py-1.5 text-[11px] font-semibold transition-colors ${active ? "" : `${MUTED} hover:bg-[var(--pdp-nav-hover-bg)]`}`}
+              className={`${FOCUS} relative rounded-full px-3 py-2 text-sm font-semibold transition-colors ${active ? "" : `${MUTED} hover:bg-[var(--pdp-nav-hover-bg)]`}`}
               style={active ? { color: fg } : undefined}
             >
               {active && (
@@ -505,7 +509,7 @@ const StudentItem = memo(function StudentItem({
                   style={{ backgroundColor: bg, borderColor: br }}
                 />
               )}
-              <span className="relative flex items-center justify-center gap-1.5">
+              <span className="relative flex items-center justify-center gap-2">
                 <motion.span
                   animate={
                     active
@@ -513,7 +517,7 @@ const StudentItem = memo(function StudentItem({
                       : { scale: 1 }
                   }
                 >
-                  <Icon className="size-3.5" aria-hidden="true" />
+                  <Icon className="size-4" aria-hidden="true" />
                 </motion.span>
                 {label}
               </span>
@@ -528,10 +532,10 @@ const StudentItem = memo(function StudentItem({
         aria-label={`${row.name} bo'yicha shikoyat yuborish`}
         whileHover="wiggle"
         whileTap={{ scale: 0.93 }}
-        className="pdp-focus order-3 col-span-full inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-500 transition-colors hover:border-red-500/50 hover:bg-red-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500/50 @4xl:order-none @4xl:col-span-1"
+        className="pdp-focus order-3 col-span-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-500 transition-colors hover:border-red-500/50 hover:bg-red-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500/50 @4xl:order-none @4xl:col-span-1"
       >
         <motion.span variants={{ wiggle: { rotate: [0, -16, 14, -8, 0] } }}>
-          <MessageSquareWarning className="size-3.5" aria-hidden="true" />
+          <MessageSquareWarning className="size-4" aria-hidden="true" />
         </motion.span>
         Shikoyat
       </motion.button>
@@ -630,8 +634,9 @@ const TeacherAttendancePage = () => {
           student_id: studentIdMap[r.id],
           status: r.status,
         }))
-        .filter((rec): rec is { student_id: string; status: AttendanceStatus } =>
-          Boolean(rec.student_id),
+        .filter(
+          (rec): rec is { student_id: string; status: AttendanceStatus } =>
+            Boolean(rec.student_id),
         );
       await saveAttendanceMutation.mutateAsync({
         groupId: activeGroupObj.id,
@@ -661,44 +666,44 @@ const TeacherAttendancePage = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
         <motion.div
           variants={stagger}
           initial="hidden"
           animate="show"
-          className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 sm:gap-5"
+          className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 sm:gap-6"
         >
           <motion.header
             variants={rise}
-            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="relative z-30 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <motion.span
                 initial={{ rotate: -180, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={spring}
-                className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
               >
-                <CalendarCheck className="size-5" aria-hidden="true" />
+                <CalendarCheck className="size-6" aria-hidden="true" />
               </motion.span>
-              <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+              <h1 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                 Davomat va Baholar
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <Popover
                 text={group}
                 label="Guruhni tanlash"
                 popup="listbox"
-                className="w-[150px] sm:w-[170px]"
-                panelClass="left-0 w-full min-w-[170px] sm:left-auto sm:right-0"
+                className="w-[180px] sm:w-[200px]"
+                panelClass=""
               >
                 {(close) => (
                   <ul
                     role="listbox"
                     aria-label="Guruhni tanlash"
-                    className="max-h-64 overflow-auto"
+                    className="max-h-72 overflow-auto"
                   >
                     {groupNames.map((g) => (
                       <li key={g} role="option" aria-selected={g === group}>
@@ -720,19 +725,19 @@ const TeacherAttendancePage = () => {
                 text={`${month} ${day}`}
                 label="Sanani tanlash"
                 popup="dialog"
-                className="w-[150px] sm:w-[160px]"
-                panelClass="right-0 w-[min(330px,calc(100vw-24px))]"
+                className="w-[180px] sm:w-[200px]"
+                panelClass="right-0 w-[min(380px,calc(100vw-24px))]"
               >
                 {(close) => (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-3">
                     {dateColumns.map((col) => (
                       <div key={col.title}>
                         <p
-                          className={`mb-1 px-2 text-[11px] font-semibold ${MUTED}`}
+                          className={`mb-2 px-2 text-xs font-semibold ${MUTED}`}
                         >
                           {col.title}
                         </p>
-                        <ul className="max-h-56 space-y-0.5 overflow-y-auto overflow-x-hidden">
+                        <ul className="max-h-64 space-y-1 overflow-y-auto overflow-x-hidden">
                           {col.items.map((item) => (
                             <li key={item}>
                               <Option
@@ -756,7 +761,7 @@ const TeacherAttendancePage = () => {
           {(groupsError || attendanceError || actionError) && (
             <p
               role="alert"
-              className="rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[12px] font-medium text-red-500"
+              className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500"
             >
               {actionError ||
                 "Davomat ma'lumotlarini yuklab bo'lmadi (server/API xatosi)."}
@@ -764,7 +769,7 @@ const TeacherAttendancePage = () => {
           )}
           <motion.section
             variants={stagger}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5"
           >
             <StatBox
               title="O'rtacha baho"
@@ -796,25 +801,25 @@ const TeacherAttendancePage = () => {
 
           <motion.section
             variants={rise}
-            className={`${CARD} @container overflow-hidden rounded-[22px]`}
+            className={`${CARD} @container overflow-hidden rounded-[32px]`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-[10px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
-                  <Users className="size-4" aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-6">
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 place-items-center rounded-xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                  <Users className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                   Talabalar
                 </h2>
               </div>
-              <p className={`text-[11px] ${MUTED}`}>
+              <p className={`text-sm ${MUTED}`}>
                 Har bir talaba uchun davomat holatini tanlang
               </p>
             </div>
 
             <div
               aria-hidden="true"
-              className={`hidden gap-3 border-t border-[var(--pdp-card-border)] px-5 py-2.5 text-[11px] font-semibold @4xl:grid ${COLS} ${MUTED}`}
+              className={`hidden gap-4 border-t border-[var(--pdp-card-border)] px-5 py-3.5 text-sm font-semibold sm:px-6 @4xl:grid ${COLS} ${MUTED}`}
             >
               {[
                 "#",
@@ -846,15 +851,15 @@ const TeacherAttendancePage = () => {
               type="button"
               disabled={!rows.length || isFinalizing}
               onClick={handleFinishAttendance}
-              whileHover={{ y: -1, scale: 1.02 }}
+              whileHover={{ y: -2, scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
-              className={`${FOCUS} inline-flex items-center gap-2 rounded-[12px] border px-6 py-2.5 text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`${FOCUS} inline-flex h-12 items-center gap-2.5 rounded-xl border px-7 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 savedKey === currentSheetKey
                   ? "border-[#00b533] bg-[#00b533] text-white shadow-[0_6px_20px_-8px_rgba(0,181,51,0.6)]"
                   : "border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] hover:border-[#00b533] hover:bg-[#00b533] hover:text-white"
               }`}
             >
-              <CheckCircle2 className="size-4" aria-hidden="true" />
+              <CheckCircle2 className="size-5" aria-hidden="true" />
               {isFinalizing
                 ? "Saqlanmoqda..."
                 : savedKey === currentSheetKey

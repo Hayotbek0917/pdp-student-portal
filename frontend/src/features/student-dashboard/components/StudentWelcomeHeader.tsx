@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { Link } from "react-router-dom";
 import { StudentProfile } from "../types/dashboard.types";
 import asd123 from "../../../shared/assets/images/asd123.jpg";
@@ -14,7 +14,7 @@ interface StudentWelcomeHeaderProps {
 export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
   student,
 }: StudentWelcomeHeaderProps) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
 
   return (

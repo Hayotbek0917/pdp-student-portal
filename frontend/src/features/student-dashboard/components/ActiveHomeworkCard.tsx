@@ -8,14 +8,14 @@ import {
   useSpring,
 } from "framer-motion";
 import { Clock, ArrowRight, Sparkles } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { Link } from "react-router-dom";
 import { ActiveHomework } from "../types/dashboard.types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
   const progress = Math.min(Math.max(homework.progress, 0), 100);
   const percentRef = useRef<HTMLSpanElement>(null);

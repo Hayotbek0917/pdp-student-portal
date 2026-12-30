@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useBookingsQuery } from "../../../shared/api/queries/student.queries";
@@ -99,7 +99,7 @@ const LessonHistorySkeleton = () => (
 );
 
 export default function LessonHistory() {
-  const { t } = useTranslation("lessonBron");
+  const { t } = useLazyTranslation("lessonBron");
   const navigate = useNavigate();
   const reduce = useReducedMotion() ?? false;
   const { data: historyLessons = [], isLoading } = useBookingsQuery("history");

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CheckCircle2, CalendarDays } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../../shared/config/i18n/useLazyTranslation";
 import { useNavigate } from "react-router-dom";
 import { UpcomingLesson } from "../../types/dashboard.types";
 import asd123 from "../../../../shared/assets/images/asd123.jpg";
@@ -11,7 +11,7 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
 }: {
   lesson: UpcomingLesson;
 }) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
   const navigate = useNavigate();
 

@@ -103,6 +103,7 @@ function Popover({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (!open) return;
@@ -126,20 +127,25 @@ function Popover({
         aria-expanded={open}
         aria-label={`${label}: ${text}`}
         onClick={() => setOpen((v) => !v)}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.96 }}
-        className={`${FOCUS} inline-flex w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
+        whileHover={reduced ? undefined : { y: -2 }}
+        whileTap={reduced ? undefined : { scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 300, damping: 24 }}
+        className={`${FOCUS} inline-flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-4 text-sm font-semibold text-[var(--foreground)] ring-1 ring-inset ring-white/10 hover:border-[var(--pdp-card-hover-br)] dark:ring-white/[0.06]`}
       >
         <motion.span
           key={text}
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
           className="truncate"
         >
           {text}
         </motion.span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
-          <ChevronDown className="size-3.5" aria-hidden="true" />
+        <motion.span
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 22 }}
+        >
+          <ChevronDown className="size-4" aria-hidden="true" />
         </motion.span>
       </motion.button>
 
@@ -148,16 +154,16 @@ function Popover({
           <motion.div
             role="listbox"
             aria-label={label}
-            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{
               opacity: 0,
-              y: -8,
-              scale: 0.96,
-              transition: { duration: 0.14 },
+              y: -6,
+              scale: 0.97,
+              transition: { duration: 0.12 },
             }}
-            transition={spring}
-            className={`absolute z-30 mt-1.5 origin-top rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] ${panelClass}`}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            className={`absolute left-0 z-[70] mt-1.5 w-full min-w-[240px] origin-top overflow-hidden rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2 shadow-[var(--pdp-card-hover-sh)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06] ${panelClass}`}
           >
             {children(() => setOpen(false))}
           </motion.div>
@@ -184,14 +190,14 @@ function Option({
       onClick={onClick}
       whileHover={{ x: 3 }}
       whileTap={{ scale: 0.95 }}
-      className={`flex w-full items-center justify-between gap-1 rounded-[8px] px-2 py-1.5 text-left text-[12px] font-medium transition-colors ${
+      className={`flex w-full items-center justify-between gap-1 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
         selected
           ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
           : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
       }`}
     >
       <span className="truncate">{label}</span>
-      {selected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+      {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
     </motion.button>
   );
 }
@@ -212,7 +218,7 @@ const GlassPanel = memo(function GlassPanel({
   const ref = useRef<HTMLDivElement | null>(null);
   const mx = useMotionValue(-300);
   const my = useMotionValue(-300);
-  const spotlight = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
+  const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mx}px ${my}px, var(--pdp-card-shine), transparent 70%)`;
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduce || e.pointerType !== "mouse") return;
@@ -234,7 +240,7 @@ const GlassPanel = memo(function GlassPanel({
       onPointerLeave={handleLeave}
       whileHover={reduce ? undefined : { y: -4 }}
       transition={spring}
-      className={`group relative overflow-hidden rounded-[24px] p-px ${className}`}
+      className={`group relative overflow-hidden rounded-[32px] p-px ${className}`}
     >
       {!reduce && (
         <span
@@ -245,11 +251,11 @@ const GlassPanel = memo(function GlassPanel({
         </span>
       )}
 
-      <div className="relative overflow-hidden rounded-[23px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-5 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)] sm:p-6">
+      <div className="relative overflow-hidden rounded-[31px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-6 shadow-[var(--pdp-stat-shadow)] transition-[border-color,box-shadow] duration-300 group-hover:border-[var(--pdp-card-hover-br)] group-hover:shadow-[var(--pdp-card-hover-sh)] sm:p-7">
         {glow && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full opacity-45 blur-2xl transition-transform duration-700 group-hover:scale-125"
+            className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full opacity-45 blur-2xl transition-transform duration-700 group-hover:scale-125"
             style={{
               background:
                 "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
@@ -317,13 +323,13 @@ function GlassInput({
       {label && (
         <label
           htmlFor={id}
-          className={`mb-1.5 block text-[11px] font-semibold tracking-wide ${MUTED}`}
+          className={`mb-2 block text-sm font-semibold uppercase tracking-[0.12em] ${MUTED}`}
         >
           {label}
         </label>
       )}
       <span
-        className={`relative flex items-center gap-2 rounded-[12px] border bg-[var(--pdp-stat-bg)] px-3.5 py-2.5 ring-1 ring-inset ring-white/10 transition-[border-color,box-shadow] duration-300 dark:ring-white/[0.06] ${
+        className={`relative flex items-center gap-2.5 rounded-xl border bg-[var(--pdp-stat-bg)] px-4 py-3 ring-1 ring-inset ring-white/10 transition-[border-color,box-shadow] duration-300 dark:ring-white/[0.06] ${
           focused
             ? "border-[var(--pdp-lib-accent-fg)]/50 shadow-[0_0_0_3px_var(--pdp-lib-accent-soft)]"
             : error
@@ -341,7 +347,7 @@ function GlassInput({
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
-          className={`w-full bg-transparent text-[12.5px] text-[var(--foreground)] outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 ${FOCUS}`}
+          className={`w-full bg-transparent text-base text-[var(--foreground)] outline-none placeholder:text-[var(--pdp-stat-fg-muted)]/70 ${FOCUS}`}
         />
         {revealable && (
           <button
@@ -349,18 +355,18 @@ function GlassInput({
             onClick={() => setRevealed((v) => !v)}
             aria-label={revealed ? "Yashirish" : "Ko'rsatish"}
             aria-pressed={revealed}
-            className={`${FOCUS} grid size-7 shrink-0 place-items-center rounded-[8px] text-[var(--pdp-stat-fg-muted)] transition-colors hover:bg-[var(--pdp-nav-hover-bg)] hover:text-[var(--foreground)]`}
+            className={`${FOCUS} grid size-8 shrink-0 place-items-center rounded-lg text-[var(--pdp-stat-fg-muted)] transition-colors hover:bg-[var(--pdp-nav-hover-bg)] hover:text-[var(--foreground)]`}
           >
             {revealed ? (
-              <EyeOff className="size-4" aria-hidden="true" />
+              <EyeOff className="size-5" aria-hidden="true" />
             ) : (
-              <Eye className="size-4" aria-hidden="true" />
+              <Eye className="size-5" aria-hidden="true" />
             )}
           </button>
         )}
       </span>
       {error && (
-        <p className="mt-1.5 text-[11px] font-medium text-red-500" role="alert">
+        <p className="mt-2 text-xs font-medium text-red-500" role="alert">
           {error}
         </p>
       )}
@@ -369,7 +375,7 @@ function GlassInput({
           initial={{ scaleX: 0, opacity: 0 }}
           animate={{ scaleX: 1, opacity: 1 }}
           transition={{ duration: 0.3, ease: EASE }}
-          className="mt-1 block h-px origin-left bg-gradient-to-r from-[var(--pdp-lib-accent-fg)] to-transparent"
+          className="mt-1.5 block h-px origin-left bg-gradient-to-r from-[var(--pdp-lib-accent-fg)] to-transparent"
         />
       )}
     </div>
@@ -434,7 +440,8 @@ const TeacherSettings = () => {
 
   const handleSave = useCallback(async () => {
     setProfileError(null);
-    const nextErrors: { fullName?: string; phone?: string; email?: string } = {};
+    const nextErrors: { fullName?: string; phone?: string; email?: string } =
+      {};
     if (!nameSchema.safeParse(fullName).success)
       nextErrors.fullName = "F.I.SH noto'g'ri";
     if (!uzPhoneDigitsSchema.safeParse(phoneDigits).success)
@@ -527,9 +534,10 @@ const TeacherSettings = () => {
     try {
       await uploadAvatarMutation.mutateAsync(file);
     } catch (err: unknown) {
-      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
-        err,
-      )
+      const msg = isAxiosError<{
+        error?: { message?: string };
+        detail?: string;
+      }>(err)
         ? err.response?.data?.error?.message || err.response?.data?.detail
         : undefined;
       setAvatarError(msg || "Rasm yuklashda xatolik yuz berdi.");
@@ -542,9 +550,10 @@ const TeacherSettings = () => {
     try {
       await deleteAvatarMutation.mutateAsync();
     } catch (err: unknown) {
-      const msg = isAxiosError<{ error?: { message?: string }; detail?: string }>(
-        err,
-      )
+      const msg = isAxiosError<{
+        error?: { message?: string };
+        detail?: string;
+      }>(err)
         ? err.response?.data?.error?.message || err.response?.data?.detail
         : undefined;
       setAvatarError(msg || "Rasmni o'chirishda xatolik yuz berdi.");
@@ -584,7 +593,7 @@ const TeacherSettings = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
+      <main className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
         {/* фоновые свечения */}
         <div
           aria-hidden="true"
@@ -606,7 +615,7 @@ const TeacherSettings = () => {
           ].map((b) => (
             <motion.div
               key={b.pos}
-              className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+              className={`absolute size-[600px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
               style={{
                 background: `radial-gradient(closest-side, ${b.color}, transparent)`,
               }}
@@ -624,40 +633,40 @@ const TeacherSettings = () => {
           variants={stagger}
           initial="hidden"
           animate="show"
-          className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 sm:gap-5"
+          className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 sm:gap-6"
         >
           {/* ── header ── */}
           <motion.header
             variants={rise}
-            className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="relative z-30 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4">
               <motion.span
                 initial={{ rotate: -180, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={spring}
-                className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
               >
-                <User className="size-5" aria-hidden="true" />
+                <User className="size-6" aria-hidden="true" />
               </motion.span>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pdp-lib-accent-fg)]">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pdp-lib-accent-fg)]">
                   Hisob sozlamalari
                 </p>
-                <h1 className="font-heading text-[24px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[30px]">
+                <h1 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                   Sozlamalar
                 </h1>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               {/* на мобиле — Popover */}
               <div className="lg:hidden">
                 <Popover
                   text={activeLabel}
                   label="Bo'limni tanlash"
-                  className="w-[200px] sm:w-[220px]"
-                  panelClass="right-0 w-full min-w-[200px]"
+                  className="w-[220px] sm:w-[240px]"
+                  panelClass=""
                 >
                   {(close) => (
                     <ul role="listbox" aria-label="Bo'limni tanlash">
@@ -684,15 +693,15 @@ const TeacherSettings = () => {
             </div>
           </motion.header>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-7">
             {/* ── LEFT: Sidebar ── */}
             <motion.aside
               variants={rise}
-              className="hidden lg:flex lg:flex-col lg:gap-3"
+              className="hidden lg:flex lg:flex-col lg:gap-4"
             >
               <nav
                 aria-label="Sozlamalar bo'limlari"
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-3"
               >
                 {tabs.map(({ id, label, Icon }) => {
                   const active = activeTab === id;
@@ -701,11 +710,11 @@ const TeacherSettings = () => {
                       key={id}
                       type="button"
                       onClick={() => setActiveTab(id)}
-                      whileHover={reduce ? undefined : { y: -1 }}
+                      whileHover={reduce ? undefined : { y: -2 }}
                       whileTap={reduce ? undefined : { scale: 0.98 }}
                       transition={spring}
                       aria-pressed={active}
-                      className={`${FOCUS} relative flex items-center justify-between gap-2 overflow-hidden rounded-[14px] border px-3.5 py-2.5 text-[12px] font-semibold transition-[border-color,color,background-color] duration-300 ${
+                      className={`${FOCUS} relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3.5 text-sm font-semibold transition-[border-color,color,background-color] duration-300 ${
                         active
                           ? "border-[var(--pdp-lib-accent-fg)]/40 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)]"
                           : "border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[var(--pdp-stat-fg-muted)] hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--foreground)]"
@@ -715,16 +724,16 @@ const TeacherSettings = () => {
                         <motion.span
                           layoutId="settingsTab"
                           transition={spring}
-                          className="pointer-events-none absolute inset-0 rounded-[14px] bg-[var(--pdp-lib-accent-soft)]"
+                          className="pointer-events-none absolute inset-0 rounded-2xl bg-[var(--pdp-lib-accent-soft)]"
                         />
                       )}
-                      <span className="relative inline-flex items-center gap-2">
-                        <Icon className="size-4" aria-hidden="true" />
+                      <span className="relative inline-flex items-center gap-3">
+                        <Icon className="size-5" aria-hidden="true" />
                         {label}
                       </span>
                       {active && (
                         <ChevronRight
-                          className="relative size-4 transition-transform duration-300 group-hover:translate-x-0.5"
+                          className="relative size-5 transition-transform duration-300 group-hover:translate-x-0.5"
                           aria-hidden="true"
                         />
                       )}
@@ -735,12 +744,12 @@ const TeacherSettings = () => {
             </motion.aside>
 
             {/* ── RIGHT: Content ── */}
-            <section className="@container flex min-w-0 flex-col gap-4 sm:gap-5">
+            <section className="@container flex min-w-0 flex-col gap-5 sm:gap-6">
               {activeTab === "profile" ? (
                 <>
                   {/* Profile Card */}
                   <GlassPanel reduce={reduce}>
-                    <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                    <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
                       <div className="relative shrink-0">
                         <button
                           type="button"
@@ -758,7 +767,7 @@ const TeacherSettings = () => {
                               ? "Rasmni o'zgartirish"
                               : "Rasm qo'yish"
                           }
-                          className={`${FOCUS} grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-4 border-[#00b533] bg-[var(--pdp-lib-accent-soft)] text-xl font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)] transition-opacity hover:opacity-90 disabled:opacity-70`}
+                          className={`${FOCUS} grid size-28 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-4 border-[#00b533] bg-[var(--pdp-lib-accent-soft)] text-2xl font-bold text-[var(--pdp-lib-accent-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_rgba(0,0,0,0.3)] transition-opacity hover:opacity-90 disabled:opacity-70`}
                         >
                           {prof?.avatar_url ? (
                             <img
@@ -773,7 +782,7 @@ const TeacherSettings = () => {
                               .slice(0, 2)
                               .map((p) => p[0])
                               .join("")
-                              .toUpperCase() || <User className="size-9" />
+                              .toUpperCase() || <User className="size-10" />
                           )}
                         </button>
                         <input
@@ -793,12 +802,12 @@ const TeacherSettings = () => {
                             whileHover={reduce ? undefined : { scale: 1.1 }}
                             whileTap={reduce ? undefined : { scale: 0.9 }}
                             transition={spring}
-                            className="absolute bottom-0 left-0 rounded-full bg-red-600 p-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)] hover:bg-red-700 disabled:opacity-60"
+                            className="absolute bottom-0 left-0 rounded-full bg-red-600 p-2.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)] hover:bg-red-700 disabled:opacity-60"
                           >
                             {deleteAvatarMutation.isPending ? (
-                              <Loader2 className="size-3.5 animate-spin" />
+                              <Loader2 className="size-4 animate-spin" />
                             ) : (
-                              <Trash2 className="size-3.5" />
+                              <Trash2 className="size-4" />
                             )}
                           </motion.button>
                         )}
@@ -819,20 +828,20 @@ const TeacherSettings = () => {
                           whileHover={reduce ? undefined : { scale: 1.1 }}
                           whileTap={reduce ? undefined : { scale: 0.9 }}
                           transition={spring}
-                          className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)] hover:bg-[#00992b] disabled:opacity-60"
+                          className="absolute bottom-0 right-0 rounded-full bg-[#00b533] p-2.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.22)] hover:bg-[#00992b] disabled:opacity-60"
                         >
                           {uploadAvatarMutation.isPending ? (
-                            <Loader2 className="size-3.5 animate-spin" />
+                            <Loader2 className="size-4 animate-spin" />
                           ) : (
-                            <Camera className="size-3.5" />
+                            <Camera className="size-4" />
                           )}
                         </motion.button>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-heading text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[22px] break-words">
+                        <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl break-words">
                           {fullName}
                         </h2>
-                        <p className={`text-[11px] sm:text-[12px] ${MUTED}`}>
+                        <p className={`mt-1 text-sm sm:text-base ${MUTED}`}>
                           Shaxsiy hisob ma'lumotlari
                         </p>
                       </div>
@@ -840,17 +849,17 @@ const TeacherSettings = () => {
 
                     {avatarError && (
                       <p
-                        className="mt-3 text-[12px] font-medium text-red-500"
+                        className="mt-4 text-sm font-medium text-red-500"
                         role="alert"
                       >
                         {avatarError}
                       </p>
                     )}
 
-                    <div className="mt-5 space-y-4">
+                    <div className="mt-6 space-y-5">
                       <GlassInput
                         label="F.I.SH"
-                        icon={<User className="size-4" aria-hidden="true" />}
+                        icon={<User className="size-5" aria-hidden="true" />}
                         value={fullName}
                         onChange={(v) => {
                           setFullName(maskName(v));
@@ -859,11 +868,11 @@ const TeacherSettings = () => {
                         error={errors.fullName}
                         reduce={reduce}
                       />
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                         <GlassInput
                           label="Lavozim"
                           icon={
-                            <Briefcase className="size-4" aria-hidden="true" />
+                            <Briefcase className="size-5" aria-hidden="true" />
                           }
                           value={role}
                           onChange={setRole}
@@ -872,7 +881,7 @@ const TeacherSettings = () => {
                         <GlassInput
                           label="Shahar"
                           icon={
-                            <MapPin className="size-4" aria-hidden="true" />
+                            <MapPin className="size-5" aria-hidden="true" />
                           }
                           value={city}
                           onChange={setCity}

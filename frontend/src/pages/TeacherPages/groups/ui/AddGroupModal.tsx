@@ -80,16 +80,16 @@ const Field = ({
   hint?: string;
   error?: string;
 }) => (
-  <div className="space-y-1.5">
-    <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--settings-text-muted)]">
+  <div className="space-y-2">
+    <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[var(--settings-text-muted)]">
       <span className="text-[#00b533]">{icon}</span>
       {label}
     </label>
     {children}
     {error ? (
-      <p className="text-[11px] font-semibold text-red-500">{error}</p>
+      <p className="text-xs font-semibold text-red-500">{error}</p>
     ) : hint ? (
-      <p className="text-[11px] text-[var(--settings-text-muted)] opacity-70">
+      <p className="text-xs text-[var(--settings-text-muted)] opacity-70">
         {hint}
       </p>
     ) : null}
@@ -114,7 +114,7 @@ const Input = ({
     value={value}
     onChange={(e) => onChange(e.target.value)}
     placeholder={placeholder}
-    className={`w-full rounded-[12px] border bg-[var(--settings-card)] px-3 py-2.5 text-sm
+    className={`w-full rounded-xl border bg-[var(--settings-card)] px-4 py-3 text-sm
                 text-[var(--settings-text)] outline-none transition-all
                 placeholder:text-[var(--settings-text-muted)]/60
                 focus:border-[#00b533] focus:ring-4 focus:ring-[#00b533]/10
@@ -141,8 +141,8 @@ const Select = ({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full appearance-none rounded-[12px] border border-[var(--settings-border)]
-                 bg-[var(--settings-card)] px-3 py-2.5 pr-9 text-sm text-[var(--settings-text)]
+      className="w-full appearance-none rounded-xl border border-[var(--settings-border)]
+                 bg-[var(--settings-card)] px-4 py-3 pr-10 text-sm text-[var(--settings-text)]
                  outline-none transition-all focus:border-[#00b533] focus:ring-4 focus:ring-[#00b533]/10"
     >
       <option value="" disabled>
@@ -154,7 +154,7 @@ const Select = ({
         </option>
       ))}
     </select>
-    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--settings-text-muted)]">
+    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[var(--settings-text-muted)]">
       ▾
     </span>
   </div>
@@ -266,7 +266,7 @@ export default function AddGroupModal({
   const content = (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -284,26 +284,26 @@ export default function AddGroupModal({
             exit={{ opacity: 0, scale: 0.95, y: 18 }}
             transition={{ type: "spring", damping: 26, stiffness: 320 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden
-                       rounded-[28px] border border-[var(--settings-border)]
+            className="relative z-10 flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden
+                       rounded-[32px] border border-[var(--settings-border)]
                        bg-[var(--settings-bg)] text-[var(--settings-text)]
                        ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                        shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
           >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--settings-border)] px-5 py-4 sm:px-6">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex size-10 items-center justify-center rounded-[14px] bg-[#00b533]/10 text-[#00b533] ring-1 ring-inset ring-white/10">
-                  <GraduationCap className="size-5" />
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--settings-border)] px-6 py-5 sm:px-8">
+              <div className="flex items-center gap-4">
+                <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-[#00b533]/10 text-[#00b533] ring-1 ring-inset ring-white/10">
+                  <GraduationCap className="size-6" />
                 </span>
                 <div>
                   <h2
                     id="add-group-title"
-                    className="text-lg font-extrabold tracking-tight sm:text-xl"
+                    className="text-xl font-extrabold tracking-tight sm:text-2xl"
                   >
                     Yangi guruh qo'shish
                   </h2>
-                  <p className="text-xs text-[var(--settings-text-muted)]">
+                  <p className="text-sm text-[var(--settings-text-muted)]">
                     Guruh ma'lumotlarini to'ldiring
                   </p>
                 </div>
@@ -312,21 +312,21 @@ export default function AddGroupModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Yopish"
-                className="inline-flex size-9 items-center justify-center rounded-full
+                className="inline-flex size-11 items-center justify-center rounded-full
                            bg-black/5 text-[var(--settings-text-muted)] transition-colors
                            hover:bg-black/10 hover:text-[var(--settings-text)] dark:bg-white/10 dark:hover:bg-white/20"
               >
-                <X className="size-4" />
+                <X className="size-5" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto p-5 sm:p-6 lg:grid-cols-[1fr_320px]">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-7 overflow-y-auto p-6 sm:p-8 lg:grid-cols-[1fr_340px]">
               {/* LEFT: form */}
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <Field
                   label="Guruh nomi"
-                  icon={<BookOpen className="size-3.5" />}
+                  icon={<BookOpen className="size-4" />}
                   error={touched.name ? errors.name : undefined}
                 >
                   <Input
@@ -337,10 +337,10 @@ export default function AddGroupModal({
                   />
                 </Field>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <Field
                     label="Kategoriya"
-                    icon={<GraduationCap className="size-3.5" />}
+                    icon={<GraduationCap className="size-4" />}
                     error={touched.category ? errors.category : undefined}
                   >
                     <Select
@@ -351,10 +351,7 @@ export default function AddGroupModal({
                     />
                   </Field>
 
-                  <Field
-                    label="Kurs ID"
-                    icon={<BookOpen className="size-3.5" />}
-                  >
+                  <Field label="Kurs ID" icon={<BookOpen className="size-4" />}>
                     <Input
                       type="number"
                       value={draft.course_id}
@@ -363,7 +360,7 @@ export default function AddGroupModal({
                   </Field>
                 </div>
 
-                <Field label="Filial" icon={<Building2 className="size-3.5" />}>
+                <Field label="Filial" icon={<Building2 className="size-4" />}>
                   <Select
                     value={draft.branch_name}
                     onChange={(v) => update("branch_name", v)}
@@ -371,10 +368,10 @@ export default function AddGroupModal({
                   />
                 </Field>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <Field
                     label="Xona"
-                    icon={<MapPin className="size-3.5" />}
+                    icon={<MapPin className="size-4" />}
                     error={touched.room ? errors.room : undefined}
                   >
                     <Input
@@ -385,7 +382,7 @@ export default function AddGroupModal({
                     />
                   </Field>
 
-                  <Field label="Vaqt" icon={<Clock className="size-3.5" />}>
+                  <Field label="Vaqt" icon={<Clock className="size-4" />}>
                     <Input
                       value={draft.time}
                       onChange={(v) => update("time", v)}
@@ -396,11 +393,11 @@ export default function AddGroupModal({
 
                 <Field
                   label="Kunlar"
-                  icon={<CalendarDays className="size-3.5" />}
+                  icon={<CalendarDays className="size-4" />}
                   error={touched.weekdays ? errors.weekdays : undefined}
                   hint="Bir nechta kunni tanlash mumkin"
                 >
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {WEEKDAYS.map((w) => {
                       const active = draft.weekdays.includes(w.id);
                       return (
@@ -412,8 +409,8 @@ export default function AddGroupModal({
                           transition={SPRING}
                           aria-pressed={active}
                           title={w.full}
-                          className={`inline-flex min-w-[44px] items-center justify-center rounded-[10px]
-                                      border px-2.5 py-2 text-xs font-bold transition-colors
+                          className={`inline-flex min-w-[52px] items-center justify-center rounded-xl
+                                      border px-3 py-2.5 text-sm font-bold transition-colors
                                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00b533]/40
                                       ${
                                         active
@@ -428,10 +425,10 @@ export default function AddGroupModal({
                   </div>
                 </Field>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <Field
                     label="Asosiy o'qituvchi"
-                    icon={<UserCheck className="size-3.5" />}
+                    icon={<UserCheck className="size-4" />}
                     error={
                       touched.main_teacher_name
                         ? errors.main_teacher_name
@@ -450,7 +447,7 @@ export default function AddGroupModal({
 
                   <Field
                     label="Yordamchi o'qituvchi"
-                    icon={<Users className="size-3.5" />}
+                    icon={<Users className="size-4" />}
                   >
                     <Input
                       value={draft.support_teacher_name}
@@ -460,10 +457,10 @@ export default function AddGroupModal({
                   </Field>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <Field
                     label="O'quvchilar soni"
-                    icon={<Users className="size-3.5" />}
+                    icon={<Users className="size-4" />}
                   >
                     <Input
                       type="number"
@@ -475,7 +472,7 @@ export default function AddGroupModal({
                   </Field>
                   <Field
                     label="Progress (%)"
-                    icon={<Check className="size-3.5" />}
+                    icon={<Check className="size-4" />}
                   >
                     <Input
                       type="number"
@@ -493,52 +490,52 @@ export default function AddGroupModal({
 
               {/* RIGHT: live preview */}
               <aside className="lg:sticky lg:top-0 h-fit">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--settings-text-muted)]">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[var(--settings-text-muted)]">
                   Ko'rinishi
                 </p>
                 <motion.div
                   layout
-                  className="rounded-[22px] border border-[var(--settings-border)]
-                             bg-[var(--settings-card)] p-4
+                  className="rounded-[28px] border border-[var(--settings-border)]
+                             bg-[var(--settings-card)] p-5
                              ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
                              shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_12px_rgba(0,0,0,0.06)]"
                 >
-                  <div className="mb-3 flex items-start justify-between gap-2">
+                  <div className="mb-4 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#00b533]">
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#00b533]">
                         {draft.category || "Kategoriya"}
                       </p>
-                      <h3 className="mt-0.5 truncate text-base font-extrabold tracking-tight">
+                      <h3 className="mt-1 truncate text-lg font-extrabold tracking-tight">
                         {draft.name || "Guruh nomi"}
                       </h3>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#00b533]/10 px-2 py-0.5 text-[10px] font-bold text-[#00b533]">
+                    <span className="shrink-0 rounded-full bg-[#00b533]/10 px-3 py-1 text-xs font-bold text-[#00b533]">
                       {draft.progress}%
                     </span>
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-[var(--settings-text-muted)]">
-                    <p className="inline-flex items-center gap-1.5">
-                      <Clock className="size-3.5 text-[#00b533]" />
+                  <div className="space-y-2 text-sm text-[var(--settings-text-muted)]">
+                    <p className="inline-flex items-center gap-2">
+                      <Clock className="size-4 text-[#00b533]" />
                       {draft.time || "—"}
                     </p>
-                    <p className="inline-flex items-center gap-1.5">
-                      <MapPin className="size-3.5 text-[#00b533]" />
+                    <p className="inline-flex items-center gap-2">
+                      <MapPin className="size-4 text-[#00b533]" />
                       {draft.room || "Xona"}
                     </p>
-                    <p className="inline-flex items-center gap-1.5">
-                      <Users className="size-3.5 text-[#00b533]" />
+                    <p className="inline-flex items-center gap-2">
+                      <Users className="size-4 text-[#00b533]" />
                       {draft.students_count} nafar o'quvchi
                     </p>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-1">
+                  <div className="mt-4 flex flex-wrap gap-1.5">
                     {WEEKDAYS.map((w) => {
                       const active = draft.weekdays.includes(w.id);
                       return (
                         <span
                           key={w.id}
-                          className={`inline-flex size-6 items-center justify-center rounded-md text-[10px] font-bold ${
+                          className={`inline-flex size-7 items-center justify-center rounded-lg text-xs font-bold ${
                             active
                               ? "bg-[#00b533] text-white"
                               : "bg-[var(--settings-bg)] text-[var(--settings-text-muted)]/50"
@@ -550,7 +547,7 @@ export default function AddGroupModal({
                     })}
                   </div>
 
-                  <div className="mt-3 space-y-1 border-t border-[var(--settings-border)] pt-3 text-[11px]">
+                  <div className="mt-4 space-y-1.5 border-t border-[var(--settings-border)] pt-4 text-sm">
                     <p className="truncate">
                       <span className="text-[var(--settings-text-muted)]">
                         Asosiy:{" "}
@@ -579,23 +576,23 @@ export default function AddGroupModal({
             </div>
 
             {/* Footer */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--settings-border)] px-5 py-4 sm:px-6">
+            <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--settings-border)] px-6 py-5 sm:px-8">
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex items-center gap-1.5 rounded-[12px] px-3 py-2 text-sm font-semibold
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
                            text-[var(--settings-text-muted)] transition-colors hover:text-[var(--settings-text)]"
               >
-                <RotateCcw className="size-4" />
+                <RotateCcw className="size-5" />
                 Tozalash
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-[12px] border border-[var(--settings-border)] bg-[var(--settings-card)]
-                             px-4 py-2 text-sm font-semibold text-[var(--settings-text)]
+                  className="rounded-xl border border-[var(--settings-border)] bg-[var(--settings-card)]
+                             px-5 py-2.5 text-sm font-semibold text-[var(--settings-text)]
                              transition-colors hover:border-[#00b533] hover:text-[#00b533]"
                 >
                   Bekor qilish
@@ -607,14 +604,14 @@ export default function AddGroupModal({
                   whileTap={{ scale: 0.98 }}
                   transition={SPRING}
                   disabled={!isValid}
-                  className={`inline-flex items-center gap-2 rounded-[12px] px-4 py-2 text-sm font-bold text-white
+                  className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white
                               transition-colors ${
                                 isValid
                                   ? "bg-[#00b533] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,181,51,0.3)] hover:bg-[#00992b]"
                                   : "cursor-not-allowed bg-gray-400/60 dark:bg-white/10"
                               }`}
                 >
-                  <Save className="size-4" />
+                  <Save className="size-5" />
                   Guruhni saqlash
                 </motion.button>
               </div>

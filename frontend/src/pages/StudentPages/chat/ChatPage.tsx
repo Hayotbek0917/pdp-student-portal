@@ -255,7 +255,7 @@ function MessageBubble({
   onPin: () => void;
   onEdit: (newText: string) => void;
 }) {
-  const { t } = useLazyTranslation("studentChat");
+  const { t, ready } = useLazyTranslation("studentChat");
   const isMe = msg.sender === "me";
   const att = msg.attachment;
   const isImg = isImageAttachment(att);

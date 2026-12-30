@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 import GradesTable from "../../../shared/ui/Table/GradesTable";
 import { useStudentGradesQuery } from "../../../shared/api/queries/student.queries";
@@ -296,7 +296,7 @@ function MonthPicker({
   value: Month;
   onChange: (v: Month) => void;
 }) {
-  const { t } = useTranslation("studentGrades");
+  const { t } = useLazyTranslation("studentGrades");
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(value.year);
   const ref = useRef<HTMLDivElement>(null);
@@ -473,7 +473,7 @@ function Sidebar({
   onFilter: (s: StatusKey | null) => void;
   attendanceToday?: StatusKey[];
 }) {
-  const { t } = useTranslation("studentGrades");
+  const { t } = useLazyTranslation("studentGrades");
   const list = attendanceToday ?? [];
   const count = (s: StatusKey) => list.filter((x) => x === s).length;
 
@@ -599,7 +599,7 @@ const MONTH_KEYS = [
 const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export default function GradesPage() {
-  const { t } = useTranslation("studentGrades");
+  const { t } = useLazyTranslation("studentGrades");
   const [month, setMonth] = useState<Month>({
     month: new Date().getMonth(),
     year: new Date().getFullYear(),

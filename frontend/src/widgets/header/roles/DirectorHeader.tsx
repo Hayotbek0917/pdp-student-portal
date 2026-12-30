@@ -7,7 +7,7 @@ import {
   CalendarRange,
   ChevronDown,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
@@ -30,7 +30,7 @@ export function DirectorHeader({
   onOpenMobileMenu,
   isMobileOpen,
 }: DirectorHeaderProps) {
-  const { t } = useTranslation();
+  const { t, ready } = useLazyTranslation("header"); // или "director", "common" и т.п.
   const reduce = useReducedMotion() ?? false;
   const user = useAuthStore((s) => s.user);
 

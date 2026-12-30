@@ -97,7 +97,7 @@ function NotificationRow({
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
-  const { t } = useLazyTranslation("parentNotification");
+  const { t, ready } = useLazyTranslation("parentNotification");
   const Icon = item.Icon;
   const toneBox = TONE_BOX[item.tone ?? "green"] ?? ACCENT;
 

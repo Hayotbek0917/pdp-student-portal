@@ -270,7 +270,7 @@ function GameCard({
   index: number;
   reduce: boolean;
 }) {
-  const { t } = useLazyTranslation("studentCoins");
+  const { t, ready } = useLazyTranslation("studentCoins");
   const Icon = game.icon;
 
   const handlePlay = (e: React.MouseEvent<HTMLButtonElement>) => {

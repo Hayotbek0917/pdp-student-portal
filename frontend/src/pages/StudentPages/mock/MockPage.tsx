@@ -25,7 +25,7 @@ import {
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { Button } from "../../../shared/ui/Button/Button";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useQueryClient } from "@tanstack/react-query";
 import { studentApi } from "../../../shared/api/student.api";
 import {
@@ -117,7 +117,7 @@ function ExamRow({
   isActive: boolean;
   onStart: () => void;
 }) {
-  const { t } = useTranslation("studentMock");
+  const { t } = useLazyTranslation("studentMock");
 
   const marks = useMemo(() => {
     const pseudo = (seed: number) => {
@@ -220,7 +220,7 @@ function ExamRow({
 }
 
 function LockedOverlay() {
-  const { t } = useTranslation("studentMock");
+  const { t } = useLazyTranslation("studentMock");
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -268,7 +268,7 @@ function FinishModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const { t } = useTranslation("studentMock");
+  const { t } = useLazyTranslation("studentMock");
   return (
     <AnimatePresence>
       {open && (
@@ -413,7 +413,7 @@ function QuestionCard({
   isFinished: boolean;
   onRestart: () => void;
 }) {
-  const { t } = useTranslation("studentMock");
+  const { t } = useLazyTranslation("studentMock");
   const pool = questions ?? [];
   const question = pool[currentIndex] ?? pool[0] ?? null;
   const safeTotal = Math.max(1, total);
@@ -643,7 +643,7 @@ function QuestionCard({
 }
 
 export default function MockPage() {
-  const { t } = useTranslation("studentMock");
+  const { t } = useLazyTranslation("studentMock");
   const reduce = useReducedMotion() ?? false;
   const qc = useQueryClient();
   const userKey = useAuthStore((s) => s.user?.phone ?? "");

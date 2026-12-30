@@ -336,7 +336,7 @@ const MessageBubble = memo(function MessageBubble({
   onPin: (id: string) => void;
   reduce: boolean;
 }) {
-  const { t } = useLazyTranslation("supportChat");
+  const { t, ready } = useLazyTranslation("supportChat");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(msg.text);
 

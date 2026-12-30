@@ -12,7 +12,7 @@ import { Coins, Search, X, ShoppingBag, Sparkles, Clock } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import ItemDetailModal from "./ItemDetailModal";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import {
   useCreateShopOrderMutation,
   useShopCatalogQuery,
@@ -131,7 +131,7 @@ function ProductCard({
   reduce: boolean;
   isProcessing: boolean;
 }) {
-  const { t } = useTranslation("studentShop");
+  const { t } = useLazyTranslation("studentShop");
 
   return (
     <motion.article
@@ -270,7 +270,7 @@ function ProductCard({
 }
 
 export default function ShopPage() {
-  const { t } = useTranslation("studentShop");
+  const { t } = useLazyTranslation("studentShop");
   const reduce = useReducedMotion() ?? false;
   const { data: catalog, isLoading, isError } = useShopCatalogQuery();
   const { data: orders = [] } = useShopOrdersQuery();

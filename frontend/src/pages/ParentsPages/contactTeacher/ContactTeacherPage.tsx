@@ -222,7 +222,7 @@ function MessageBubble({
   onEdit: (id: string, text: string) => void;
   onDelete: (id: string) => void;
 }) {
-  const { t } = useLazyTranslation("parentContactTeacher");
+  const { t, ready } = useLazyTranslation("parentContactTeacher");
   const isMe = msg.sender === "me";
   const initials = msg.author
     .split(" ")

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { CheckCheck, Bell, ArrowBigLeft, Inbox, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import type { NotificationItem } from "../../../shared/api/student.api";
@@ -98,7 +98,7 @@ const itemVariants = {
 };
 
 export default function NotificationsPage() {
-  const { t } = useTranslation("notifications");
+  const { t } = useLazyTranslation("notifications");
   const navigate = useNavigate();
   const reduce = useReducedMotion() ?? false;
   const qc = useQueryClient();

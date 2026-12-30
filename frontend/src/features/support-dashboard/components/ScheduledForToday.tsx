@@ -31,7 +31,7 @@ function StatusBadge({
   status: ScheduledItem["status"];
   reduce: boolean;
 }) {
-  const { t } = useLazyTranslation("supportDashboard");
+  const { t, ready } = useLazyTranslation("supportDashboard");
   const approved = status === "approved";
 
   return (

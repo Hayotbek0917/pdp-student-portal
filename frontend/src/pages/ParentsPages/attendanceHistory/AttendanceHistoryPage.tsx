@@ -137,7 +137,7 @@ const rise: Variants = {
 /* ------------------------------------------------------------------ */
 
 function StatusPill({ status }: { status: AttendanceStatus }) {
-  const { t } = useLazyTranslation("parentAttendanceHistory");
+  const { t, ready } = useLazyTranslation("parentAttendanceHistory");
 
   if (status === "present") {
     return (

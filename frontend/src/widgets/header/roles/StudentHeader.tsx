@@ -1,7 +1,7 @@
 // StudentHeader.tsx
 import { motion, useReducedMotion } from "motion/react";
 import { Menu, Bell, MessageCircle, User } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { LanguageSwitcher } from "../../../shared/ui/LanguageSwitcher";
 import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
@@ -20,7 +20,7 @@ export function StudentHeader({
   onOpenMobileMenu,
   isMobileOpen,
 }: StudentHeaderProps) {
-  const { t } = useTranslation();
+  const { t, ready } = useLazyTranslation("header");
   const reduce = useReducedMotion() ?? false;
   const { data: profile } = useStudentProfileQuery();
 

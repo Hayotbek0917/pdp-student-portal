@@ -9,7 +9,7 @@ import {
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
 import { Check, Search, Send, Users, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useNavigate } from "react-router-dom";
 
 import SendMssgt from "./ui/SendMssgt";
@@ -81,7 +81,7 @@ function Checkbox({
 }
 
 export default function Students() {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
   const reduce = useReducedMotion() ?? false;
   const navigate = useNavigate();
 

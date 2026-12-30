@@ -43,7 +43,7 @@ import {
 } from "../../../shared/api/queries/student.queries";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
 import type { UserSessionItem } from "../../../features/auth/types/auth.types";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 
 import {
   maskUzPhone,
@@ -264,7 +264,7 @@ type ProfileFormState = {
 type ProfileFormErrors = Partial<Record<keyof ProfileFormState, string>>;
 
 function ProfileTab() {
-  const { t } = useTranslation("studentSettings");
+  const { t } = useLazyTranslation("studentSettings");
   const authUser = useAuthStore((s) => s.user);
   const { data: profile = null, isLoading } = useStudentProfileQuery();
   const updateSettingsMutation = useUpdateStudentSettingsMutation();
@@ -525,7 +525,7 @@ function ProfileTab() {
 }
 
 function SecurityTab() {
-  const { t } = useTranslation("studentSettings");
+  const { t } = useLazyTranslation("studentSettings");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
@@ -782,7 +782,7 @@ const CONTENT: Record<TabId, () => ReactNode> = {
 };
 
 export default function SettingsPage() {
-  const { t } = useTranslation("studentSettings");
+  const { t } = useLazyTranslation("studentSettings");
   const [activeTab, setActiveTab] = useState<TabId>("profile");
   const ActiveContent = CONTENT[activeTab];
 

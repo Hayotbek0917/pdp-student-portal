@@ -1,10 +1,6 @@
+// src/pages/teacher/TeacherCoinsPage.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  spring,
-  useReducedMotion,
-} from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Check,
   ChevronDown,
@@ -41,7 +37,7 @@ const FOCUS =
 const CARD =
   "border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] shadow-[var(--pdp-stat-shadow)]";
 const FIELD =
-  "h-11 w-full rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors placeholder:text-[var(--pdp-stat-fg-muted)]/70 focus:border-[var(--pdp-lib-accent-fg)]/60 focus:outline-none";
+  "h-12 w-full rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 text-base font-medium text-[var(--foreground)] transition-colors placeholder:text-[var(--pdp-stat-fg-muted)]/70 focus:border-[var(--pdp-lib-accent-fg)]/60 focus:outline-none";
 
 function formatDateTime(iso: string): string {
   try {
@@ -190,7 +186,7 @@ export default function TeacherCoinsPage() {
       initial={reduce ? undefined : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5, ease: EASE }}
-      className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-6"
+      className="pdp-app-bg relative isolate min-h-screen w-full overflow-hidden px-4 py-6 sm:px-6 sm:py-7 lg:px-8"
     >
       {/* Animated background glows */}
       <div
@@ -213,7 +209,7 @@ export default function TeacherCoinsPage() {
         ].map((b) => (
           <motion.div
             key={b.pos}
-            className={`absolute size-[540px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
+            className={`absolute size-[600px] rounded-full opacity-40 blur-[120px] ${b.pos}`}
             style={{
               background: `radial-gradient(closest-side, ${b.color}, transparent)`,
             }}
@@ -227,31 +223,31 @@ export default function TeacherCoinsPage() {
         ))}
       </div>
 
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
         {/* Header */}
         <motion.header
           initial={reduce ? undefined : { opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={SMOOTH}
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-4">
             <motion.span
               initial={{ rotate: -180, scale: 0 }}
               animate={{ rotate: 0, scale: 1 }}
               transition={{ type: "spring" }}
-              className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+              className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
             >
-              <Coins className="size-5" aria-hidden="true" />
+              <Coins className="size-6" aria-hidden="true" />
             </motion.span>
             <div>
-              <h1 className="font-heading text-[26px] font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-[32px]">
+              <h1 className="font-heading text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-4xl">
                 Tangalar
               </h1>
               <p
-                className={`mt-1 flex items-center gap-1.5 text-[13px] ${MUTED}`}
+                className={`mt-2 flex items-center gap-2 text-sm sm:text-base ${MUTED}`}
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
+                <Sparkles className="size-4" aria-hidden="true" />
                 O&apos;quvchilarga sovg&apos;a sifatida tanga va ball berish
               </p>
             </div>
@@ -262,9 +258,9 @@ export default function TeacherCoinsPage() {
               initial={reduce ? undefined : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={GLIDE}
-              className={`inline-flex w-fit items-center gap-2 rounded-[12px] border px-3.5 py-2 text-[12px] font-semibold ${ACCENT}`}
+              className={`inline-flex w-fit items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-semibold ${ACCENT}`}
             >
-              <Users className="size-3.5" aria-hidden="true" />
+              <Users className="size-4" aria-hidden="true" />
               <span className="text-[var(--foreground)]">
                 {selectedGroup.name}
               </span>
@@ -275,17 +271,17 @@ export default function TeacherCoinsPage() {
           )}
         </motion.header>
 
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           {/* Left: Gift Form */}
           <motion.section
             initial={reduce ? undefined : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...SMOOTH, delay: 0.05 }}
-            className={`${CARD} relative overflow-hidden rounded-[22px] p-5 sm:p-6 xl:col-span-7`}
+            className={`${CARD} relative overflow-hidden rounded-[32px] p-6 sm:p-8 xl:col-span-7`}
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full opacity-45 blur-2xl"
+              className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full opacity-45 blur-2xl"
               style={{
                 background:
                   "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent)",
@@ -296,30 +292,30 @@ export default function TeacherCoinsPage() {
               className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
             />
 
-            <div className="relative z-10 mb-5 flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-[12px] border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
-                <Gift className="size-4" aria-hidden="true" />
+            <div className="relative z-10 mb-6 flex items-center gap-3">
+              <span className="grid size-12 place-items-center rounded-xl border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]">
+                <Gift className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                   Tanga va ball sovg&apos;a qilish
                 </h2>
-                <p className={`text-[12px] ${MUTED}`}>
+                <p className={`text-sm ${MUTED}`}>
                   Avval guruh va o&apos;quvchini tanlang
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
+            <form onSubmit={handleSubmit} className="relative z-10 space-y-6">
               {/* Group & Student selectors */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {/* Group selector */}
                 <div ref={groupMenuRef} className="relative">
                   <label
-                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                    className={`mb-2 flex items-center gap-2 text-sm font-medium ${MUTED}`}
                   >
                     <Users
-                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      className="size-4 text-[var(--pdp-lib-accent-fg)]"
                       aria-hidden="true"
                     />
                     Guruh
@@ -331,7 +327,7 @@ export default function TeacherCoinsPage() {
                       setGroupMenuOpen((v) => !v);
                       setStudentMenuOpen(false);
                     }}
-                    className={`${FOCUS} flex h-11 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--pdp-card-hover-br)] disabled:opacity-60`}
+                    className={`${FOCUS} flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--pdp-card-hover-br)] disabled:opacity-60`}
                   >
                     <span className="truncate">
                       {groupsLoading
@@ -363,7 +359,7 @@ export default function TeacherCoinsPage() {
                           transition: { duration: 0.14 },
                         }}
                         transition={SPRING}
-                        className="absolute left-0 right-0 z-30 mt-2 max-h-60 origin-top overflow-y-auto rounded-[14px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
+                        className="absolute left-0 right-0 z-[70] mt-2 max-h-64 origin-top overflow-y-auto rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
                       >
                         {groups.map((g) => {
                           const active = g.id === effectiveGroupId;
@@ -379,7 +375,7 @@ export default function TeacherCoinsPage() {
                                 setGroupMenuOpen(false);
                                 setFeedback(null);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-[9px] px-3 py-2.5 text-left text-sm transition-colors ${
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
                                 active
                                   ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                                   : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
@@ -389,9 +385,7 @@ export default function TeacherCoinsPage() {
                                 <div className="truncate font-medium">
                                   {g.name}
                                 </div>
-                                <div
-                                  className={`truncate text-[11px] ${MUTED}`}
-                                >
+                                <div className={`truncate text-xs ${MUTED}`}>
                                   {g.category} · {g.students_count} ta
                                 </div>
                               </div>
@@ -412,10 +406,10 @@ export default function TeacherCoinsPage() {
                 {/* Student selector */}
                 <div ref={studentMenuRef} className="relative">
                   <label
-                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                    className={`mb-2 flex items-center gap-2 text-sm font-medium ${MUTED}`}
                   >
                     <UserCheck
-                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      className="size-4 text-[var(--pdp-lib-accent-fg)]"
                       aria-hidden="true"
                     />
                     O&apos;quvchi
@@ -427,7 +421,7 @@ export default function TeacherCoinsPage() {
                       setStudentMenuOpen((v) => !v);
                       setGroupMenuOpen(false);
                     }}
-                    className={`${FOCUS} flex h-11 w-full items-center justify-between gap-2 rounded-[12px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--pdp-card-hover-br)] disabled:opacity-60`}
+                    className={`${FOCUS} flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--pdp-card-hover-br)] disabled:opacity-60`}
                   >
                     <span className="truncate">
                       {studentsLoading
@@ -459,7 +453,7 @@ export default function TeacherCoinsPage() {
                           transition: { duration: 0.14 },
                         }}
                         transition={SPRING}
-                        className="absolute left-0 right-0 z-30 mt-2 max-h-64 origin-top overflow-y-auto rounded-[14px] border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
+                        className="absolute left-0 right-0 z-[70] mt-2 max-h-72 origin-top overflow-y-auto rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)]"
                       >
                         {students.map((s) => {
                           const active = s.id === effectiveStudent?.id;
@@ -474,21 +468,21 @@ export default function TeacherCoinsPage() {
                                 setStudentMenuOpen(false);
                                 setFeedback(null);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-[9px] px-3 py-2 text-left text-sm transition-colors ${
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
                                 active
                                   ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                                   : "text-[var(--foreground)] hover:bg-[var(--pdp-nav-hover-bg)]"
                               }`}
                             >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[11px] font-semibold text-[var(--foreground)]">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-xs font-semibold text-[var(--foreground)]">
                                   {s.initials}
                                 </span>
                                 <div className="min-w-0">
                                   <div className="truncate font-medium">
                                     {s.full_name}
                                   </div>
-                                  <div className={`text-[11px] ${MUTED}`}>
+                                  <div className={`text-xs ${MUTED}`}>
                                     {s.coins} tanga · {s.points} ball
                                   </div>
                                 </div>
@@ -509,14 +503,14 @@ export default function TeacherCoinsPage() {
               </div>
 
               {/* Coin & Point inputs */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="teacher-gift-coins"
-                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                    className={`mb-2 flex items-center gap-2 text-sm font-medium ${MUTED}`}
                   >
                     <Coins
-                      className="size-3.5 text-amber-400"
+                      className="size-4 text-amber-400"
                       aria-hidden="true"
                     />
                     Tanga miqdori
@@ -530,9 +524,9 @@ export default function TeacherCoinsPage() {
                       value={coinsInput}
                       onChange={(e) => setCoinsInput(e.target.value)}
                       placeholder="Masalan: 30"
-                      className={`${FIELD} h-12 pl-4 pr-16 text-base font-semibold focus:border-amber-400/70`}
+                      className={`${FIELD} pr-20 text-lg font-semibold focus:border-amber-400/70`}
                     />
-                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-amber-400">
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-amber-400">
                       tanga
                     </span>
                   </div>
@@ -541,10 +535,10 @@ export default function TeacherCoinsPage() {
                 <div>
                   <label
                     htmlFor="teacher-gift-points"
-                    className={`mb-1.5 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                    className={`mb-2 flex items-center gap-2 text-sm font-medium ${MUTED}`}
                   >
                     <Trophy
-                      className="size-3.5 text-[var(--pdp-lib-accent-fg)]"
+                      className="size-4 text-[var(--pdp-lib-accent-fg)]"
                       aria-hidden="true"
                     />
                     Ball miqdori
@@ -558,9 +552,9 @@ export default function TeacherCoinsPage() {
                       value={pointsInput}
                       onChange={(e) => setPointsInput(e.target.value)}
                       placeholder="Masalan: 30"
-                      className={`${FIELD} h-12 pl-4 pr-14 text-base font-semibold focus:border-[var(--pdp-lib-accent-fg)]/70`}
+                      className={`${FIELD} pr-16 text-lg font-semibold focus:border-[var(--pdp-lib-accent-fg)]/70`}
                     />
-                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--pdp-lib-accent-fg)]">
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-[var(--pdp-lib-accent-fg)]">
                       ball
                     </span>
                   </div>
@@ -570,15 +564,15 @@ export default function TeacherCoinsPage() {
               {/* Preset quick-add pills */}
               <div>
                 <div
-                  className={`mb-2 flex items-center gap-1.5 text-[12px] font-medium ${MUTED}`}
+                  className={`mb-3 flex items-center gap-2 text-sm font-medium ${MUTED}`}
                 >
                   <Sparkles
-                    className="size-3.5 text-amber-400"
+                    className="size-4 text-amber-400"
                     aria-hidden="true"
                   />
                   Tezkor tanlash (tanga / ball)
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                   {PRESET_AMOUNTS.map((amount) => {
                     const isActive =
                       parsedCoins === amount && parsedPoints === amount;
@@ -590,7 +584,7 @@ export default function TeacherCoinsPage() {
                         whileTap={reduce ? undefined : { scale: 0.96 }}
                         transition={GLIDE}
                         onClick={() => handlePresetClick(amount)}
-                        className={`${FOCUS} flex items-center justify-center gap-1 rounded-[12px] border px-2.5 py-2.5 text-xs font-semibold transition-colors ${
+                        className={`${FOCUS} flex items-center justify-center gap-1 rounded-xl border px-3 py-3 text-sm font-semibold transition-colors ${
                           isActive
                             ? "border-amber-400/70 bg-amber-500/15 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.2)]"
                             : "border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--foreground)] hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-300"
@@ -604,13 +598,13 @@ export default function TeacherCoinsPage() {
               </div>
 
               <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <label
                     htmlFor="teacher-gift-reason"
-                    className={`flex items-center gap-2 text-[13px] font-semibold ${MUTED}`}
+                    className={`flex items-center gap-2.5 text-base font-semibold ${MUTED}`}
                   >
-                    <span className="grid size-7 place-items-center rounded-[9px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]">
-                      <MessageSquare className="size-3.5" aria-hidden="true" />
+                    <span className="grid size-9 place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]">
+                      <MessageSquare className="size-4" aria-hidden="true" />
                     </span>
                     Izoh (ixtiyoriy)
                   </label>
@@ -623,7 +617,7 @@ export default function TeacherCoinsPage() {
                       whileTap={reduce ? undefined : { scale: 0.96 }}
                       transition={GLIDE}
                       onClick={() => setReason("")}
-                      className={`${FOCUS} rounded-[9px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-semibold ${MUTED} transition-colors hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--foreground)]`}
+                      className={`${FOCUS} rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3 py-1.5 text-xs font-semibold ${MUTED} transition-colors hover:border-[var(--pdp-card-hover-br)] hover:text-[var(--foreground)]`}
                     >
                       Tozalash
                     </motion.button>
@@ -637,21 +631,21 @@ export default function TeacherCoinsPage() {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Masalan: Darsda faol qatnashgani uchun"
-                  className={`${FIELD} h-12 pl-4 text-[15px]`}
+                  className={`${FIELD} text-base`}
                 />
 
                 {/* Quick-pick reason presets */}
-                <div className="mt-3">
+                <div className="mt-4">
                   <div
-                    className={`mb-2 flex items-center gap-1.5 text-[11px] font-medium ${MUTED}`}
+                    className={`mb-3 flex items-center gap-2 text-xs font-medium ${MUTED}`}
                   >
                     <Sparkles
-                      className="size-3.5 text-amber-400"
+                      className="size-4 text-amber-400"
                       aria-hidden="true"
                     />
                     Tezkor izohlar
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2.5">
                     {REASON_PRESETS.map((preset) => {
                       const active = reason === preset;
                       return (
@@ -662,7 +656,7 @@ export default function TeacherCoinsPage() {
                           whileTap={reduce ? undefined : { scale: 0.96 }}
                           transition={GLIDE}
                           onClick={() => setReason(active ? "" : preset)}
-                          className={`${FOCUS} flex h-full items-center justify-center gap-1.5 rounded-[11px] border px-2.5 py-2.5 text-center text-[12px] font-semibold leading-tight transition-colors ${
+                          className={`${FOCUS} flex h-full items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-sm font-semibold leading-tight transition-colors ${
                             active
                               ? "border-[var(--pdp-lib-accent-fg)]/45 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)] shadow-[0_0_16px_-4px_var(--pdp-lib-accent-fg)]"
                               : "border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] text-[var(--foreground)] hover:border-[var(--pdp-card-hover-br)] hover:bg-[var(--pdp-nav-hover-bg)]"
@@ -680,10 +674,7 @@ export default function TeacherCoinsPage() {
                                 transition={SPRING}
                                 className="grid shrink-0 place-items-center"
                               >
-                                <Check
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
+                                <Check className="size-4" aria-hidden="true" />
                               </motion.span>
                             ) : (
                               <motion.span
@@ -692,7 +683,7 @@ export default function TeacherCoinsPage() {
                                 animate={{ scale: 1 }}
                                 exit={reduce ? undefined : { scale: 0 }}
                                 transition={SPRING}
-                                className="size-1.5 shrink-0 rounded-full bg-current opacity-40"
+                                className="size-2 shrink-0 rounded-full bg-current opacity-40"
                               />
                             )}
                           </AnimatePresence>
@@ -708,10 +699,10 @@ export default function TeacherCoinsPage() {
                   initial={reduce ? undefined : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={SMOOTH}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 py-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-5 py-4 text-sm"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid size-8 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] font-bold text-[var(--pdp-lib-accent-fg)]">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-11 place-items-center rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] text-sm font-bold text-[var(--pdp-lib-accent-fg)]">
                       {effectiveStudent.initials}
                     </span>
                     <div>
@@ -724,7 +715,7 @@ export default function TeacherCoinsPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 font-semibold">
+                  <div className="flex items-center gap-4 font-semibold">
                     <span className="text-amber-400">
                       {effectiveStudent.coins + parsedCoins} tanga
                     </span>
@@ -743,7 +734,7 @@ export default function TeacherCoinsPage() {
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
-                    className={`flex items-center gap-2 rounded-[12px] border px-4 py-2.5 text-sm font-medium ${
+                    className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium ${
                       feedback.type === "success"
                         ? "border-[var(--pdp-lib-accent-fg)]/35 bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
                         : "border-red-500/35 bg-red-500/12 text-red-400"
@@ -765,19 +756,19 @@ export default function TeacherCoinsPage() {
                   whileHover={reduce || !canSubmit ? undefined : { y: -2 }}
                   whileTap={reduce || !canSubmit ? undefined : { scale: 0.98 }}
                   transition={GLIDE}
-                  className={`${FOCUS} inline-flex h-11 items-center justify-center gap-2 rounded-[12px] border px-6 text-sm font-semibold ${ACCENT} disabled:cursor-not-allowed disabled:opacity-50`}
+                  className={`${FOCUS} inline-flex h-12 items-center justify-center gap-2 rounded-xl border px-7 text-base font-semibold ${ACCENT} disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   {giftMutation.isPending ? (
                     <>
                       <Loader2
-                        className="size-4 animate-spin"
+                        className="size-5 animate-spin"
                         aria-hidden="true"
                       />
                       Yuborilmoqda...
                     </>
                   ) : (
                     <>
-                      <Gift className="size-4" aria-hidden="true" />
+                      <Gift className="size-5" aria-hidden="true" />
                       Sovg&apos;a berish
                     </>
                   )}
@@ -791,11 +782,11 @@ export default function TeacherCoinsPage() {
             initial={reduce ? undefined : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...SMOOTH, delay: 0.1 }}
-            className={`${CARD} relative overflow-hidden rounded-[22px] p-5 sm:p-6 xl:col-span-5`}
+            className={`${CARD} relative overflow-hidden rounded-[32px] p-6 sm:p-8 xl:col-span-5`}
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full opacity-45 blur-2xl"
+              className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full opacity-45 blur-2xl"
               style={{
                 background:
                   "radial-gradient(closest-side, rgba(245,158,11,0.22), transparent)",
@@ -806,16 +797,16 @@ export default function TeacherCoinsPage() {
               className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-white/15"
             />
 
-            <div className="relative z-10 mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-[12px] border border-amber-500/25 bg-amber-500/10 text-amber-400">
-                  <History className="size-4" aria-hidden="true" />
+            <div className="relative z-10 mb-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 place-items-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-400">
+                  <History className="size-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="font-heading text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+                  <h2 className="font-heading text-xl font-bold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
                     So&apos;nggi sovg&apos;alar
                   </h2>
-                  <p className={`text-[12px] ${MUTED}`}>
+                  <p className={`text-sm ${MUTED}`}>
                     {selectedGroup
                       ? `${selectedGroup.name} guruhi bo'yicha`
                       : "Barcha guruhlar bo'yicha"}
@@ -823,7 +814,7 @@ export default function TeacherCoinsPage() {
                 </div>
               </div>
               <span
-                className={`rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-[11px] font-medium ${MUTED}`}
+                className={`rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3 py-1.5 text-xs font-medium ${MUTED}`}
               >
                 {gifts.length} ta
               </span>
@@ -831,58 +822,58 @@ export default function TeacherCoinsPage() {
 
             {giftsLoading ? (
               <div
-                className={`flex h-44 items-center justify-center text-sm ${MUTED}`}
+                className={`flex h-56 items-center justify-center text-base ${MUTED}`}
               >
                 <Loader2
-                  className="mr-2 size-4 animate-spin text-[var(--pdp-lib-accent-fg)]"
+                  className="mr-2 size-5 animate-spin text-[var(--pdp-lib-accent-fg)]"
                   aria-hidden="true"
                 />
                 Yuklanmoqda...
               </div>
             ) : gifts.length === 0 ? (
-              <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-[16px] border border-dashed border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]/50 px-4 text-center">
+              <div className="flex h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]/50 px-5 text-center">
                 <Coins
-                  className={`size-8 ${MUTED} opacity-60`}
+                  className={`size-10 ${MUTED} opacity-60`}
                   aria-hidden="true"
                 />
-                <p className="text-sm font-medium text-[var(--foreground)]">
+                <p className="text-base font-medium text-[var(--foreground)]">
                   Hali sovg&apos;alar berilmagan
                 </p>
-                <p className={`text-xs ${MUTED}`}>
+                <p className={`text-sm ${MUTED}`}>
                   O&apos;quvchini tanlab, birinchi tanga va ball sovg&apos;asini
                   yuboring
                 </p>
               </div>
             ) : (
-              <div className="relative z-10 max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
+              <div className="relative z-10 max-h-[520px] space-y-3 overflow-y-auto pr-1">
                 {gifts.map((item, i) => (
                   <motion.div
                     key={item.id}
                     initial={reduce ? undefined : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ ...SMOOTH, delay: i * 0.05 }}
-                    className="flex items-start justify-between gap-3 rounded-[16px] border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-3.5 transition-colors hover:border-[var(--pdp-card-hover-br)]"
+                    className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4 transition-colors hover:border-[var(--pdp-card-hover-br)]"
                   >
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-[11px] font-semibold text-[var(--foreground)]">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] text-sm font-semibold text-[var(--foreground)]">
                         {item.student_initials}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-[var(--foreground)]">
+                        <div className="truncate text-base font-semibold text-[var(--foreground)]">
                           {item.student_name}
                         </div>
-                        <div className={`mt-0.5 line-clamp-2 text-xs ${MUTED}`}>
+                        <div className={`mt-1 line-clamp-2 text-sm ${MUTED}`}>
                           {item.reason}
                         </div>
-                        <div className={`mt-1 text-[11px] ${MUTED} opacity-80`}>
+                        <div className={`mt-1.5 text-xs ${MUTED} opacity-80`}>
                           {formatDateTime(item.created_at)}
                         </div>
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <span className="inline-flex items-center gap-1 rounded-[9px] border border-amber-500/25 bg-amber-500/12 px-2 py-1 text-xs font-semibold text-amber-400">
+                      <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/25 bg-amber-500/12 px-3 py-1.5 text-sm font-semibold text-amber-400">
                         +{item.amount}
-                        <Coins className="size-3" aria-hidden="true" />
+                        <Coins className="size-4" aria-hidden="true" />
                       </span>
                     </div>
                   </motion.div>

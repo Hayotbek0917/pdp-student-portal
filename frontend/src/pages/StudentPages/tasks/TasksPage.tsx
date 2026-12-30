@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { useStudentTasksQuery } from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
@@ -215,7 +215,7 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
 }
 
 export default function TasksPage() {
-  const { t } = useTranslation("studentTasks");
+  const { t } = useLazyTranslation("studentTasks");
   const { data: res, isLoading } = useStudentTasksQuery();
 
   const homeworks = useMemo<Homework[]>(

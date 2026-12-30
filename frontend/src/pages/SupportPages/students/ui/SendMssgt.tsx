@@ -8,7 +8,7 @@ import {
   type Variants,
 } from "framer-motion";
 import { X, Send, MessageSquare, Sparkles } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../../shared/config/i18n/useLazyTranslation";
 import NumberFlow from "@number-flow/react";
 import confetti from "canvas-confetti";
 
@@ -56,7 +56,7 @@ type Props = {
 };
 
 export default function SendMssgt({ open, count, onClose, onSend }: Props) {
-  const { t } = useTranslation("supportDashboard");
+  const { t } = useLazyTranslation("supportDashboard");
   const reduce = useReducedMotion();
   const [message, setMessage] = useState("");
 

@@ -1,4 +1,4 @@
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { MessageSquareMore } from "lucide-react";
 import { Button } from "../../../shared/ui/Button/Button";
 import { useSupportStore } from "../../../shared/store/supportModal/useSupportModal";
@@ -9,7 +9,7 @@ import { SupportPromo } from "../ui/SupportPromo";
 type Props = Omit<SidebarShellProps, "items" | "homePath" | "footer">;
 
 export function TeacherSidebar(props: Props) {
-  const { t } = useTranslation("teacherSidebar");
+  const { t, ready } = useLazyTranslation("teacherSidebar");
   const openSupport = useSupportStore((s) => s.openSupport);
 
   const footer = (

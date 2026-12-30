@@ -12,7 +12,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Keyboard, Mousewheel } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
 import "swiper/css";
-import { useTranslation } from "react-i18next";
+import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { Link } from "react-router-dom";
 import { safeArray } from "../../../shared/utils/safe-array";
 import { ServiceItem } from "../types/dashboard.types";
@@ -286,7 +286,7 @@ export interface ServicesCarouselProps {
 }
 
 function ServicesCarouselBase({ services }: ServicesCarouselProps) {
-  const { t } = useTranslation("dashboard");
+  const { t, ready } = useLazyTranslation("dashboard");
   const items = safeArray<ServiceWithImage>(services as ServiceWithImage[]);
   const reduce = useReducedMotion() ?? false;
   const [swiper, setSwiper] = useState<SwiperType | null>(null);

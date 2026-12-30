@@ -120,7 +120,7 @@ function HeroBackdrop({ isDark }: { isDark: boolean }) {
 /* ------------------------------------------------------------------ */
 
 function Greeting({ isDark }: { isDark: boolean }) {
-  const { t } = useLazyTranslation("parentDashboard");
+  const { t, ready } = useLazyTranslation("parentDashboard");
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 220], [0, -36]);

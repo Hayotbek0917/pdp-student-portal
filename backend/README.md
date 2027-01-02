@@ -53,3 +53,5 @@ cd backend
 .venv/bin/python manage.py spectacular --validate --fail-on-warn
 .venv/bin/pytest -v
 ```
+
+<!-- Git Flow test -->

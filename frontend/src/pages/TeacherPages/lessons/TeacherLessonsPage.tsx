@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { safeUrl } from "../../../shared/utils/safeUrl";
 import {
   AnimatePresence,
   MotionConfig,
@@ -555,12 +556,13 @@ const TeacherLessonsPage = () => {
 
   const openMaterial = (id: string) => {
     const found = rawLessons.find((l) => String(l.id) === id);
-    const targetUrl =
+    const targetUrl = safeUrl(
       found?.video_file_url ||
-      found?.video_url ||
-      found?.material_url ||
-      found?.materials?.[0]?.file_url ||
-      found?.materials?.[0]?.url;
+        found?.video_url ||
+        found?.material_url ||
+        found?.materials?.[0]?.file_url ||
+        found?.materials?.[0]?.url,
+    );
     if (targetUrl) {
       window.open(targetUrl, "_blank", "noopener,noreferrer");
     }

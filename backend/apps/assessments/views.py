@@ -168,6 +168,16 @@ class TeacherMockModuleListCreateView(APIView):
         return Response(MockModuleListSerializer(module).data, status=status.HTTP_201_CREATED)
 
 
+def _can_manage_mock_module(user, module) -> bool:
+    if user.is_superuser:
+        return True
+    if module.created_by_id is not None:
+        return module.created_by_id == user.id
+    if module.group_id is not None:
+        return module.group.main_teacher_id == user.id
+    return module.course.groups.filter(is_active=True, main_teacher=user).exists()
+
+
 class TeacherMockModuleDetailView(APIView):
     permission_classes = [IsTeacher]
 
@@ -178,9 +188,16 @@ class TeacherMockModuleDetailView(APIView):
         responses={200: MockModuleListSerializer},
     )
     def patch(self, request, module_id: int):
-        module = services.list_teacher_mock_modules(request.user).filter(id=module_id).first()
+        module = (
+            services.list_teacher_mock_modules(request.user)
+            .select_related("group", "course")
+            .filter(id=module_id)
+            .first()
+        )
         if not module:
             raise DomainError("Mock modul topilmadi.", code="mock_module_not_found", status_code=404)
+        if not _can_manage_mock_module(request.user, module):
+            raise DomainError("Bu mock modulni tahrirlash huquqingiz yo'q.", code="mock_forbidden", status_code=403)
         serializer = TeacherUpdateMockModuleSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         for field, val in serializer.validated_data.items():
@@ -194,9 +211,16 @@ class TeacherMockModuleDetailView(APIView):
         responses={204: OpenApiResponse(description="Deleted")},
     )
     def delete(self, request, module_id: int):
-        module = services.list_teacher_mock_modules(request.user).filter(id=module_id).first()
+        module = (
+            services.list_teacher_mock_modules(request.user)
+            .select_related("group", "course")
+            .filter(id=module_id)
+            .first()
+        )
         if not module:
             raise DomainError("Mock modul topilmadi.", code="mock_module_not_found", status_code=404)
+        if not _can_manage_mock_module(request.user, module):
+            raise DomainError("Bu mock modulni o'chirish huquqingiz yo'q.", code="mock_forbidden", status_code=403)
         module.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -227,9 +251,16 @@ class TeacherMockQuestionDeleteView(APIView):
     )
     def delete(self, request, question_id: int):
         allowed_modules = services.list_teacher_mock_modules(request.user)
-        deleted, _ = MockQuestion.objects.filter(id=question_id, module__in=allowed_modules).delete()
-        if not deleted:
+        question = (
+            MockQuestion.objects.select_related("module__group", "module__course")
+            .filter(id=question_id, module__in=allowed_modules)
+            .first()
+        )
+        if not question:
             raise DomainError("Savol topilmadi.", code="question_not_found", status_code=404)
+        if not _can_manage_mock_module(request.user, question.module):
+            raise DomainError("Bu savolni o'chirish huquqingiz yo'q.", code="mock_forbidden", status_code=403)
+        question.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

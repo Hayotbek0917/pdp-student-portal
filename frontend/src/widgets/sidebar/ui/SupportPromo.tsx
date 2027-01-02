@@ -68,7 +68,7 @@ export function SupportPromo({
           aria-hidden="true"
           exit={{ opacity: 0, y: reduce ? 0 : -6 }}
           transition={{ duration: 0.25 }}
-          className="flex h-full -rotate-2 flex-col items-end justify-end pb-4 pr-8 text-[22px] font-medium leading-[1.25] text-[#5ac8f5] transition-[filter] group-hover:brightness-125"
+          className="flex h-full -rotate-2 flex-col items-end justify-end pb-4 pr-8 text-[22px] font-medium leading-[1.25] text-[#26ae4d] transition-[filter] group-hover:brightness-125"
           style={{ fontFamily: '"Caveat", cursive' }}
         >
           {steps.map((step, i) => (

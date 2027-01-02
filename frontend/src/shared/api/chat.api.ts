@@ -88,4 +88,13 @@ export const chatApi = {
     }>(`/chat/messages/${messageId}/pin/`);
     return data;
   },
+
+  createDirectRoom: async (userId: string) => {
+    const { data } = await api.post<{
+      id: string;
+      title: string;
+      room_type: string;
+    }>("/chat/rooms/direct/", { user_id: userId });
+    return data;
+  },
 };

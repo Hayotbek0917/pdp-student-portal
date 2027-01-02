@@ -3,9 +3,15 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { Link } from "react-router-dom";
 import { StudentProfile } from "../types/dashboard.types";
-import asd123 from "../../../shared/assets/images/asd123.jpg";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+function getInitials(name: string) {
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 interface StudentWelcomeHeaderProps {
   student: StudentProfile;
@@ -14,7 +20,7 @@ interface StudentWelcomeHeaderProps {
 export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
   student,
 }: StudentWelcomeHeaderProps) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
 
   return (
@@ -108,16 +114,22 @@ export const StudentWelcomeHeader = memo(function StudentWelcomeHeader({
             whileHover={reduce ? undefined : { scale: 1.06 }}
             transition={{ type: "spring", stiffness: 400, damping: 26 }}
           >
-            <img
-              src={asd123}
-              alt={t("welcome.avatarAlt", { name: student.name })}
-              width={64}
-              height={64}
-              fetchPriority="high"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="size-full object-cover"
-            />
+            {student.avatarUrl ? (
+              <img
+                src={student.avatarUrl}
+                alt={t("welcome.avatarAlt", { name: student.name })}
+                width={64}
+                height={64}
+                fetchPriority="high"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="size-full object-cover"
+              />
+            ) : (
+              <span className="flex size-full items-center justify-center bg-[#00b533]/15 text-lg font-bold text-[#00b533]">
+                {getInitials(student.name)}
+              </span>
+            )}
           </motion.div>
         </div>
 

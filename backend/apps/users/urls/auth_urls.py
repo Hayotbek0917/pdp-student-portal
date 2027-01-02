@@ -4,6 +4,7 @@ from apps.users.views import (
     ForgotPasswordView,
     LoginView,
     LogoutView,
+    MeView,
     ResetPasswordView,
     SessionListView,
     SessionRevokeView,
@@ -13,6 +14,7 @@ from apps.users.views import (
 
 urlpatterns = [
     path("login/", LoginView.as_view(), name="auth-login"),
+    path("me/", MeView.as_view(), name="auth-me"),
     path("refresh/", TokenRefreshView.as_view(), name="auth-refresh"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("password/forgot/", ForgotPasswordView.as_view(), name="auth-forgot-password"),

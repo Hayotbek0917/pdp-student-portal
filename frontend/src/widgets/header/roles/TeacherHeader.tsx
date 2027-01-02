@@ -17,6 +17,7 @@ import {
   useTeacherProfileQuery,
 } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 import { cn } from "../../../shared/utils/cn";
+import { NotificationBadge } from "../../../components/noitifactionBadge/NotificationBadge";
 
 export interface TeacherHeaderProps {
   onOpenMobileMenu: () => void;
@@ -37,7 +38,7 @@ export function TeacherHeader({
   onOpenMobileMenu,
   isMobileOpen,
 }: TeacherHeaderProps) {
-  const { t, ready } = useLazyTranslation("header");
+  const { t } = useLazyTranslation("header");
   const reduce = useReducedMotion() ?? false;
 
   const [groupOpen, setGroupOpen] = useState(false);
@@ -321,16 +322,7 @@ export function TeacherHeader({
             >
               <Bell className="h-4 w-4" />
             </motion.span>
-            <motion.span
-              aria-hidden
-              initial={reduce ? false : { scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ ...SPRING, delay: 0.25 }}
-              className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#00B533]
-                         shadow-[0_0_6px_#00B533]"
-            >
-              <span className="absolute inset-0 rounded-full bg-[#00B533]/60 animate-ping" />
-            </motion.span>
+            <NotificationBadge />
           </Link>
         </motion.div>
 

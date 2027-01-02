@@ -125,7 +125,7 @@ function StatDivider({ reduce, delay }: { reduce: boolean; delay: number }) {
 }
 
 export function StatsAndRatingCard({ stats }: { stats: StatsData }) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
 
   const coinsRef = useRef<HTMLParagraphElement>(null);

@@ -3,7 +3,7 @@ export const sidebar = {
   home: "Главная",
   lessons: "Уроки",
   tasks: "Задачи",
-  grades: "Оценки",
+  grades: "Посещаемость",
   extraLessons: "Доп. занятия",
   coins: "Монеты",
   rating: "Рейтинг",

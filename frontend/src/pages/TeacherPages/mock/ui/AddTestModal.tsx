@@ -99,7 +99,7 @@ const AddTestModal = ({
   existingModules = [],
 }: AddTestModalProps) => {
   const reduce = useReducedMotion() ?? false;
-  const [moduleMode] = useState<"new" | "existing">("new");
+  const [moduleMode, setModuleMode] = useState<"new" | "existing">("new");
   const [moduleKey, setModuleKey] = useState(existingModules[0]?.key ?? "");
   const [moduleTitle, setModuleTitle] = useState("");
   const [question, setQuestion] = useState("");
@@ -247,6 +247,32 @@ const AddTestModal = ({
 
                 {/* Module mode */}
                 <div className="mt-6">
+                  {existingModules.length > 0 && (
+                    <div className="inline-flex rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-1">
+                      <button
+                        type="button"
+                        onClick={() => setModuleMode("new")}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                          moduleMode === "new"
+                            ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                            : "text-[var(--pdp-stat-fg-muted)] hover:text-[var(--foreground)]"
+                        }`}
+                      >
+                        Yangi modul
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModuleMode("existing")}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                          moduleMode === "existing"
+                            ? "bg-[var(--pdp-lib-accent-soft)] text-[var(--pdp-lib-accent-fg)]"
+                            : "text-[var(--pdp-stat-fg-muted)] hover:text-[var(--foreground)]"
+                        }`}
+                      >
+                        Mavjud modulga qo&apos;shish
+                      </button>
+                    </div>
+                  )}
                   <div className="mt-4">
                     {moduleMode === "new" ? (
                       <GlassInput

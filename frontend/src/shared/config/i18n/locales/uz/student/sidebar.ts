@@ -3,7 +3,7 @@ export const sidebar = {
   home: "Bosh sahifa",
   lessons: "Darslar",
   tasks: "Vazifalar",
-  grades: "Baholar",
+  grades: "Davomat",
   extraLessons: "Qo'shimcha darslar",
   coins: "Tangalar",
   rating: "Reyting",

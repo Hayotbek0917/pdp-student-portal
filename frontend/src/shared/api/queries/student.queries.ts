@@ -321,6 +321,21 @@ export const useCompleteProblemMutation = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["student", "tasks"] });
       qc.invalidateQueries({ queryKey: ["student", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "problems"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "problem-completions"] });
+    },
+  });
+};
+
+export const useUncompleteProblemMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: number) => studentApi.uncompleteProblem(taskId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["student", "tasks"] });
+      qc.invalidateQueries({ queryKey: ["student", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "problems"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "problem-completions"] });
     },
   });
 };
@@ -471,6 +486,20 @@ export const useDeleteNotificationMutation = () => {
       qc.setQueryData<NotificationItem[]>(
         queryKeys.student.notifications(userKey),
         (prev) => (prev ? prev.filter((n) => n.id !== id) : prev),
+      );
+    },
+  });
+};
+
+export const useClearAllNotificationsMutation = () => {
+  const qc = useQueryClient();
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useMutation({
+    mutationFn: () => studentApi.clearAllNotifications(),
+    onSuccess: () => {
+      qc.setQueryData<NotificationItem[]>(
+        queryKeys.student.notifications(userKey),
+        [],
       );
     },
   });

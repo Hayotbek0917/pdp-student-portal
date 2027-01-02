@@ -337,7 +337,16 @@ export const TodayLessonsSchedule = memo(function TodayLessonsSchedule({
               </h3>
             </div>
             <p className="mt-1 text-[12px] sm:text-[13px] text-[var(--pdp-stat-fg-muted)]">
-              Payshanba kuni o'tiladigan mashg'ulotlar
+              {[
+                "Yakshanba",
+                "Dushanba",
+                "Seshanba",
+                "Chorshanba",
+                "Payshanba",
+                "Juma",
+                "Shanba",
+              ][new Date().getDay()]}{" "}
+              kuni o&apos;tiladigan mashg&apos;ulotlar
             </p>
           </div>
 

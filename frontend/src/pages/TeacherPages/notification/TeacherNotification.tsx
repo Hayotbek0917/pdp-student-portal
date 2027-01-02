@@ -18,18 +18,31 @@ import {
   X,
   FileText,
   Image as ImageIcon,
+  ChevronDown,
+  MessageSquarePlus,
+  Loader2,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { chatApi, type ChatMessageItem } from "../../../shared/api/chat.api";
+import {
+  chatApi,
+  type ChatMessageItem,
+  type ChatRoomItem,
+} from "../../../shared/api/chat.api";
 import {
   useChatRoomsQuery,
+  useCreateDirectRoomMutation,
   useEditChatMessageMutation,
   useSendChatMessageMutation,
   useTogglePinChatMessageMutation,
 } from "../../../shared/api/queries/chat.queries";
+import {
+  useTeacherGroupDetailQuery,
+  useTeacherGroups,
+} from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
-import { buildWsUrl } from "../../../shared/api/ws";
+import { safeUrl } from "../../../shared/utils/safeUrl";
+import { openAuthenticatedWs } from "../../../shared/api/ws";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -43,7 +56,7 @@ const itemVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
 };
 
-const MAX_FILE_SIZE = 50 * 1024; // 50 KB
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 type Attachment = {
   name: string;
@@ -160,17 +173,19 @@ const ChatListItem = memo(function ChatListItem({
 });
 
 const AttachmentPreview = ({ att }: { att: Attachment }) => {
+  const href = safeUrl(att.url);
+  if (!href) return null;
   if (att.isImage) {
     return (
       <a
-        href={att.url}
+        href={href}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         className="mt-2 block overflow-hidden rounded-xl border"
         style={{ borderColor: "var(--pdp-card-border)" }}
       >
         <img
-          src={att.url}
+          src={href}
           alt={att.name}
           className="max-h-64 w-full object-cover"
         />
@@ -187,9 +202,9 @@ const AttachmentPreview = ({ att }: { att: Attachment }) => {
 
   return (
     <a
-      href={att.url}
+      href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       download={att.name}
       className="mt-2 flex items-center gap-2.5 rounded-xl border px-3 py-2.5
                  text-sm transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
@@ -311,15 +326,17 @@ const MessageBubble = memo(function MessageBubble({
                 borderColor: "var(--pdp-card-border)",
               }}
             >
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                title="Tahrirlash"
-                className="grid size-7 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
-                style={{ color: "var(--pdp-stat-fg-muted)" }}
-              >
-                <Pencil className="size-4" />
-              </button>
+              {msg.sender === "me" && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  title="Tahrirlash"
+                  className="grid size-7 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
+                  style={{ color: "var(--pdp-stat-fg-muted)" }}
+                >
+                  <Pencil className="size-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onPin(msg.id)}
@@ -344,6 +361,24 @@ const TeacherNotification = () => {
   const qc = useQueryClient();
   const userKey = useAuthStore((s) => s.user?.phone ?? "");
   const { data: apiRooms } = useChatRoomsQuery();
+  const { data: teacherGroups = [], isLoading: groupsLoading } =
+    useTeacherGroups();
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const effectiveGroupId =
+    selectedGroupId !== null &&
+    teacherGroups.some((g) => g.id === selectedGroupId)
+      ? selectedGroupId
+      : (teacherGroups[0]?.id ?? null);
+  const { data: groupDetail, isLoading: studentsLoading } =
+    useTeacherGroupDetailQuery(effectiveGroupId);
+  const groupStudents = groupDetail?.students ?? [];
+  const [selectedStudentId, setSelectedStudentId] = useState<string>("");
+  const effectiveStudentId =
+    selectedStudentId && groupStudents.some((s) => s.id === selectedStudentId)
+      ? selectedStudentId
+      : (groupStudents[0]?.id ?? "");
+  const [directChatError, setDirectChatError] = useState<string | null>(null);
+  const createDirectRoomMutation = useCreateDirectRoomMutation();
   const sendMsgMutation = useSendChatMessageMutation();
   const editMsgMutation = useEditChatMessageMutation();
   const pinMsgMutation = useTogglePinChatMessageMutation();
@@ -355,6 +390,7 @@ const TeacherNotification = () => {
   const [pendingRawFile, setPendingRawFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messageInputRef = useRef<HTMLInputElement>(null);
   const createdUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
@@ -425,8 +461,7 @@ const TeacherNotification = () => {
       })
       .catch(() => {});
 
-    const wsUrl = buildWsUrl(`/ws/chat/${activeId}/`);
-    const ws = wsUrl ? new WebSocket(wsUrl) : null;
+    const ws = openAuthenticatedWs(`/ws/chat/${activeId}/`);
     if (ws) {
       ws.onmessage = (evt) => {
         try {
@@ -520,12 +555,106 @@ const TeacherNotification = () => {
     setChats((prev) => prev.map((c) => (c.id === id ? updater(c) : c)));
   };
 
+  const handleStartDirectChat = async () => {
+    const student = groupStudents.find((s) => s.id === effectiveStudentId);
+    if (!student) return;
+    setDirectChatError(null);
+    try {
+      const room = await createDirectRoomMutation.mutateAsync(student.id);
+      const initial =
+        student.initials?.slice(0, 2).toUpperCase() ||
+        student.full_name.slice(0, 2).toUpperCase();
+      const newChatItem: Chat = {
+        id: room.id,
+        name: student.full_name,
+        avatar: initial,
+        initial,
+        online: false,
+        unread: 0,
+        time: "",
+        preview: "Suhbatni boshlang",
+        messages: [],
+      };
+      setChats((prev) =>
+        prev.some((c) => c.id === room.id) ? prev : [newChatItem, ...prev],
+      );
+      qc.setQueryData<ChatRoomItem[]>(
+        queryKeys.chat.rooms("", userKey),
+        (prev) => {
+          if (!prev) return prev;
+          if (prev.some((r) => r.id === room.id)) return prev;
+          return [
+            {
+              id: room.id,
+              name: student.full_name,
+              room_type: room.room_type || "direct",
+              subtitle: "Suhbatni boshlang",
+              time: "",
+              date: "",
+              avatar: "",
+              unread: 0,
+              isRead: true,
+              is_online: false,
+            },
+            ...prev,
+          ];
+        },
+      );
+      setActiveId(room.id);
+      setSearch("");
+      setTimeout(() => messageInputRef.current?.focus(), 0);
+    } catch (err) {
+      const data = (
+        err as {
+          response?: {
+            data?: { error?: { message?: string }; detail?: string };
+          };
+        }
+      )?.response?.data;
+      const msg =
+        data?.error?.message ??
+        data?.detail ??
+        "O'quvchi bilan suhbatni ochib bo'lmadi.";
+      setDirectChatError(msg);
+    }
+  };
+
+  const clearAttachment = () => {
+    setPendingFile(null);
+    setPendingRawFile(null);
+    setFileError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE) {
-      setFileError("Fayl hajmi 50 KB dan oshmasligi kerak!");
+      setFileError("Fayl hajmi 5 MB dan oshmasligi kerak!");
+      e.target.value = "";
+      return;
+    }
+
+    const allowedImageTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+    ];
+    const allowedExt = /\.(jpe?g|png|webp|gif|pdf|txt|doc|docx|zip)$/i;
+    const isSafeType =
+      file.type !== "image/svg+xml" &&
+      !/\.svg$/i.test(file.name) &&
+      (allowedImageTypes.includes(file.type) ||
+        ["application/pdf", "text/plain", "application/zip"].includes(
+          file.type,
+        ) ||
+        allowedExt.test(file.name));
+    if (!isSafeType) {
+      setFileError(
+        "Qo'llab-quvvatlanmaydigan fayl turi! (JPG, PNG, WEBP, GIF, PDF, TXT, DOC, DOCX, ZIP)",
+      );
       e.target.value = "";
       return;
     }
@@ -539,7 +668,7 @@ const TeacherNotification = () => {
       size: file.size,
       type: file.type,
       url,
-      isImage: file.type.startsWith("image/"),
+      isImage: allowedImageTypes.includes(file.type),
     });
     e.target.value = "";
   };
@@ -696,6 +825,119 @@ const TeacherNotification = () => {
 
             <div className="px-4 pb-3">
               <div
+                className="flex flex-col gap-2.5 rounded-2xl border p-3"
+                style={{
+                  backgroundColor: "var(--pdp-stat-bg)",
+                  borderColor: "var(--pdp-card-border)",
+                }}
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#4ade80]">
+                  <MessageSquarePlus className="size-3.5" />
+                  <span>O&apos;quvchiga yozish</span>
+                </div>
+
+                {/* Guruh tanlash */}
+                <div className="relative">
+                  <select
+                    aria-label="Guruh tanlash"
+                    value={effectiveGroupId ?? ""}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setSelectedGroupId(Number.isFinite(val) ? val : null);
+                      setSelectedStudentId("");
+                      setDirectChatError(null);
+                    }}
+                    disabled={groupsLoading || teacherGroups.length === 0}
+                    className="pdp-focus w-full appearance-none rounded-xl border px-3 py-2 pr-8 text-xs font-medium outline-none disabled:opacity-60"
+                    style={{
+                      backgroundColor: "var(--pdp-card-bg)",
+                      borderColor: "var(--pdp-card-border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    {groupsLoading ? (
+                      <option value="">Guruhlar yuklanmoqda...</option>
+                    ) : teacherGroups.length === 0 ? (
+                      <option value="">Guruh topilmadi</option>
+                    ) : (
+                      teacherGroups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2"
+                    style={{ color: "var(--pdp-stat-fg-muted)" }}
+                  />
+                </div>
+
+                {/* O'quvchi tanlash */}
+                <div className="relative">
+                  <select
+                    aria-label="O'quvchi tanlash"
+                    value={effectiveStudentId}
+                    onChange={(e) => {
+                      setSelectedStudentId(e.target.value);
+                      setDirectChatError(null);
+                    }}
+                    disabled={
+                      !effectiveGroupId ||
+                      studentsLoading ||
+                      groupStudents.length === 0
+                    }
+                    className="pdp-focus w-full appearance-none rounded-xl border px-3 py-2 pr-8 text-xs font-medium outline-none disabled:opacity-60"
+                    style={{
+                      backgroundColor: "var(--pdp-card-bg)",
+                      borderColor: "var(--pdp-card-border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    {studentsLoading ? (
+                      <option value="">O&apos;quvchilar yuklanmoqda...</option>
+                    ) : groupStudents.length === 0 ? (
+                      <option value="">O&apos;quvchi topilmadi</option>
+                    ) : (
+                      groupStudents.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.full_name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2"
+                    style={{ color: "var(--pdp-stat-fg-muted)" }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleStartDirectChat}
+                  disabled={
+                    !effectiveStudentId || createDirectRoomMutation.isPending
+                  }
+                  className="pdp-focus inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-xs font-semibold text-[#06210f] transition-colors hover:bg-[#16a34a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {createDirectRoomMutation.isPending ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Send className="size-3.5" />
+                  )}
+                  Yozish
+                </button>
+
+                {directChatError && (
+                  <p className="text-[11px] font-medium text-[#ef4444]">
+                    {directChatError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="px-4 pb-3">
+              <div
                 className="flex items-center gap-2.5 rounded-xl border px-4 py-3"
                 style={{
                   backgroundColor: "var(--pdp-stat-bg)",
@@ -787,14 +1029,23 @@ const TeacherNotification = () => {
 
             {/* Messages */}
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-              {(activeChat?.messages ?? []).map((msg) => (
-                <MessageBubble
-                  key={msg.id}
-                  msg={msg}
-                  onEdit={editMessage}
-                  onPin={togglePin}
-                />
-              ))}
+              {activeChat && activeChat.messages.length === 0 ? (
+                <div
+                  className="flex h-full items-center justify-center text-sm"
+                  style={{ color: "var(--pdp-stat-fg-muted)" }}
+                >
+                  Suhbatni boshlash uchun xabar yozing...
+                </div>
+              ) : (
+                (activeChat?.messages ?? []).map((msg) => (
+                  <MessageBubble
+                    key={msg.id}
+                    msg={msg}
+                    onEdit={editMessage}
+                    onPin={togglePin}
+                  />
+                ))
+              )}
             </div>
 
             {/* Input area */}
@@ -834,7 +1085,8 @@ const TeacherNotification = () => {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setPendingFile(null)}
+                    aria-label="Faylni olib tashlash"
+                    onClick={clearAttachment}
                     className="grid size-8 place-items-center rounded-full hover:bg-[var(--pdp-nav-hover-bg)]"
                     style={{ color: "var(--pdp-stat-fg-muted)" }}
                   >
@@ -845,6 +1097,7 @@ const TeacherNotification = () => {
 
               <div className="flex items-center gap-3">
                 <input
+                  ref={messageInputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={handleKeyDown}
@@ -861,14 +1114,14 @@ const TeacherNotification = () => {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,.pdf,.txt,.doc,.docx,.zip"
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.doc,.docx,.zip"
                   className="hidden"
                   onChange={handleFileChange}
                 />
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  title="Fayl yoki rasm yuklash (maks 1 KB)"
+                  title="Fayl yoki rasm yuklash (maks 5 MB)"
                   className="pdp-focus grid size-12 shrink-0 place-items-center rounded-xl border
                              transition-colors hover:bg-[var(--pdp-nav-hover-bg)]"
                   style={{

@@ -1,21 +1,15 @@
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { CheckCheck, Bell, ArrowBigLeft, Inbox, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import type { NotificationItem } from "../../../shared/api/student.api";
 import {
+  useClearAllNotificationsMutation,
   useDeleteNotificationMutation,
-  useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
   useStudentNotificationsQuery,
 } from "../../../shared/api/queries/student.queries";
-import { queryKeys } from "../../../shared/api/queryKeys";
-import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
-import { buildWsUrl } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -101,43 +95,17 @@ export default function NotificationsPage() {
   const { t } = useLazyTranslation("notifications");
   const navigate = useNavigate();
   const reduce = useReducedMotion() ?? false;
-  const qc = useQueryClient();
-  const userKey = useAuthStore((s) => s.user?.phone ?? "");
 
   const { data: notifications = [], isLoading } =
     useStudentNotificationsQuery();
   const markReadMutation = useMarkNotificationReadMutation();
-  const markAllReadMutation = useMarkAllNotificationsReadMutation();
+  const clearAllMutation = useClearAllNotificationsMutation();
   const deleteMutation = useDeleteNotificationMutation();
 
-  useEffect(() => {
-    const wsUrl = buildWsUrl("/ws/notifications/");
-    const ws = wsUrl ? new WebSocket(wsUrl) : null;
-    if (ws) {
-      ws.onmessage = (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload.type === "notification.new" && payload.notification) {
-            const n = payload.notification as NotificationItem;
-            qc.setQueryData<NotificationItem[]>(
-              queryKeys.student.notifications(userKey),
-              (prev) => [n, ...(prev ?? []).filter((item) => item.id !== n.id)],
-            );
-          }
-        } catch {
-          // Ignore malformed frame.
-        }
-      };
-    }
-
-    return () => {
-      ws?.close();
-    };
-  }, [qc, userKey]);
-
-  const markAllRead = async () => {
+  const clearAll = async () => {
+    if (notifications.length === 0 || clearAllMutation.isPending) return;
     try {
-      await markAllReadMutation.mutateAsync();
+      await clearAllMutation.mutateAsync();
     } catch {
       // Ignore transient error.
     }
@@ -204,13 +172,18 @@ export default function NotificationsPage() {
           </div>
 
           <motion.button
-            onClick={markAllRead}
-            whileHover={reduce ? undefined : { scale: 1.04 }}
-            whileTap={reduce ? undefined : { scale: 0.96 }}
+            onClick={clearAll}
+            disabled={notifications.length === 0 || clearAllMutation.isPending}
+            whileHover={
+              reduce || notifications.length === 0 ? undefined : { scale: 1.04 }
+            }
+            whileTap={
+              reduce || notifications.length === 0 ? undefined : { scale: 0.96 }
+            }
             transition={SPRING}
             className="text-sm font-semibold text-[#00AE32] hover:text-[#00962b]
                        transition-colors cursor-pointer self-start sm:self-auto
-                       flex items-center gap-1.5
+                       flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00AE32]/40 rounded-lg px-1 py-0.5"
           >
             <CheckCheck className="size-4" />
@@ -244,7 +217,17 @@ export default function NotificationsPage() {
                     key={notif.id}
                     layout
                     variants={itemVariants}
-                    onClick={() => markAsRead(notif.id)}
+                    onClick={() => {
+                      markAsRead(notif.id);
+                      if (
+                        typeof notif.action_url === "string" &&
+                        notif.action_url.startsWith("/") &&
+                        !notif.action_url.startsWith("//") &&
+                        !notif.action_url.includes("\\")
+                      ) {
+                        navigate(notif.action_url);
+                      }
+                    }}
                     className={`group relative overflow-hidden rounded-[20px]
                       p-4 sm:p-5 border cursor-pointer
                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]

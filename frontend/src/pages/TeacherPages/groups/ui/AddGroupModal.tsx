@@ -238,8 +238,6 @@ export default function AddGroupModal({
       main_teacher_name: true,
     });
     if (!isValid) return;
-    // Заглушка: тут будет POST /groups
-    console.log("AddGroup payload:", draft);
     onClose?.();
   };
 

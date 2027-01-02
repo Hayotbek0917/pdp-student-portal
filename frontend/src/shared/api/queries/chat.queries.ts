@@ -101,3 +101,13 @@ export const useTogglePinChatMessageMutation = () => {
     },
   });
 };
+
+export const useCreateDirectRoomMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => chatApi.createDirectRoom(userId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["chat", "rooms"] });
+    },
+  });
+};

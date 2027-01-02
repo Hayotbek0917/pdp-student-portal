@@ -6,7 +6,7 @@ import { clearAllQueries } from "../../app/providers/queryClient";
 const ACCESS_KEY = "pdp_access_token";
 const REFRESH_KEY = "pdp_refresh_token";
 
-const DEV_BYPASS_AUTH = true;
+const DEV_BYPASS_AUTH = false;
 
 export const tokenStorage = {
   getAccess: () =>
@@ -55,7 +55,8 @@ api.interceptors.response.use(
       original &&
       !original._retry &&
       !original.url?.includes("/auth/login") &&
-      !original.url?.includes("/auth/refresh")
+      !original.url?.includes("/auth/refresh") &&
+      !original.url?.includes("/auth/logout")
     ) {
       original._retry = true;
       const refresh = tokenStorage.getRefresh();

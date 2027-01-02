@@ -1,6 +1,6 @@
 export const grades = {
   page: {
-    title: "Оценки",
+    title: "Посещаемость",
   },
   group: {
     name: "Frontend N32",

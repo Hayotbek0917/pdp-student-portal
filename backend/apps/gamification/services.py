@@ -3,7 +3,6 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from apps.academics.services import add_study_activity_minutes
 from apps.communication.services import push_user_notification
 from apps.core.exceptions import DomainError, InsufficientBalanceError, OutOfStockError
 from apps.core.validators import normalize_uz_phone
@@ -43,7 +42,9 @@ def _resolve_game_outcome(
     """Compute (earned_coins, earned_points, tx_reason, message). Never returns negative values."""
     kind = _game_kind(game)
 
-    if kind == "typing_race" and place is not None:
+    if kind == "typing_race":
+        if place is None:
+            raise DomainError("Typing Poyga uchun `place` (o'rin) yuborilishi shart.", code="missing_place")
         earned = TYPING_RACE_PLACE_REWARDS.get(place, 0)
         if earned > 0:
             stats = f" ({wpm} WPM, {accuracy}% aniqlik)" if wpm is not None and accuracy is not None else ""
@@ -52,7 +53,9 @@ def _resolve_game_outcome(
             return earned, earned, reason, msg
         return 0, 0, "", f"{place}-o'rin: bu safar tanga/ball qo'shilmadi (ayrilmadi)."
 
-    if kind == "bug_detective" and won is not None:
+    if kind == "bug_detective":
+        if won is None:
+            raise DomainError("Bug Detective uchun `won` natijasi yuborilishi shart.", code="missing_won")
         if won and (fixed_count is None or fixed_count > 0):
             earned = BUG_DETECTIVE_WIN_REWARD
             extra = f" ({fixed_count} ta xato tuzatildi)" if fixed_count else ""
@@ -61,9 +64,9 @@ def _resolve_game_outcome(
             return earned, earned, reason, msg
         return 0, 0, "", "Bu safar g'alaba qozonilmadi — tanga/ball ayrilmadi."
 
-    # Backward-compatible default when called without place/won payload
+    # Generic mini-game fallback (for games other than Typing Race / Bug Detective)
     earned = max(0, int(game.reward_coins))
-    return earned, earned * 2, f"{game.title} o'yini mukofoti", f"{game.title} o'yinidan +{earned} tanga oldingiz."
+    return earned, earned, f"{game.title} o'yini mukofoti", f"{game.title} o'yinidan +{earned} tanga va +{earned} ball oldingiz."
 
 
 @transaction.atomic
@@ -175,7 +178,6 @@ def play_mini_game(
     progress_obj.plays_count += 1
     progress_obj.progress = round(min(1.0, progress_obj.progress + 0.08), 2)
     progress_obj.save(update_fields=["plays_count", "progress", "updated_at"])
-    add_study_activity_minutes(user=user, minutes=2)
 
     transaction.on_commit(
         lambda: push_user_notification(

@@ -16,7 +16,7 @@ const MOCK_SUPPORT_CREDENTIALS: Record<string, string> = {
   "907777777": "asilyatasamaya",
   "998907777777": "asilyatasamaya",
 };
-function normalizePortalRole(rawRole?: string): UserRole {
+export function normalizePortalRole(rawRole?: string): UserRole {
   if (
     rawRole === "teacher" ||
     rawRole === "main_teacher" ||
@@ -137,6 +137,19 @@ export const authApi = {
     });
 
     return data;
+  },
+
+  me: async () => {
+    const { data } = await api.get<{
+      id: string;
+      phone: string;
+      full_name: string;
+      role: string;
+    }>("/auth/me/");
+    return {
+      ...data,
+      portalRole: normalizePortalRole(data.role),
+    };
   },
 
   logout: async () => {

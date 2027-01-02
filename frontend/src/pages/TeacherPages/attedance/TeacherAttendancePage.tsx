@@ -34,12 +34,14 @@ import {
 import ParentNotificationModal from "./ui/ParentNotificationModal";
 import {
   useSaveAttendanceMutation,
+  useSaveGradeMutation,
   useSendParentNotificationMutation,
   useTeacherAttendanceQuery,
   useTeacherGroups,
 } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
 
-type AttendanceStatus = "keldi" | "sababli" | "sababsiz";
+type MarkedStatus = "keldi" | "sababli" | "sababsiz";
+type AttendanceStatus = MarkedStatus | "unmarked";
 
 interface StudentRow {
   id: number;
@@ -65,9 +67,8 @@ const MONTHS = [
   "Noyabr",
   "Dekabr",
 ];
-const YEARS = ["2026", "2025"];
-const DAYS = Array.from({ length: 31 }, (_, i) =>
-  String(i + 1).padStart(2, "0"),
+const YEARS = Array.from({ length: 3 }, (_, i) =>
+  String(new Date().getFullYear() - i),
 );
 
 const ACCENT = "var(--pdp-lib-accent-fg)";
@@ -98,7 +99,7 @@ const STATUS = {
     solid: "#ef4444",
   },
 };
-const STATUS_KEYS = Object.keys(STATUS) as AttendanceStatus[];
+const STATUS_KEYS = Object.keys(STATUS) as MarkedStatus[];
 
 const spring = { type: "spring", stiffness: 300, damping: 28 } as const;
 const stagger: Variants = {
@@ -411,30 +412,85 @@ function Summary({ rows }: { rows: StudentRow[] }) {
 }
 
 const COLS =
-  "@4xl:grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_56px_320px_120px]";
+  "@4xl:grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_68px_320px_120px]";
+
+function GradeInput({
+  value,
+  studentName,
+  onSave,
+}: {
+  value: number;
+  studentName: string;
+  onSave: (score: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+
+  const commit = () => {
+    const parsed = Number.parseInt(draft, 10);
+    if (Number.isNaN(parsed)) {
+      setDraft(String(value));
+      return;
+    }
+    const clamped = Math.max(0, Math.min(100, parsed));
+    setDraft(String(clamped));
+    if (clamped !== value) {
+      onSave(clamped);
+    }
+  };
+
+  return (
+    <input
+      type="number"
+      min={0}
+      max={100}
+      inputMode="numeric"
+      aria-label={`${studentName} bahosi (%)`}
+      title="Bahoni kiriting (0–100) va Enter bosing"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.currentTarget.blur();
+        } else if (e.key === "Escape") {
+          setDraft(String(value));
+          e.currentTarget.blur();
+        }
+      }}
+      className={`${FOCUS} w-full [appearance:textfield] rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-2 py-1.5 text-center text-sm font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 transition-colors hover:border-[var(--pdp-lib-accent-fg)]/50 focus:border-[var(--pdp-lib-accent-fg)] dark:ring-white/[0.06] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+    />
+  );
+}
 
 const StudentItem = memo(function StudentItem({
   row,
   index,
   onStatusChange,
+  onGradeChange,
   onNotify,
 }: {
   row: StudentRow;
   index: number;
   onStatusChange: (id: number, status: AttendanceStatus) => void;
+  onGradeChange: (id: number, score: number) => void;
   onNotify: (row: StudentRow) => void;
 }) {
   return (
     <motion.li
       variants={rise}
-      className={`relative grid grid-cols-[28px_minmax(0,1fr)_56px] items-center gap-4 border-t border-[var(--pdp-card-border)] px-5 py-4 transition-colors duration-300 hover:bg-[var(--pdp-nav-hover-bg)] sm:px-6 ${COLS}`}
+      className={`relative grid grid-cols-[28px_minmax(0,1fr)_68px] items-center gap-4 border-t border-[var(--pdp-card-border)] px-5 py-4 transition-colors duration-300 hover:bg-[var(--pdp-nav-hover-bg)] sm:px-6 ${COLS}`}
     >
       <motion.span
         aria-hidden="true"
         className="absolute inset-y-2 left-0 w-[4px] rounded-r-full"
         animate={{ opacity: [0, 1] }}
         key={row.status}
-        style={{ backgroundColor: STATUS[row.status].solid }}
+        style={{
+          backgroundColor:
+            row.status === "unmarked"
+              ? "var(--pdp-stat-fg-muted)"
+              : STATUS[row.status].solid,
+        }}
       />
       <span className={`text-sm tabular-nums ${MUTED}`}>{index + 1}</span>
 
@@ -464,8 +520,8 @@ const StudentItem = memo(function StudentItem({
             initial={{ width: 0 }}
             animate={{ width: `${row.attendance}%` }}
             transition={{
-              duration: 1.1,
-              delay: 0.3 + index * 0.07,
+              duration: 0.6,
+              delay: 0.08 + index * 0.03,
               ease: [0.22, 1, 0.36, 1],
             }}
           >
@@ -474,7 +530,7 @@ const StudentItem = memo(function StudentItem({
               className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent"
               initial={{ x: "-100%" }}
               animate={{ x: "100%" }}
-              transition={{ duration: 0.9, delay: 1.3 + index * 0.07 }}
+              transition={{ duration: 0.7, delay: 0.7 + index * 0.03 }}
             />
           </motion.div>
         </div>
@@ -483,9 +539,12 @@ const StudentItem = memo(function StudentItem({
         </span>
       </div>
 
-      <span className="grid place-items-center rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] py-1.5 text-sm font-bold tabular-nums text-[var(--foreground)] ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]">
-        {row.grade}
-      </span>
+      <GradeInput
+        key={`${row.id}-${row.grade}`}
+        value={row.grade}
+        studentName={row.name}
+        onSave={(score) => onGradeChange(row.id, score)}
+      />
 
       <div className="order-2 col-span-full grid grid-cols-3 rounded-full border border-[var(--pdp-card-border)] p-1 @4xl:order-none @4xl:col-span-1">
         {STATUS_KEYS.map((key) => {
@@ -558,26 +617,57 @@ const TeacherAttendancePage = () => {
   const activeGroupObj =
     apiGroups.find((g) => g.name === selectedGroup) || apiGroups[0];
   const group = activeGroupObj?.name ?? selectedGroup;
-  const targetDateIso = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day}`;
+  const monthIndex = Math.max(0, MONTHS.indexOf(month));
+  const maxDayInMonth = new Date(Number(year), monthIndex + 1, 0).getDate();
+  const safeDay = String(Math.min(Number(day) || 1, maxDayInMonth)).padStart(
+    2,
+    "0",
+  );
+  const daysInMonth = useMemo(
+    () =>
+      Array.from({ length: maxDayInMonth }, (_, i) =>
+        String(i + 1).padStart(2, "0"),
+      ),
+    [maxDayInMonth],
+  );
+  const targetDateIso = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${safeDay}`;
 
   const { data: sheet, isError: attendanceError } = useTeacherAttendanceQuery(
     activeGroupObj?.id ?? null,
     targetDateIso,
   );
   const saveAttendanceMutation = useSaveAttendanceMutation();
+  const saveGradeMutation = useSaveGradeMutation();
   const sendParentNotifMutation = useSendParentNotificationMutation();
 
-  const { rows, studentIdMap } = useMemo(() => {
+  const { rows, studentIdMap, parentsMap } = useMemo(() => {
     const idMap: Record<number, string> = {};
+    const pMap: Record<
+      number,
+      Array<{
+        id?: number;
+        relation: "father" | "mother" | "guardian";
+        name: string;
+        phone: string;
+      }>
+    > = {};
     const mapped: StudentRow[] = (sheet?.students ?? []).map((st, idx) => {
       const numericId = idx + 1;
       idMap[numericId] = st.student_id;
+      pMap[numericId] = (st.parent_contacts ?? []).map((pc) => ({
+        id: pc.id,
+        relation: pc.relation,
+        name: pc.full_name,
+        phone: pc.phone,
+      }));
       const statusVal: AttendanceStatus =
-        st.status === "Sababli"
-          ? "sababli"
-          : st.status === "Sababsiz"
-            ? "sababsiz"
-            : "keldi";
+        st.status === "Kelgan"
+          ? "keldi"
+          : st.status === "Sababli"
+            ? "sababli"
+            : st.status === "Sababsiz"
+              ? "sababsiz"
+              : "unmarked";
       return {
         id: numericId,
         name: st.name,
@@ -587,7 +677,7 @@ const TeacherAttendancePage = () => {
         status: statusVal,
       };
     });
-    return { rows: mapped, studentIdMap: idMap };
+    return { rows: mapped, studentIdMap: idMap, parentsMap: pMap };
   }, [sheet]);
 
   const topStudent = rows.length
@@ -598,9 +688,46 @@ const TeacherAttendancePage = () => {
     ? rows.reduce((a, b) => (b.attendance < a.attendance ? b : a))
     : null;
 
-  const avgGrade = rows.length
-    ? Math.round(rows.reduce((s, r) => s + r.grade, 0) / rows.length)
-    : 0;
+  const avgGrade = useMemo(() => {
+    if (sheet?.summary.avg_grade && sheet.summary.avg_grade > 0) {
+      return Math.round(sheet.summary.avg_grade);
+    }
+    const graded = rows.filter((r) => r.grade > 0);
+    return graded.length
+      ? Math.round(graded.reduce((s, r) => s + r.grade, 0) / graded.length)
+      : 0;
+  }, [sheet, rows]);
+
+  const avgAttendance = useMemo(() => {
+    if (typeof sheet?.summary.avg_attendance === "number") {
+      return Math.round(sheet.summary.avg_attendance);
+    }
+    return rows.length
+      ? Math.round(rows.reduce((s, r) => s + r.attendance, 0) / rows.length)
+      : 0;
+  }, [sheet, rows]);
+
+  const handleGradeChange = useCallback(
+    async (id: number, score: number) => {
+      setActionError(null);
+      const realStudentId = studentIdMap[id];
+      if (!activeGroupObj || !realStudentId) return;
+      try {
+        await saveGradeMutation.mutateAsync({
+          groupId: activeGroupObj.id,
+          payload: {
+            student_id: realStudentId,
+            title: "Dars bahosi",
+            score,
+            recorded_date: targetDateIso,
+          },
+        });
+      } catch {
+        setActionError("Bahoni saqlashda xatolik yuz berdi.");
+      }
+    },
+    [activeGroupObj, studentIdMap, targetDateIso, saveGradeMutation],
+  );
 
   const handleStatusChange = useCallback(
     async (id: number, status: AttendanceStatus) => {
@@ -630,14 +757,24 @@ const TeacherAttendancePage = () => {
     setIsFinalizing(true);
     try {
       const records = rows
+        .filter((r) => r.status !== "unmarked")
         .map((r) => ({
           student_id: studentIdMap[r.id],
           status: r.status,
         }))
         .filter(
-          (rec): rec is { student_id: string; status: AttendanceStatus } =>
-            Boolean(rec.student_id),
+          (
+            rec,
+          ): rec is {
+            student_id: string;
+            status: "keldi" | "sababli" | "sababsiz";
+          } => Boolean(rec.student_id),
         );
+      if (records.length === 0) {
+        setActionError("Kamida bitta o'quvchi davomatini belgilang.");
+        setIsFinalizing(false);
+        return;
+      }
       await saveAttendanceMutation.mutateAsync({
         groupId: activeGroupObj.id,
         dateIso: targetDateIso,
@@ -659,7 +796,7 @@ const TeacherAttendancePage = () => {
   ]);
 
   const dateColumns = [
-    { title: "Kun", items: DAYS, value: day, set: setDay },
+    { title: "Kun", items: daysInMonth, value: safeDay, set: setDay },
     { title: "Oy", items: MONTHS, value: month, set: setMonth },
     { title: "Yil", items: YEARS, value: year, set: setYear },
   ];
@@ -780,7 +917,7 @@ const TeacherAttendancePage = () => {
             <StatBox
               title="O'rtacha baho"
               value={avgGrade}
-              delta=" "
+              delta={`O'rtacha davomat: ${avgAttendance}%`}
               color={ACCENT}
               deltaColor={ACCENT}
               Icon={TrendingUp}
@@ -846,6 +983,7 @@ const TeacherAttendancePage = () => {
                   row={row}
                   index={i}
                   onStatusChange={handleStatusChange}
+                  onGradeChange={handleGradeChange}
                   onNotify={setNotifyStudent}
                 />
               ))}
@@ -876,8 +1014,10 @@ const TeacherAttendancePage = () => {
         </motion.div>
 
         <ParentNotificationModal
+          key={notifyStudent?.id ?? "closed"}
           open={!!notifyStudent}
           student={notifyStudent}
+          parents={notifyStudent ? (parentsMap[notifyStudent.id] ?? []) : []}
           onClose={() => setNotifyStudent(null)}
           onSend={async (data) => {
             setActionError(null);
@@ -889,7 +1029,8 @@ const TeacherAttendancePage = () => {
                 await sendParentNotifMutation.mutateAsync({
                   group_id: activeGroupObj.id,
                   student_id: realStudentId,
-                  template_code: "custom",
+                  parent_id: data.parent.id ?? null,
+                  template_code: data.templateCode,
                   message: data.message,
                 });
               } catch {

@@ -85,7 +85,7 @@ export interface LibrarySectionProps {
 }
 
 function LibrarySectionBase({ items }: LibrarySectionProps) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
   const list = safeArray(items);
   const [podcast, video, book] = list;

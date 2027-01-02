@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { isValidYouTubeId, safeUrl } from "../../../shared/utils/safeUrl";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
 import { Button } from "../../../shared/ui/Button/Button";
 import {
@@ -197,9 +198,10 @@ function VideoModal({
     const onMessage = (e: MessageEvent) => {
       if (
         !lesson.videoId ||
+        !isValidYouTubeId(lesson.videoId) ||
         lesson.videoFileUrl ||
         typeof e.data !== "string" ||
-        !e.origin.includes("youtube.com")
+        e.origin !== "https://www.youtube.com"
       ) {
         return;
       }
@@ -303,10 +305,10 @@ function VideoModal({
             </div>
 
             <div className="relative aspect-video max-h-[calc(92dvh-136px)] w-full bg-black">
-              {lesson.videoFileUrl ? (
+              {lesson.videoFileUrl && safeUrl(lesson.videoFileUrl) ? (
                 <video
                   key={lesson.videoFileUrl}
-                  src={lesson.videoFileUrl}
+                  src={safeUrl(lesson.videoFileUrl) ?? undefined}
                   controls
                   autoPlay
                   onTimeUpdate={(e) => {
@@ -330,7 +332,7 @@ function VideoModal({
                   }}
                   className="h-full w-full"
                 />
-              ) : lesson.videoId ? (
+              ) : isValidYouTubeId(lesson.videoId) ? (
                 <iframe
                   key={lesson.videoId}
                   className="h-full w-full border-0"
@@ -339,7 +341,7 @@ function VideoModal({
                   onLoad={(e) => {
                     e.currentTarget.contentWindow?.postMessage(
                       JSON.stringify({ event: "listening", id: lesson.id }),
-                      "*",
+                      "https://www.youtube.com",
                     );
                   }}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
@@ -382,9 +384,9 @@ function VideoModal({
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {lesson.materialUrl && (
+                {safeUrl(lesson.materialUrl) && (
                   <a
-                    href={lesson.materialUrl}
+                    href={safeUrl(lesson.materialUrl) ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-[14px] border border-[var(--settings-border)]

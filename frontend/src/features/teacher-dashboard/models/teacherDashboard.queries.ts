@@ -186,6 +186,103 @@ export const useTeacherProblemsQuery = () => {
   });
 };
 
+export const useDeleteHomeworkMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (homeworkId: number) => teacherApi.deleteHomework(homeworkId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "homeworks"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "tasks"] });
+    },
+  });
+};
+
+export const useTeacherHomeworkSubmissionsQuery = (
+  homeworkId: number | null,
+) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.homeworkSubmissions(homeworkId, userKey),
+    queryFn: () => teacherApi.getHomeworkSubmissions(homeworkId!),
+    enabled: Boolean(homeworkId),
+  });
+};
+
+export const useGradeSubmissionMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      submissionId,
+      payload,
+    }: {
+      submissionId: number;
+      payload: {
+        score: number;
+        status: "checked" | "needs_revision";
+        teacher_comment?: string;
+      };
+    }) => teacherApi.gradeSubmission(submissionId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "homework-submissions"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "homeworks"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "tasks"] });
+      qc.invalidateQueries({ queryKey: ["student", "grades"] });
+    },
+  });
+};
+
+export const useTeacherProblemCompletionsQuery = (taskId: number | null) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.problemCompletions(taskId, userKey),
+    queryFn: () => teacherApi.getProblemCompletions(taskId!),
+    enabled: Boolean(taskId),
+  });
+};
+
+export const useDeleteProblemMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: number) => teacherApi.deleteProblem(taskId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "problems"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "problem-completions"] });
+      qc.invalidateQueries({ queryKey: ["student", "tasks"] });
+    },
+  });
+};
+
+export const useTeacherBookingsQuery = (
+  tab: "upcoming" | "history" = "upcoming",
+) => {
+  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  return useQuery({
+    queryKey: queryKeys.teacher.bookings(tab, userKey),
+    queryFn: () => teacherApi.getBookings(tab),
+  });
+};
+
+export const useActOnBookingMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      bookingId,
+      payload,
+    }: {
+      bookingId: string;
+      payload: { action: "confirm" | "complete" | "cancel"; notes?: string };
+    }) => teacherApi.actOnBooking(bookingId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "bookings"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "bookings"] });
+      qc.invalidateQueries({ queryKey: ["student", "booking-availability"] });
+    },
+  });
+};
+
 export const useCreateProblemMutation = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -230,6 +327,33 @@ export const useSaveAttendanceMutation = () => {
     }) => teacherApi.saveAttendance(groupId, dateIso, records),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["teacher", "attendance"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "group-detail"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "groups"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["student", "grades"] });
+    },
+  });
+};
+
+export const useSaveGradeMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      groupId,
+      payload,
+    }: {
+      groupId: number;
+      payload: {
+        student_id: string;
+        title: string;
+        score: number;
+        recorded_date: string;
+        medal?: "" | "gold" | "silver" | "bronze";
+      };
+    }) => teacherApi.saveGrade(groupId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["teacher", "attendance"] });
+      qc.invalidateQueries({ queryKey: ["teacher", "group-detail"] });
       qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
       qc.invalidateQueries({ queryKey: ["student", "grades"] });
     },
@@ -303,13 +427,18 @@ export const useTeacherProfileQuery = () => {
 
 export const useUpdateTeacherProfileMutation = () => {
   const qc = useQueryClient();
-  const userKey = useAuthStore((s) => s.user?.phone ?? "");
+  const prevUserKey = useAuthStore((s) => s.user?.phone ?? "");
   return useMutation({
     mutationFn: (
       payload: Partial<TeacherProfileData> & { current_password?: string },
     ) => teacherApi.updateProfile(payload),
     onSuccess: (updated) => {
-      qc.setQueryData(queryKeys.teacher.profile(userKey), updated);
+      const nextUserKey = updated.phone || prevUserKey;
+      qc.setQueryData(queryKeys.teacher.profile(prevUserKey), updated);
+      if (nextUserKey !== prevUserKey) {
+        qc.setQueryData(queryKeys.teacher.profile(nextUserKey), updated);
+      }
+      qc.invalidateQueries({ queryKey: ["teacher", "profile"] });
       qc.invalidateQueries({ queryKey: ["teacher", "dashboard"] });
     },
   });

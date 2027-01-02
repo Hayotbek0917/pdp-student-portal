@@ -293,16 +293,35 @@ def test_security_fixes_otp_attempts_logout_phone_activity_and_webhook(seeded_da
     assert no_pwd.status_code == 400
     assert no_pwd.data["error"]["code"] == "password_required_for_phone_change"
 
-    # 4. Cycling lesson done -> start -> done must NOT re-inflate WeeklyStudyActivity.hours
+    # 4. Cycling lesson done -> start -> done must NOT inflate WeeklyStudyActivity; heartbeat logs exactly +1 min
     start_lp = LessonProgress.objects.filter(
         student=seeded_data["student"], status=LessonProgress.Status.START
     ).first()
+    obj_before = WeeklyStudyActivity.objects.filter(
+        student=seeded_data["student"], date=timezone.localdate()
+    ).first()
+    eff0 = (
+        int(obj_before.minutes)
+        if (obj_before and obj_before.minutes > 0)
+        else (int(round(float(obj_before.hours) * 60)) if obj_before else 0)
+    )
     auth_client.post(f"/api/v1/lessons/{start_lp.lesson_id}/progress/", {"status": "done"}, format="json")
-    h1 = WeeklyStudyActivity.objects.get(student=seeded_data["student"], date=timezone.localdate()).hours
     auth_client.post(f"/api/v1/lessons/{start_lp.lesson_id}/progress/", {"status": "start"}, format="json")
     auth_client.post(f"/api/v1/lessons/{start_lp.lesson_id}/progress/", {"status": "done"}, format="json")
-    h2 = WeeklyStudyActivity.objects.get(student=seeded_data["student"], date=timezone.localdate()).hours
-    assert h1 == h2
+    obj_after = WeeklyStudyActivity.objects.filter(
+        student=seeded_data["student"], date=timezone.localdate()
+    ).first()
+    eff1 = (
+        int(obj_after.minutes)
+        if (obj_after and obj_after.minutes > 0)
+        else (int(round(float(obj_after.hours) * 60)) if obj_after else 0)
+    )
+    assert eff1 == eff0
+
+    hb1 = auth_client.post("/api/v1/activity/heartbeat/", {}, format="json")
+    assert hb1.status_code == 200 and hb1.data["logged"] is True and hb1.data["minutes"] == eff0 + 1
+    hb2 = auth_client.post("/api/v1/activity/heartbeat/", {}, format="json")
+    assert hb2.status_code == 200 and hb2.data["logged"] is False and hb2.data["minutes"] == eff0 + 1
 
     # 5. Signed payment webhook credits balance idempotently; forged signature fails
     intent = auth_client.post(

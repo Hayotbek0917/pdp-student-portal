@@ -16,7 +16,12 @@ import {
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useLazyTranslation } from "../../../shared/config/i18n/useLazyTranslation";
-import { useStudentTasksQuery } from "../../../shared/api/queries/student.queries";
+import { safeUrl } from "../../../shared/utils/safeUrl";
+import {
+  useCompleteProblemMutation,
+  useStudentTasksQuery,
+  useUncompleteProblemMutation,
+} from "../../../shared/api/queries/student.queries";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -158,7 +163,9 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
           onClick={() => setChecked((prev) => !prev)}
           whileTap={{ scale: 0.85 }}
           transition={SPRING}
-          className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-md border-2
+          aria-pressed={checked}
+          aria-label={`${task.title} belgilash`}
+          className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border-2
                       transition-colors cursor-pointer
                       ${
                         checked
@@ -217,6 +224,24 @@ function HomeworkCard({ task, index }: { task: Homework; index: number }) {
 export default function TasksPage() {
   const { t } = useLazyTranslation("studentTasks");
   const { data: res, isLoading } = useStudentTasksQuery();
+  const completeProblemMutation = useCompleteProblemMutation();
+  const uncompleteProblemMutation = useUncompleteProblemMutation();
+  const [togglingProblemId, setTogglingProblemId] = useState<number | null>(
+    null,
+  );
+
+  const handleToggleProblem = async (taskId: number, isCompleted: boolean) => {
+    setTogglingProblemId(taskId);
+    try {
+      if (isCompleted) {
+        await uncompleteProblemMutation.mutateAsync(taskId);
+      } else {
+        await completeProblemMutation.mutateAsync(taskId);
+      }
+    } finally {
+      setTogglingProblemId(null);
+    }
+  };
 
   const homeworks = useMemo<Homework[]>(
     () =>
@@ -232,16 +257,7 @@ export default function TasksPage() {
     [res],
   );
 
-  const problems = useMemo(
-    () =>
-      (res?.external_tasks ?? []).map((p) => ({
-        id: p.id,
-        key: `p${p.id}`,
-        title: p.title,
-        link: p.link,
-      })),
-    [res],
-  );
+  const problems = useMemo(() => res?.external_tasks ?? [], [res]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -313,9 +329,15 @@ export default function TasksPage() {
                   </div>
 
                   <div className="relative space-y-3 p-3 sm:p-4">
-                    {homeworks.map((task, index) => (
-                      <HomeworkCard key={task.id} task={task} index={index} />
-                    ))}
+                    {homeworks.length === 0 ? (
+                      <p className="p-6 text-center text-sm text-[var(--settings-text-muted)]">
+                        Hozircha uyga vazifa berilmagan.
+                      </p>
+                    ) : (
+                      homeworks.map((task, index) => (
+                        <HomeworkCard key={task.id} task={task} index={index} />
+                      ))
+                    )}
                   </div>
                 </motion.section>
 
@@ -341,39 +363,72 @@ export default function TasksPage() {
                   </div>
 
                   <ul className="divide-y divide-[var(--settings-border)]">
-                    {problems.map((task, index) => (
-                      <motion.li
-                        key={task.id}
-                        initial={{ opacity: 0, x: 14 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true, amount: 0.3 }}
-                        transition={{ delay: index * 0.08 }}
-                        className="group p-5 transition-colors hover:bg-[var(--settings-bg)]/50 sm:p-6"
-                      >
-                        <h3 className="mb-2 break-words text-sm font-bold tracking-[-0.01em] sm:text-base">
-                          {task.title}
-                        </h3>
+                    {problems.length === 0 ? (
+                      <li className="p-6 text-center text-sm text-[var(--settings-text-muted)]">
+                        Hozircha masalalar qo&apos;shilmagan.
+                      </li>
+                    ) : (
+                      problems.map((task, index) => (
+                        <motion.li
+                          key={task.id}
+                          initial={{ opacity: 0, x: 14 }}
+                          whileInView={{ opacity: 1, x: 0 }}
+                          viewport={{ once: true, amount: 0.3 }}
+                          transition={{ delay: index * 0.06 }}
+                          className="group p-5 transition-colors hover:bg-[var(--settings-bg)]/50 sm:p-6"
+                        >
+                          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="break-words text-sm font-bold tracking-[-0.01em] sm:text-base">
+                              {task.title}
+                            </h3>
+                            <span className="rounded-lg border border-[var(--settings-border)] bg-[var(--settings-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--settings-text-muted)]">
+                              {task.difficulty}
+                            </span>
+                          </div>
 
-                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                          <a
-                            href={task.link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px]
-                                       border border-[var(--settings-border)]
-                                       ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
-                                       bg-[var(--settings-bg)] px-3 py-2
-                                       text-xs font-medium text-[var(--settings-text-muted)]
-                                       shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
-                                       transition-colors hover:border-[#00b533]/50"
-                          >
-                            <Paperclip className="size-4 shrink-0" />
-                            <span className="truncate">{task.link}</span>
-                            <ExternalLink className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                          </a>
-                        </div>
-                      </motion.li>
-                    ))}
+                          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                            <a
+                              href={safeUrl(task.link) ?? "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px]
+                                         border border-[var(--settings-border)]
+                                         ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]
+                                         bg-[var(--settings-bg)] px-3 py-2
+                                         text-xs font-medium text-[var(--settings-text-muted)]
+                                         shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]
+                                         transition-colors hover:border-[#00b533]/50"
+                            >
+                              <Paperclip className="size-4 shrink-0" />
+                              <span className="truncate">{task.link}</span>
+                              <ExternalLink className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                            </a>
+
+                            <button
+                              type="button"
+                              disabled={togglingProblemId === task.id}
+                              onClick={() =>
+                                handleToggleProblem(task.id, task.is_completed)
+                              }
+                              aria-pressed={task.is_completed}
+                              title={
+                                task.is_completed
+                                  ? "Qayta 'Bajarildi' holatiga qaytarish"
+                                  : "Yechilgan deb belgilash"
+                              }
+                              className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                                task.is_completed
+                                  ? "border-[#00b533]/35 bg-[#00b533]/12 text-[#26ae4d] hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-400"
+                                  : "border-[var(--settings-border)] bg-[var(--settings-bg)] text-[var(--settings-text)] hover:border-[#00b533]/50 hover:text-[#26ae4d]"
+                              }`}
+                            >
+                              <CheckCircle2 className="size-3.5" />
+                              {task.is_completed ? "Yechilgan" : "Bajarildi"}
+                            </button>
+                          </div>
+                        </motion.li>
+                      ))
+                    )}
                   </ul>
                 </motion.section>
               </motion.div>

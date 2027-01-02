@@ -1,5 +1,6 @@
 // i18nVacancyPage.tsx
 import { useMemo, useState } from "react";
+import { safeUrl } from "../../../shared/utils/safeUrl";
 import {
   motion,
   AnimatePresence,
@@ -162,9 +163,9 @@ function VacancyCard({ v }: { v: Vacancy }) {
           </ul>
         </div>
 
-        {v.link && (
+        {safeUrl(v.link) && (
           <motion.a
-            href={v.link}
+            href={safeUrl(v.link) ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
             whileHover={{ scale: 1.03, y: -1 }}

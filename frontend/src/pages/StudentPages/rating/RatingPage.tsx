@@ -87,7 +87,7 @@ function CountUp({ value }: { value: number }) {
 }
 
 function PodiumColumn({ user }: { user: PodiumUser }) {
-  const { t, ready } = useLazyTranslation("studentRating");
+  const { t } = useLazyTranslation("studentRating");
   const place = user.place as 1 | 2 | 3;
   const s = PODIUM[place];
   const first = place === 1;
@@ -214,7 +214,7 @@ const RatingSkeleton = () => {
 };
 
 function MyRankCard({ myRank }: { myRank: MyRankDto }) {
-  const { t, ready } = useLazyTranslation("studentRating");
+  const { t } = useLazyTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
   return (
@@ -292,7 +292,7 @@ function LeaderRow({
   maxScore: number;
   activeTab: TabKey;
 }) {
-  const { t, ready } = useLazyTranslation("studentRating");
+  const { t } = useLazyTranslation("studentRating");
   const reduce = useReducedMotion() ?? false;
 
   return (

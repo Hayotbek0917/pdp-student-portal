@@ -113,6 +113,18 @@ const AddNewMaterail = ({
       setVideo(null);
       return;
     }
+    const allowedExt = /\.(mp4|mov|mkv|webm)$/i;
+    const allowedMime = [
+      "video/mp4",
+      "video/quicktime",
+      "video/x-matroska",
+      "video/webm",
+    ];
+    if (!allowedExt.test(f.name) && !allowedMime.includes(f.type)) {
+      setError("Faqat MP4, MOV, MKV yoki WEBM video fayllari ruxsat etilgan.");
+      setVideo(null);
+      return;
+    }
     setError(null);
     setVideo(f);
   };
@@ -281,7 +293,7 @@ const AddNewMaterail = ({
                         <input
                           ref={inputRef}
                           type="file"
-                          accept="video/mp4,video/quicktime,video/x-matroska,video/*"
+                          accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.webm"
                           className="hidden"
                           onChange={(e) =>
                             pickFile(e.target.files?.[0] ?? null)

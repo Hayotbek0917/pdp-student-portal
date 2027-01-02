@@ -11,7 +11,7 @@ from apps.content.models import Event, EventRegistration, LibraryResource, Servi
 from apps.core.models import resolve_localized
 from apps.gamification.models import CoinTransaction, MiniGame
 from apps.gamification.selectors import get_student_rank
-from apps.users.models import StudentProfile, User
+from apps.users.models import StudentProfile, User, UserRole
 from apps.users.selectors import get_student_profile
 
 
@@ -43,7 +43,17 @@ def get_active_vacancies(*, search: str | None = None):
     return qs
 
 
-def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
+def _abs_media_url(request, file_field) -> str | None:
+    if not file_field:
+        return None
+    try:
+        url = file_field.url
+    except ValueError:
+        return None
+    return request.build_absolute_uri(url) if request else url
+
+
+def get_dashboard_payload(user: User, *, lang: str = "uz", request=None) -> dict:
     """Build exact `DashboardData` contract expected by `src/features/dashboard/types/dashboard.types.ts`."""
     profile = get_student_profile(user)
     rank_place = get_student_rank(profile)
@@ -91,6 +101,9 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         "id": str(group.id) if group else "0",
         "title": group.next_lesson_title if group else "Navbatdagi dars",
         "teacherName": teacher_name,
+        "teacherAvatarUrl": _abs_media_url(request, group.main_teacher.avatar)
+        if group and group.main_teacher
+        else None,
         "dateText": (
             timezone.localtime(group.next_lesson_at).strftime("%d.%m.%Y · %H:%M")
             if group and group.next_lesson_at
@@ -98,10 +111,10 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         ),
     }
 
-    # Group Leaders (Top 3 in group)
+    # Group Leaders (Top 3 active students in group)
     leaders_qs = (
         StudentProfile.objects.select_related("user")
-        .filter(group=group)
+        .filter(group=group, user__is_active=True, user__role=UserRole.STUDENT)
         .order_by("-points")[:3]
         if group
         else StudentProfile.objects.none()
@@ -111,6 +124,7 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
             "id": str(sp.user_id),
             "name": sp.user.full_name.split()[0],
             "points": sp.points,
+            "avatarUrl": _abs_media_url(request, sp.user.avatar),
         }
         for sp in leaders_qs
     ]
@@ -160,6 +174,7 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
             "id": str(user.id),
             "name": user.full_name,
             "role": profile.role_title,
+            "avatarUrl": _abs_media_url(request, user.avatar),
         },
         "stats": {
             "coins": profile.coins,
@@ -179,7 +194,7 @@ def get_dashboard_payload(user: User, *, lang: str = "uz") -> dict:
         "coinProgress": {
             "weeklyEarned": int(weekly_earned),
             "level": f"Level {profile.level}",
-            "description": "Faol darslar va vazifalar orqali tangalar yig'ing",
+            "description": "Davomat, o'yinlar va o'qituvchi sovg'alari orqali tangalar yig'ing",
         },
         "miniGames": mini_games,
         "weeklyActivity": get_weekly_activity_series(user),

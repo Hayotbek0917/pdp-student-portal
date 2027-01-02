@@ -1,6 +1,7 @@
 // i18nLibraryPage.tsx
 import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
+import { safeUrl } from "../../../shared/utils/safeUrl";
 import {
   Search,
   CheckCircle2,
@@ -549,9 +550,9 @@ function BookDetailModal({
                   </div>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
-                    {book.resource_url && (
+                    {safeUrl(book.resource_url) && (
                       <a
-                        href={book.resource_url}
+                        href={safeUrl(book.resource_url) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center justify-center gap-2 rounded-[14px]

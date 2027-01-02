@@ -6,9 +6,10 @@ import { X, MessageSquareWarning, Phone, User, Send, Copy } from "lucide-react";
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
 
-export type ParentRelation = "father" | "mother";
+export type ParentRelation = "father" | "mother" | "guardian";
 
 export interface ParentContact {
+  id?: number;
   relation: ParentRelation;
   name: string;
   phone: string;
@@ -22,28 +23,16 @@ export interface ParentNotificationModalProps {
     initial: string;
     attendance: number;
     grade: number;
-    status: "keldi" | "sababli" | "sababsiz";
+    status: "keldi" | "sababli" | "sababsiz" | "unmarked";
   } | null;
   parents?: ParentContact[];
   onSend?: (data: {
     studentName: string;
     parent: ParentContact;
+    templateCode: string;
     message: string;
   }) => void;
 }
-
-const DEFAULT_PARENTS: ParentContact[] = [
-  {
-    relation: "father",
-    name: "Alisher Tursunov",
-    phone: "+998 90 123 45 67",
-  },
-  {
-    relation: "mother",
-    name: "Dilnoza Tursunova",
-    phone: "+998 91 234 56 78",
-  },
-];
 
 const TEMPLATES: { id: string; label: string; text: string }[] = [
   {
@@ -150,11 +139,12 @@ const ParentNotificationModal = ({
   open,
   onClose,
   student,
-  parents = DEFAULT_PARENTS,
+  parents = [],
   onSend,
 }: ParentNotificationModalProps) => {
   const reduce = useReducedMotion() ?? false;
   const [selected, setSelected] = useState(0);
+  const [templateCode, setTemplateCode] = useState("custom");
   const [message, setMessage] = useState("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -178,7 +168,8 @@ const ParentNotificationModal = ({
 
   if (!student) return null;
 
-  const parent = parents[selected] ?? parents[0];
+  const effectiveParents = parents.length > 0 ? parents : [];
+  const parent = effectiveParents[selected] ?? effectiveParents[0];
   const canSend = message.trim().length > 0 && !!parent;
 
   const handleSend = () => {
@@ -186,6 +177,7 @@ const ParentNotificationModal = ({
     onSend?.({
       studentName: student.name,
       parent,
+      templateCode,
       message: message.trim(),
     });
     onClose();
@@ -305,7 +297,12 @@ const ParentNotificationModal = ({
                     Kimga yuborish
                   </p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {parents.map((p, i) => {
+                    {effectiveParents.length === 0 ? (
+                      <p className="col-span-full rounded-2xl border border-dashed border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-4 py-3 text-sm text-[var(--pdp-stat-fg-muted)]">
+                        Bu o&apos;quvchiga ota-ona kontakti biriktirilmagan.
+                      </p>
+                    ) : null}
+                    {effectiveParents.map((p, i) => {
                       const active = i === selected;
                       return (
                         <motion.button
@@ -342,7 +339,11 @@ const ParentNotificationModal = ({
                                   : "text-[var(--pdp-stat-fg-muted)]"
                               }`}
                             >
-                              {p.relation === "father" ? "Otasi" : "Onasi"}
+                              {p.relation === "father"
+                                ? "Otasi"
+                                : p.relation === "mother"
+                                  ? "Onasi"
+                                  : "Vasiysi"}
                             </span>
                             <span className="mt-1.5 flex items-center gap-2 text-sm tabular-nums text-[var(--pdp-stat-fg-muted)]">
                               <Phone
@@ -368,7 +369,10 @@ const ParentNotificationModal = ({
                       <motion.button
                         key={tpl.id}
                         type="button"
-                        onClick={() => setMessage(tpl.text)}
+                        onClick={() => {
+                          setTemplateCode(tpl.id);
+                          setMessage(tpl.text);
+                        }}
                         whileHover={reduce ? undefined : { y: -2 }}
                         whileTap={reduce ? undefined : { scale: 0.97 }}
                         transition={SPRING}

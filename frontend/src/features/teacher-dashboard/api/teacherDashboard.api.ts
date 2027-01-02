@@ -1,6 +1,7 @@
 import { api } from "../../../shared/api/axiosInstance";
 import type {
   TeacherAttendancePayload,
+  TeacherBookingItem,
   TeacherCoinGiftItem,
   TeacherDashboardData,
   TeacherGiftCoinsResponse,
@@ -8,8 +9,10 @@ import type {
   TeacherGroupItem,
   TeacherGroupLessonsPayload,
   TeacherHomeworkItem,
+  TeacherHomeworkSubmissionsPayload,
   TeacherMockModule,
   TeacherMockQuestion,
+  TeacherProblemCompletionsPayload,
   TeacherProblemItem,
   TeacherProfileData,
   TeacherSchedulePayload,
@@ -145,6 +148,61 @@ export const teacherApi = {
     return data;
   },
 
+  deleteHomework: async (homeworkId: number) => {
+    await api.delete(`/teacher/homeworks/${homeworkId}/`);
+  },
+
+  getHomeworkSubmissions: async (homeworkId: number) => {
+    const { data } = await api.get<TeacherHomeworkSubmissionsPayload>(
+      `/teacher/homeworks/${homeworkId}/submissions/`,
+    );
+    return data;
+  },
+
+  gradeSubmission: async (
+    submissionId: number,
+    payload: {
+      score: number;
+      status: "checked" | "needs_revision";
+      teacher_comment?: string;
+    },
+  ) => {
+    const { data } = await api.post(
+      `/teacher/submissions/${submissionId}/grade/`,
+      payload,
+    );
+    return data;
+  },
+
+  deleteProblem: async (taskId: number) => {
+    await api.delete(`/teacher/problems/${taskId}/`);
+  },
+
+  getProblemCompletions: async (taskId: number) => {
+    const { data } = await api.get<TeacherProblemCompletionsPayload>(
+      `/teacher/problems/${taskId}/completions/`,
+    );
+    return data;
+  },
+
+  getBookings: async (tab: "upcoming" | "history" = "upcoming") => {
+    const { data } = await api.get<TeacherBookingItem[]>("/teacher/bookings/", {
+      params: { tab },
+    });
+    return data;
+  },
+
+  actOnBooking: async (
+    bookingId: string,
+    payload: { action: "confirm" | "complete" | "cancel"; notes?: string },
+  ) => {
+    const { data } = await api.post<TeacherBookingItem>(
+      `/teacher/bookings/${bookingId}/action/`,
+      payload,
+    );
+    return data;
+  },
+
   createProblem: async (payload: {
     group_id?: number;
     title: string;
@@ -174,6 +232,23 @@ export const teacherApi = {
       date: dateIso,
       records,
     });
+    return data;
+  },
+
+  saveGrade: async (
+    groupId: number,
+    payload: {
+      student_id: string;
+      title: string;
+      score: number;
+      recorded_date: string;
+      medal?: "" | "gold" | "silver" | "bronze";
+    },
+  ) => {
+    const { data } = await api.post(
+      `/teacher/groups/${groupId}/grades/`,
+      payload,
+    );
     return data;
   },
 

@@ -36,8 +36,9 @@ import {
   useTogglePinChatMessageMutation,
 } from "../../../shared/api/queries/chat.queries";
 import { queryKeys } from "../../../shared/api/queryKeys";
+import { safeUrl } from "../../../shared/utils/safeUrl";
 import { useAuthStore } from "../../../shared/store/auth/useAuthStore";
-import { buildWsUrl } from "../../../shared/api/ws";
+import { openAuthenticatedWs } from "../../../shared/api/ws";
 
 const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
@@ -71,14 +72,9 @@ interface Chat {
 const CHATS: Chat[] = [];
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const ACCEPT_FILES = "image/*,application/pdf,.doc,.docx,.txt,.zip";
-const IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/heic",
-];
+const ACCEPT_FILES =
+  ".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.txt,.zip,image/jpeg,image/png,image/webp,image/gif,application/pdf";
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -255,7 +251,7 @@ function MessageBubble({
   onPin: () => void;
   onEdit: (newText: string) => void;
 }) {
-  const { t, ready } = useLazyTranslation("studentChat");
+  const { t } = useLazyTranslation("studentChat");
   const isMe = msg.sender === "me";
   const att = msg.attachment;
   const isImg = isImageAttachment(att);
@@ -319,17 +315,17 @@ function MessageBubble({
                           : "rounded-bl-[6px] border border-[var(--settings-border)] bg-[var(--settings-bg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.10)]"
                       } ${isPinned ? "ring-2 ring-[#00b533]/40" : ""}`}
         >
-          {att && (
+          {att && safeUrl(att.url) && (
             <div className={`${msg.text ? "mb-2" : "mb-0"}`}>
               {isImg ? (
                 <a
-                  href={att.url}
+                  href={safeUrl(att.url) ?? undefined}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="block overflow-hidden rounded-[12px] ring-1 ring-inset ring-white/20 dark:ring-white/10"
                 >
                   <img
-                    src={att.url}
+                    src={safeUrl(att.url) ?? undefined}
                     alt={att.name}
                     className="max-h-64 w-full object-cover"
                     loading="lazy"
@@ -337,9 +333,9 @@ function MessageBubble({
                 </a>
               ) : (
                 <a
-                  href={att.url}
+                  href={safeUrl(att.url) ?? undefined}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   download={att.name}
                   className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 ring-1 ring-inset transition-colors
                               ${
@@ -538,8 +534,7 @@ export default function ChatPage() {
       })
       .catch(() => {});
 
-    const wsUrl = buildWsUrl(`/ws/chat/${realRoomId}/`);
-    const ws = wsUrl ? new WebSocket(wsUrl) : null;
+    const ws = openAuthenticatedWs(`/ws/chat/${realRoomId}/`);
     wsRef.current = ws;
     if (ws) {
       ws.onmessage = (evt) => {
@@ -669,11 +664,13 @@ export default function ChatPage() {
       return;
     }
     const okType =
-      file.type.startsWith("image/") ||
-      ["application/pdf", "text/plain", "application/zip"].includes(
-        file.type,
-      ) ||
-      /\.(docx?|txt|zip)$/i.test(file.name);
+      (IMAGE_TYPES.includes(file.type) ||
+        ["application/pdf", "text/plain", "application/zip"].includes(
+          file.type,
+        ) ||
+        /\.(jpe?g|png|webp|gif|pdf|docx?|txt|zip)$/i.test(file.name)) &&
+      file.type !== "image/svg+xml" &&
+      !/\.svg$/i.test(file.name);
     if (!okType) {
       setFileError(t("fileTypeUnsupported"));
       setAttachedFile(null);

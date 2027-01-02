@@ -52,7 +52,7 @@ export interface WeeklyActivityChartProps {
 }
 
 function WeeklyActivityChartBase({ data }: WeeklyActivityChartProps) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const items = safeArray(data);
   const reduce = useReducedMotion() ?? false;
 

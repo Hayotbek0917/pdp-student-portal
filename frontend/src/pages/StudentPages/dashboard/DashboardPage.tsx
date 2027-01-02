@@ -457,7 +457,7 @@ export default function DashboardPage() {
         ref={rootRef}
         className="relative w-full overflow-x-clip tabular-nums"
       >
-        <div className="pointer-events-none absolute left-[29px] inset-x-0 top-0 w-[1500px] h-52 overflow-hidden rounded-2xl dark:rounded-none sm:h-60 lg:h-68">
+        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto w-full max-w-[1600px] h-52 overflow-hidden rounded-2xl dark:rounded-none sm:h-60 lg:h-68">
           <div className="relative size-full dark:[mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_14%,#000_86%,transparent_100%),linear-gradient(to_bottom,#000_0%,#000_28%,rgba(0,0,0,0.4)_65%,transparent_100%)] dark:[mask-composite:intersect] dark:[-webkit-mask-composite:source-in]">
             <img
               src={isDark ? shapka : lightShapka}

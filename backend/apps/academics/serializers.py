@@ -4,7 +4,7 @@ from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 
 from apps.academics.models import ExtraLessonBooking, LessonProgress
-from apps.core.validators import MAX_HOMEWORK_FILE_BYTES, validate_file_size
+from apps.core.validators import MAX_HOMEWORK_FILE_BYTES, validate_file_size, validate_http_url
 
 ALLOWED_HOMEWORK_EXTENSIONS = [
     "pdf",
@@ -99,7 +99,9 @@ class ExternalTaskSerializer(serializers.Serializer):
 
 
 class CompleteExternalTaskSerializer(serializers.Serializer):
-    solution_url = serializers.URLField(required=False, allow_blank=True)
+    solution_url = serializers.URLField(
+        required=False, allow_blank=True, max_length=500, validators=[validate_http_url]
+    )
 
 
 class TasksOverviewSerializer(serializers.Serializer):
@@ -115,8 +117,10 @@ class SubmitHomeworkSerializer(serializers.Serializer):
             validate_file_size(MAX_HOMEWORK_FILE_BYTES),
         ],
     )
-    submission_url = serializers.URLField(required=False, allow_blank=True)
-    comment = serializers.CharField(required=False, allow_blank=True)
+    submission_url = serializers.URLField(
+        required=False, allow_blank=True, max_length=500, validators=[validate_http_url]
+    )
+    comment = serializers.CharField(required=False, allow_blank=True, max_length=2000)
 
     def validate(self, attrs):
         has_file = attrs.get("file") is not None
@@ -141,7 +145,7 @@ class StudentGradeRowSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
     attendance = serializers.IntegerField()
-    today = serializers.CharField()
+    today = serializers.CharField(allow_null=True, required=False)
     score = serializers.IntegerField()
     badge = serializers.CharField()
     medal = serializers.CharField(allow_null=True)
@@ -165,6 +169,8 @@ class MentorBriefSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
     role = serializers.CharField()
+    avatar_url = serializers.CharField(allow_null=True, required=False)
+    is_available_for_booking = serializers.BooleanField(required=False, default=True)
 
 
 class ExtraLessonBookingSerializer(serializers.ModelSerializer):
@@ -204,4 +210,4 @@ class CreateBookingSerializer(serializers.Serializer):
     date = serializers.DateField()
     time_slot = serializers.CharField(max_length=5, help_text="30-min interval (`10:00`..`20:00`).")
     topic = serializers.CharField(max_length=180, required=False, allow_blank=True)
-    notes = serializers.CharField(required=False, allow_blank=True)
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=1000)

@@ -1,5 +1,7 @@
 from django.db.models import Sum
 
+from apps.core.exceptions import DomainError
+from apps.users.constants import UserRole
 from apps.users.models import Referral, StudentProfile, User, UserSession
 
 REFERRAL_TIERS = [
@@ -12,14 +14,24 @@ REFERRAL_TIERS = [
 
 
 def get_student_profile(user: User) -> StudentProfile:
-    profile, _ = StudentProfile.objects.select_related(
+    qs = StudentProfile.objects.select_related(
         "user",
         "branch",
         "group",
         "group__course",
         "group__main_teacher",
         "group__support_teacher",
-    ).get_or_create(user=user)
+    )
+    if user.role != UserRole.STUDENT:
+        profile = qs.filter(user=user).first()
+        if not profile:
+            raise DomainError(
+                "Bu bo'lim faqat o'quvchilar uchun.",
+                code="student_profile_forbidden",
+                status_code=403,
+            )
+        return profile
+    profile, _ = qs.get_or_create(user=user)
     return profile
 
 

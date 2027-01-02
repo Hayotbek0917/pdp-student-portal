@@ -1,6 +1,6 @@
 """Transactional business services for lessons, homework submissions, and extra-lesson bookings."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.cache import cache
@@ -25,7 +25,7 @@ from apps.users.models import User
 from apps.users.selectors import get_student_profile
 
 MAX_DAILY_STUDY_MINUTES = 1440
-HEARTBEAT_COOLDOWN_SECONDS = 50
+HEARTBEAT_COOLDOWN_SECONDS = 55
 
 
 def _effective_activity_minutes(activity: WeeklyStudyActivity) -> int:
@@ -86,7 +86,7 @@ def update_lesson_progress(
     if status_value == LessonProgress.Status.LOCKED:
         raise DomainError("Darsni qo'lda yopiq holatga o'tkazib bo'lmaydi.", code="invalid_lesson_status")
 
-    lesson = Lesson.objects.select_related("module").filter(id=lesson_id).first()
+    lesson = Lesson.objects.select_related("module").filter(id=lesson_id, is_published=True).first()
     if not lesson:
         raise DomainError("Dars topilmadi.", code="lesson_not_found", status_code=404)
 
@@ -113,8 +113,6 @@ def update_lesson_progress(
         if not lp.completed_at:
             lp.completed_at = timezone.now()
         if not lp.activity_logged:
-            lesson_minutes = max(1, min(int(lesson.duration_minutes or 15), 120))
-            add_study_activity_minutes(user=user, minutes=lesson_minutes)
             lp.activity_logged = True
 
         next_lesson = (
@@ -162,12 +160,23 @@ def submit_homework(
             status_code=403,
         )
 
+    if homework.status == Homework.Status.CLOSED:
+        raise DomainError(
+            "Bu uyga vazifa yopilgan va qayta topshirib bo'lmaydi.",
+            code="homework_closed",
+            status_code=400,
+        )
+
     sub, created = HomeworkSubmission.objects.select_for_update().get_or_create(
         homework=homework,
         student=user,
     )
-    if created:
-        add_study_activity_minutes(user=user, minutes=10)
+    if not created and sub.status == HomeworkSubmission.Status.CHECKED:
+        raise DomainError(
+            "Baholangan vazifani qayta topshirib bo'lmaydi.",
+            code="homework_already_graded",
+            status_code=400,
+        )
     old_name = sub.file.name if (file is not None and sub.file) else None
     old_storage = sub.file.storage if (file is not None and sub.file) else None
 
@@ -178,9 +187,11 @@ def submit_homework(
     if comment is not None:
         sub.comment = comment.strip()
 
-    # Clear stale score when resubmitting back into teacher review queue.
+    # Clear stale score & grading metadata when resubmitting back into teacher review queue.
     sub.status = HomeworkSubmission.Status.PENDING
     sub.score = None
+    sub.graded_by = None
+    sub.graded_at = None
     sub.progress = 100
     sub.submitted_at = timezone.now()
     sub.save()
@@ -215,7 +226,7 @@ def complete_external_task(*, user: User, task_id: int, solution_url: str = "") 
     task = ExternalTask.objects.filter(id=task_id).first()
     if not task:
         raise DomainError("Masala topilmadi.", code="problem_not_found", status_code=404)
-    if course and task.course_id != course.id:
+    if not course or task.course_id != course.id:
         raise DomainError("Bu masala sizning kursingizga tegishli emas.", code="problem_forbidden", status_code=403)
 
     completion, created = ExternalTaskCompletion.objects.get_or_create(
@@ -223,8 +234,6 @@ def complete_external_task(*, user: User, task_id: int, solution_url: str = "") 
         student=user,
         defaults={"solution_url": solution_url.strip()},
     )
-    if created:
-        add_study_activity_minutes(user=user, minutes=10)
     if not created and solution_url.strip() and completion.solution_url != solution_url.strip():
         completion.solution_url = solution_url.strip()
         completion.save(update_fields=["solution_url", "updated_at"])
@@ -233,6 +242,25 @@ def complete_external_task(*, user: User, task_id: int, solution_url: str = "") 
         "task_id": task.id,
         "is_completed": True,
         "already_completed": not created,
+        "coins_awarded": 0,
+    }
+
+
+@transaction.atomic
+def uncomplete_external_task(*, user: User, task_id: int) -> dict:
+    """Undo completion of a coding/algorithmic task for the current student."""
+    profile = get_student_profile(user)
+    course = profile.group.course if profile.group else None
+    task = ExternalTask.objects.filter(id=task_id).first()
+    if not task:
+        raise DomainError("Masala topilmadi.", code="problem_not_found", status_code=404)
+    if not course or task.course_id != course.id:
+        raise DomainError("Bu masala sizning kursingizga tegishli emas.", code="problem_forbidden", status_code=403)
+
+    ExternalTaskCompletion.objects.filter(task=task, student=user).delete()
+    return {
+        "task_id": task.id,
+        "is_completed": False,
         "coins_awarded": 0,
     }
 
@@ -249,6 +277,12 @@ def book_extra_lesson(
     today = timezone.localdate()
     if booking_date < today:
         raise DomainError("O'tgan sanaga dars band qilib bo'lmaydi.", code="past_date")
+    if booking_date > today + timedelta(days=30):
+        raise DomainError("Darsni faqat keyingi 30 kun ichida band qilish mumkin.", code="date_too_far")
+
+    active_count = ExtraLessonBooking.objects.active().filter(student=user, date__gte=today).count()
+    if active_count >= 3:
+        raise DomainError("Bir vaqtda ko'pi bilan 3 ta faol qo'shimcha dars band qilish mumkin.", code="booking_limit_reached")
 
     if time_slot not in SLOT_TIMES:
         raise DomainError("Noto'g'ri vaqt oralig'i tanlandi.", code="invalid_time_slot")
@@ -264,6 +298,15 @@ def book_extra_lesson(
         raise DomainError(
             "Guruhingizga support teacher biriktirilmagan.",
             code="no_support_teacher",
+        )
+
+    # Respect mentor's booking availability toggle
+    mentor_profile = getattr(mentor, "teacher_profile", None)
+    if mentor_profile is not None and not mentor_profile.is_available_for_booking:
+        raise DomainError(
+            "O'qituvchi hozircha qo'shimcha dars qabul qilmayapti.",
+            code="mentor_unavailable",
+            status_code=400,
         )
 
     # Lock mentor row to serialize concurrent slot reservations
@@ -324,4 +367,18 @@ def cancel_extra_lesson(*, user: User, booking_id: str) -> ExtraLessonBooking:
 
     booking.status = ExtraLessonBooking.Status.CANCELLED
     booking.save(update_fields=["status", "updated_at"])
+
+    mentor_id = str(booking.mentor_id)
+    student_name = user.full_name
+    date_str = booking.date.strftime("%d.%m.%Y")
+    time_slot = booking.time_slot
+    transaction.on_commit(
+        lambda: push_user_notification(
+            user_id=mentor_id,
+            title="Qo'shimcha dars bekor qilindi",
+            description=f"{student_name} {date_str} soat {time_slot} dagi qo'shimcha darsni bekor qildi.",
+            notif_type="warning",
+            action_url="/teacher/schedule",
+        )
+    )
     return booking

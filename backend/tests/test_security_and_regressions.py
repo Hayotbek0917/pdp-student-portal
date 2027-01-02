@@ -104,20 +104,22 @@ def test_phone_length_homework_idor_and_lesson_progress_guards(auth_client, seed
     assert jump_res.status_code == 400
     assert jump_res.data["error"]["code"] == "lesson_locked"
 
-    # Completing active lesson logs activity only once and unlocks next
+    # Completing active lesson must NOT artificially inflate WeeklyStudyActivity; only real heartbeats count
     start_lp = LessonProgress.objects.filter(
         student=seeded_data["student"], status=LessonProgress.Status.START
     ).first()
     assert start_lp is not None
-    auth_client.post(f"/api/v1/lessons/{start_lp.lesson_id}/progress/", {"status": "done"}, format="json")
-    hours_first = WeeklyStudyActivity.objects.get(
+    before_obj = WeeklyStudyActivity.objects.filter(
         student=seeded_data["student"], date=timezone.localdate()
-    ).hours
+    ).first()
+    minutes_before = before_obj.minutes if before_obj else 0
     auth_client.post(f"/api/v1/lessons/{start_lp.lesson_id}/progress/", {"status": "done"}, format="json")
-    hours_second = WeeklyStudyActivity.objects.get(
+    auth_client.post(f"/api/v1/lessons/{start_lp.lesson_id}/progress/", {"status": "done"}, format="json")
+    after_obj = WeeklyStudyActivity.objects.filter(
         student=seeded_data["student"], date=timezone.localdate()
-    ).hours
-    assert hours_first == hours_second
+    ).first()
+    minutes_after = after_obj.minutes if after_obj else 0
+    assert minutes_after == minutes_before
     locked_lp.refresh_from_db()
     assert locked_lp.status == LessonProgress.Status.START
 

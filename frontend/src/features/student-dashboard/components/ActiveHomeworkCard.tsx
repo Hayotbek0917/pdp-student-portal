@@ -15,7 +15,7 @@ import { ActiveHomework } from "../types/dashboard.types";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
   const progress = Math.min(Math.max(homework.progress, 0), 100);
   const percentRef = useRef<HTMLSpanElement>(null);
@@ -62,7 +62,7 @@ export function ActiveHomeworkCard({ homework }: { homework: ActiveHomework }) {
 
   // ActiveHomeworkCard.tsx
   return (
-    <Link to="/lessons" className="block h-full w-full min-w-0 rounded-[28px]">
+    <Link to="/tasks" className="block h-full w-full min-w-0 rounded-[28px]">
       <motion.div
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}

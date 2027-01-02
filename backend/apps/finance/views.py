@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import DomainError
+from apps.core.permissions import IsStudent
 from apps.finance.models import PaymentTransaction
 from apps.finance.serializers import (
     PaymentHistoryItemSerializer,
@@ -22,7 +23,7 @@ from apps.finance.services import (
 
 
 class PaymentOverviewView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Payments & Billing"],
@@ -36,7 +37,7 @@ class PaymentOverviewView(APIView):
 
 
 class PaymentTopUpView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Payments & Billing"],
@@ -91,7 +92,7 @@ class PaymentWebhookView(APIView):
 
 
 class InvoiceDetailView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Payments & Billing"],

@@ -2,6 +2,7 @@ export interface StudentProfile {
   id: string;
   name: string;
   role: string;
+  avatarUrl?: string | null;
 }
 export interface StatsData {
   coins: number;
@@ -20,12 +21,14 @@ export interface UpcomingLesson {
   id: string;
   title: string;
   teacherName: string;
+  teacherAvatarUrl?: string | null;
   dateText: string;
 }
 export interface GroupLeader {
   id: string;
   name: string;
   points: number;
+  avatarUrl?: string | null;
 }
 export interface CoinProgress {
   weeklyEarned: number;

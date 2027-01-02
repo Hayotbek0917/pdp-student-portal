@@ -286,7 +286,7 @@ export interface ServicesCarouselProps {
 }
 
 function ServicesCarouselBase({ services }: ServicesCarouselProps) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const items = safeArray<ServiceWithImage>(services as ServiceWithImage[]);
   const reduce = useReducedMotion() ?? false;
   const [swiper, setSwiper] = useState<SwiperType | null>(null);

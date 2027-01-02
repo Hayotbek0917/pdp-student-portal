@@ -36,6 +36,15 @@ from apps.core.pagination import StandardPagination
 from apps.core.permissions import IsTeacher
 
 
+def _parse_int_query(request, name: str) -> int | None:
+    raw = request.GET.get(name)
+    if raw is None or raw == "":
+        return None
+    if not raw.lstrip("-").isdigit():
+        raise ValidationError({name: f"{name} butun son bo'lishi kerak."})
+    return int(raw)
+
+
 class TeacherDashboardView(APIView):
     permission_classes = [IsTeacher]
 
@@ -79,7 +88,9 @@ class TeacherGroupDetailView(APIView):
         responses={200: dict},
     )
     def get(self, request, group_id: int):
-        return Response(teacher_selectors.get_teacher_group_detail(request.user, group_id))
+        return Response(
+            teacher_selectors.get_teacher_group_detail(request.user, group_id, request=request)
+        )
 
 
 class TeacherGroupLessonsView(APIView):
@@ -228,10 +239,8 @@ class TeacherScheduleListCreateView(APIView):
         responses={200: dict},
     )
     def get(self, request):
-        raw_weekday = request.GET.get("weekday")
-        raw_group = request.GET.get("group_id")
-        weekday = int(raw_weekday) if raw_weekday is not None and raw_weekday.isdigit() else None
-        group_id = int(raw_group) if raw_group is not None and raw_group.isdigit() else None
+        weekday = _parse_int_query(request, "weekday")
+        group_id = _parse_int_query(request, "group_id")
         if weekday is not None and not 0 <= weekday <= 5:
             raise ValidationError({"weekday": "weekday 0 dan 5 gacha bo'lishi kerak."})
         return Response(teacher_selectors.list_teacher_schedule(request.user, weekday=weekday, group_id=group_id))
@@ -292,6 +301,8 @@ class TeacherBookingListView(APIView):
     )
     def get(self, request):
         tab = request.GET.get("tab", "upcoming")
+        if tab not in {"upcoming", "history"}:
+            raise ValidationError({"tab": "tab faqat upcoming yoki history bo'lishi kerak."})
         bookings = teacher_selectors.list_teacher_bookings(request.user, tab=tab)
         return Response(TeacherBookingSerializer(bookings, many=True).data)
 
@@ -327,8 +338,7 @@ class TeacherHomeworkListCreateView(APIView):
         responses={200: list},
     )
     def get(self, request):
-        raw_group = request.GET.get("group_id")
-        group_id = int(raw_group) if raw_group and raw_group.isdigit() else None
+        group_id = _parse_int_query(request, "group_id")
         return Response(teacher_selectors.list_teacher_homeworks(request.user, group_id=group_id))
 
     @extend_schema(
@@ -449,8 +459,7 @@ class TeacherProblemListCreateView(APIView):
         responses={200: list},
     )
     def get(self, request):
-        raw_course = request.GET.get("course_id")
-        course_id = int(raw_course) if raw_course and raw_course.isdigit() else None
+        course_id = _parse_int_query(request, "course_id")
         return Response(teacher_selectors.list_teacher_problems(request.user, course_id=course_id))
 
     @extend_schema(
@@ -480,6 +489,18 @@ class TeacherProblemListCreateView(APIView):
         )
 
 
+class TeacherProblemCompletionsView(APIView):
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        tags=["Teacher Tasks & Grading"],
+        summary="List Solved & Unsolved Students for a Problem",
+        responses={200: dict},
+    )
+    def get(self, request, task_id: int):
+        return Response(teacher_selectors.get_teacher_problem_completions(request.user, task_id))
+
+
 class TeacherProblemDeleteView(APIView):
     permission_classes = [IsTeacher]
 
@@ -489,13 +510,17 @@ class TeacherProblemDeleteView(APIView):
         responses={204: OpenApiResponse(description="Deleted")},
     )
     def delete(self, request, task_id: int):
-        task = ExternalTask.objects.filter(id=task_id).first()
+        task = ExternalTask.objects.select_related("course").filter(id=task_id).first()
         if not task:
             raise DomainError("Masala topilmadi.", code="problem_not_found", status_code=404)
-        has_access = request.user.is_superuser or teacher_selectors.get_teacher_groups_qs(
-            request.user
-        ).filter(course_id=task.course_id).exists()
-        if not has_access:
+        allowed = request.user.is_superuser or (
+            task.created_by_id == request.user.id
+            if task.created_by_id is not None
+            else teacher_selectors.get_teacher_groups_qs(request.user)
+            .filter(course_id=task.course_id, main_teacher=request.user)
+            .exists()
+        )
+        if not allowed:
             raise DomainError("Bu masalani o'chirish huquqingiz yo'q.", code="problem_forbidden", status_code=403)
         task.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -520,7 +545,9 @@ class TeacherAttendanceView(APIView):
         else:
             target_date = timezone.localdate()
         return Response(
-            teacher_selectors.get_teacher_attendance_sheet(request.user, group_id, target_date=target_date)
+            teacher_selectors.get_teacher_attendance_sheet(
+                request.user, group_id, target_date=target_date, request=request
+            )
         )
 
     @extend_schema(
@@ -597,8 +624,7 @@ class ParentNotificationListCreateView(APIView):
         responses={200: ParentNotificationSerializer(many=True)},
     )
     def get(self, request):
-        raw_group = request.GET.get("group_id")
-        group_id = int(raw_group) if raw_group and raw_group.isdigit() else None
+        group_id = _parse_int_query(request, "group_id")
         qs = teacher_selectors.list_parent_notifications(request.user, group_id=group_id)
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(qs, request)
@@ -634,8 +660,7 @@ class TeacherCoinGiftView(APIView):
         responses={200: list},
     )
     def get(self, request):
-        raw_group = request.GET.get("group_id")
-        group_id = int(raw_group) if raw_group and raw_group.isdigit() else None
+        group_id = _parse_int_query(request, "group_id")
         return Response(teacher_selectors.list_teacher_coin_gifts(request.user, group_id=group_id))
 
     @extend_schema(

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 
 export interface UsePaginationOptions {
   total: number;
@@ -12,11 +12,8 @@ export function usePagination({
   initialPage = 1,
 }: UsePaginationOptions) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const [page, setPage] = useState(initialPage);
-
-  useEffect(() => {
-    setPage((p) => Math.min(Math.max(1, p), totalPages));
-  }, [totalPages]);
+  const [rawPage, setPage] = useState(initialPage);
+  const page = Math.min(Math.max(1, rawPage), totalPages);
 
   const range = useMemo(() => {
     const start = (page - 1) * pageSize;
@@ -32,7 +29,7 @@ export function usePagination({
     range,
     canPrev: page > 1,
     canNext: page < totalPages,
-    prev: () => setPage((p) => Math.max(1, p - 1)),
-    next: () => setPage((p) => Math.min(totalPages, p + 1)),
+    prev: () => setPage((p) => Math.max(1, Math.min(p, totalPages) - 1)),
+    next: () => setPage((p) => Math.min(totalPages, Math.max(1, p) + 1)),
   };
 }

@@ -1,10 +1,16 @@
 // src/pages/teacher/ui/AddNewTask.tsx
 import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { X, ClipboardList, Users, Check } from "lucide-react";
+import { X, ClipboardList, Users, Check, Plus, Trash2 } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 28 } as const;
+
+export interface DraftTaskItem {
+  id: string;
+  title: string;
+  description: string;
+}
 
 export interface AddNewTaskProps {
   open: boolean;
@@ -12,8 +18,7 @@ export interface AddNewTaskProps {
   groups?: string[];
   onSave?: (data: {
     group: string;
-    title: string;
-    description: string;
+    tasks: Array<{ title: string; description: string }>;
   }) => void;
 }
 
@@ -101,7 +106,9 @@ const AddNewTask = ({
   const effectiveGroup = group || groups[0] || "";
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [addedTasks, setAddedTasks] = useState<DraftTaskItem[]>([]);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const idCounterRef = useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -121,17 +128,58 @@ const AddNewTask = ({
     if (open) dialogRef.current?.focus();
   }, [open]);
 
-  const canSave = title.trim().length > 0 && effectiveGroup.length > 0;
+  const canAddMore = title.trim().length > 0;
+  const totalReady = addedTasks.length + (title.trim().length > 0 ? 1 : 0);
+  const canSave = effectiveGroup.length > 0 && totalReady > 0;
+
+  const handleAddAnother = () => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    idCounterRef.current += 1;
+    setAddedTasks((prev) => [
+      ...prev,
+      {
+        id: `draft-${idCounterRef.current}`,
+        title: cleanTitle,
+        description: description.trim(),
+      },
+    ]);
+    setTitle("");
+    setDescription("");
+  };
+
+  const handleRemoveDraft = (id: string) => {
+    setAddedTasks((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleClose = () => {
+    setTitle("");
+    setDescription("");
+    setAddedTasks([]);
+    onClose();
+  };
 
   const handleSave = () => {
     if (!canSave) return;
+    const allTasks = [
+      ...addedTasks.map((item) => ({
+        title: item.title,
+        description: item.description,
+      })),
+    ];
+    if (title.trim().length > 0) {
+      allTasks.push({
+        title: title.trim(),
+        description: description.trim(),
+      });
+    }
     onSave?.({
       group: effectiveGroup,
-      title: title.trim(),
-      description: description.trim(),
+      tasks: allTasks,
     });
     setTitle("");
     setDescription("");
+    setAddedTasks([]);
     onClose();
   };
 
@@ -147,7 +195,7 @@ const AddNewTask = ({
         >
           <motion.div
             aria-hidden="true"
-            onClick={onClose}
+            onClick={handleClose}
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -204,14 +252,15 @@ const AddNewTask = ({
                         Yangi vazifa yaratish
                       </h2>
                       <p className="mt-1 text-sm text-[var(--pdp-stat-fg-muted)]">
-                        Uyga vazifa uchun guruh va tavsifni kiriting
+                        Bir nechta vazifa/savol qo&apos;shib, birdan e&apos;lon
+                        qiling
                       </p>
                     </div>
                   </div>
 
                   <motion.button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleClose}
                     whileHover={
                       reduce ? undefined : { scale: 1.08, rotate: 90 }
                     }
@@ -236,7 +285,7 @@ const AddNewTask = ({
                         aria-hidden="true"
                       />
                       <select
-                        value={group}
+                        value={effectiveGroup}
                         onChange={(e) => setGroup(e.target.value)}
                         className="w-full bg-transparent text-base text-[var(--foreground)] outline-none"
                       >
@@ -250,10 +299,65 @@ const AddNewTask = ({
                   </label>
                 </div>
 
+                {/* Added tasks list inside the same frame */}
+                <AnimatePresence initial={false}>
+                  {addedTasks.length > 0 && (
+                    <motion.div
+                      initial={reduce ? false : { opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mt-5 overflow-hidden"
+                    >
+                      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--pdp-stat-fg-muted)]">
+                        <span>Qo&apos;shilgan vazifalar</span>
+                        <span className="rounded-full border border-[var(--pdp-lib-accent-fg)]/30 bg-[var(--pdp-lib-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--pdp-lib-accent-fg)]">
+                          {addedTasks.length} ta
+                        </span>
+                      </div>
+                      <ul className="max-h-48 space-y-2 overflow-y-auto pr-1">
+                        {addedTasks.map((item, idx) => (
+                          <motion.li
+                            key={item.id}
+                            layout
+                            initial={reduce ? false : { opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            className="flex items-start justify-between gap-3 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-3.5 py-2.5"
+                          >
+                            <div className="flex min-w-0 items-start gap-2.5">
+                              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-[var(--pdp-lib-accent-soft)] text-xs font-bold text-[var(--pdp-lib-accent-fg)]">
+                                {idx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                                  {item.title}
+                                </p>
+                                {item.description && (
+                                  <p className="mt-0.5 line-clamp-1 text-xs text-[var(--pdp-stat-fg-muted)]">
+                                    {item.description}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveDraft(item.id)}
+                              aria-label="O'chirish"
+                              className="grid size-7 shrink-0 place-items-center rounded-lg text-[var(--pdp-stat-fg-muted)] transition hover:bg-red-500/12 hover:text-red-400"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </motion.li>
+                        ))}
+                      </ul>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 {/* Title */}
                 <div className="mt-5">
                   <GlassInput
-                    label="Vazifa nomi"
+                    label={`Vazifa nomi${addedTasks.length > 0 ? ` (#${addedTasks.length + 1})` : ""}`}
                     icon={
                       <ClipboardList className="size-5" aria-hidden="true" />
                     }
@@ -277,11 +381,31 @@ const AddNewTask = ({
                   />
                 </div>
 
+                {/* Add another task inside this modal */}
+                <div className="mt-4">
+                  <motion.button
+                    type="button"
+                    onClick={handleAddAnother}
+                    disabled={!canAddMore}
+                    whileHover={reduce || !canAddMore ? undefined : { y: -1 }}
+                    whileTap={reduce || !canAddMore ? undefined : { scale: 0.98 }}
+                    transition={SPRING}
+                    className={`pdp-focus inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-sm font-semibold transition ${
+                      canAddMore
+                        ? "border-[var(--pdp-lib-accent-fg)]/50 bg-[var(--pdp-lib-accent-soft)]/60 text-[var(--pdp-lib-accent-fg)] hover:bg-[var(--pdp-lib-accent-soft)]"
+                        : "cursor-not-allowed border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)]/50 text-[var(--pdp-stat-fg-muted)] opacity-60"
+                    }`}
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                    Yana vazifa qo&apos;shish
+                  </motion.button>
+                </div>
+
                 {/* Footer */}
                 <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                   <motion.button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleClose}
                     whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.97 }}
                     transition={SPRING}
@@ -306,7 +430,9 @@ const AddNewTask = ({
                     }`}
                   >
                     <Check className="size-5" aria-hidden="true" />
-                    Vazifani e'lon qilish
+                    {totalReady > 1
+                      ? `Vazifalarni e'lon qilish (${totalReady} ta)`
+                      : "Vazifani e'lon qilish"}
                   </motion.button>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -150,17 +151,20 @@ def get_chat_rooms_for_user(user: User, *, search: str | None = None) -> list[di
             other = next((p for p in room.participants.all() if p.id != user.id), None)
             if other:
                 display_name = other.full_name
+                if not avatar and other.avatar:
+                    avatar = other.avatar.url
                 is_online = _is_online(other.id)
         else:
             is_online = any(_is_online(p.id) for p in room.participants.all() if p.id != user.id)
 
         last_dt = timezone.localtime(room.last_time) if room.last_time else None
+        subtitle = room.last_text or ("Fayl yuborildi" if last_dt else "Suhbatni boshlang")
         results.append(
             {
                 "id": str(room.id),
                 "name": display_name,
                 "room_type": room.room_type,
-                "subtitle": room.last_text or "Suhbatni boshlang",
+                "subtitle": subtitle,
                 "time": last_dt.strftime("%H:%M") if last_dt else "",
                 "date": last_dt.strftime("%Y-%m-%d") if last_dt else "",
                 "avatar": avatar,
@@ -172,14 +176,54 @@ def get_chat_rooms_for_user(user: User, *, search: str | None = None) -> list[di
     return results
 
 
+def _can_users_direct_chat(user: User, target: User) -> bool:
+    """Enforce portal relationship policy for 1:1 direct chat creation."""
+    if user.is_superuser or target.is_superuser:
+        return True
+    staff_roles = {UserRole.DIRECTOR, UserRole.ADMIN}
+    if user.role in staff_roles or target.role in staff_roles:
+        return True
+
+    from apps.academics.models import Group
+    from apps.users.models import StudentProfile
+
+    teacher_roles = {UserRole.MAIN_TEACHER, UserRole.SUPPORT_TEACHER}
+    # Teacher ↔ teacher allowed
+    if user.role in teacher_roles and target.role in teacher_roles:
+        return True
+    # Student ↔ student (same group) or student ↔ own group's teacher
+    if user.role == UserRole.STUDENT:
+        sp = StudentProfile.objects.select_related("group").filter(user=user).first()
+        if not sp or not sp.group_id:
+            return False
+        if target.role == UserRole.STUDENT:
+            return StudentProfile.objects.filter(user=target, group_id=sp.group_id).exists()
+        if target.role in teacher_roles:
+            return target.id in {sp.group.main_teacher_id, sp.group.support_teacher_id}
+        return False
+    # Teacher ↔ student in one of their active groups
+    if user.role in teacher_roles and target.role == UserRole.STUDENT:
+        return Group.objects.filter(
+            is_active=True,
+            students__user=target,
+        ).filter(Q(main_teacher=user) | Q(support_teacher=user)).exists()
+    return False
+
+
 @transaction.atomic
 def get_or_create_direct_room(*, user: User, target_user_id: str) -> ChatRoom:
-    """Create or return an existing direct chat room between two valid portal users."""
+    """Create or return an existing direct chat room between two authorized portal users."""
     if str(user.id) == str(target_user_id):
         raise DomainError("O'zingiz bilan shaxsiy chat ochib bo'lmaydi.", code="self_chat")
     target = User.objects.filter(id=target_user_id, is_active=True).first()
     if not target:
         raise DomainError("Foydalanuvchi topilmadi.", code="user_not_found", status_code=404)
+    if not _can_users_direct_chat(user, target):
+        raise DomainError("Bu foydalanuvchi bilan shaxsiy chat ochish huquqingiz yo'q.", code="chat_forbidden", status_code=403)
+
+    # Lock both user rows in deterministic order to avoid duplicate direct rooms on races.
+    ordered_ids = sorted([str(user.id), str(target.id)])
+    list(User.objects.select_for_update().filter(id__in=ordered_ids).order_by("id"))
 
     existing = (
         ChatRoom.objects.filter(room_type=ChatRoom.RoomType.DIRECT, participants=user)
@@ -277,7 +321,7 @@ def send_chat_message(
         sender=user,
         text=clean_text,
         attachment=attachment,
-        attachment_name=getattr(attachment, "name", "") if attachment else "",
+        attachment_name=Path(getattr(attachment, "name", "") or "").name[:255] if attachment else "",
         attachment_size=getattr(attachment, "size", 0) if attachment else 0,
         attachment_type=getattr(attachment, "content_type", "") or "" if attachment else "",
     )
@@ -319,6 +363,8 @@ def edit_chat_message(*, user: User, message_id: str, text: str, request=None) -
     msg = ChatMessage.objects.select_for_update().select_related("sender").filter(id=message_id).first()
     if not msg:
         raise DomainError("Xabar topilmadi.", code="message_not_found", status_code=404)
+    if not ChatParticipant.objects.filter(room_id=msg.room_id, user=user).exists():
+        raise DomainError("Bu suhbatga kirish huquqingiz yo'q.", code="chat_forbidden", status_code=403)
     if msg.sender_id != user.id:
         raise DomainError("Faqat o'z xabaringizni tahrirlashingiz mumkin.", code="message_forbidden", status_code=403)
 
@@ -335,11 +381,22 @@ def edit_chat_message(*, user: User, message_id: str, text: str, request=None) -
 
 @transaction.atomic
 def toggle_pin_message(*, user: User, message_id: str) -> dict:
-    msg = ChatMessage.objects.select_for_update().filter(id=message_id).first()
+    msg = ChatMessage.objects.select_for_update().select_related("room").filter(id=message_id).first()
     if not msg:
         raise DomainError("Xabar topilmadi.", code="message_not_found", status_code=404)
     if not ChatParticipant.objects.filter(room_id=msg.room_id, user=user).exists():
         raise DomainError("Suhbatga a'zo emassiz.", code="chat_forbidden", status_code=403)
+    if (
+        msg.room.room_type == ChatRoom.RoomType.GROUP
+        and user.role == UserRole.STUDENT
+        and not user.is_superuser
+        and msg.sender_id != user.id
+    ):
+        raise DomainError(
+            "Guruh chatida boshqalarning xabarini faqat o'qituvchi pin qila oladi.",
+            code="pin_forbidden",
+            status_code=403,
+        )
 
     msg.is_pinned = not msg.is_pinned
     msg.pinned_by = user if msg.is_pinned else None
@@ -425,6 +482,7 @@ def global_portal_search(user: User, *, query: str) -> dict:
         list(
             Lesson.objects.filter(
                 module__course=profile.group.course,
+                is_published=True,
                 title__icontains=q,
             ).values("id", "title", "subtitle")[:5]
         )

@@ -7,7 +7,7 @@ export interface Student {
   id: number | string;
   name: string;
   attendance: number;
-  today: string;
+  today: string | null;
 
   medal?: "gold" | "silver" | "bronze" | null;
 }
@@ -54,7 +54,14 @@ const Attendance = ({ value }: { value: number }) => (
   </div>
 );
 
-function Today({ status }: { status: string }) {
+function Today({ status }: { status: string | null }) {
+  if (!status) {
+    return (
+      <span className="flex items-center gap-1.5 text-sm font-medium text-[var(--settings-text-muted)]">
+        <MinusCircle className="size-4 opacity-50" /> Belgilanmagan
+      </span>
+    );
+  }
   const item = TODAY[status];
   if (!item) return null;
   return (

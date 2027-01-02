@@ -1,10 +1,15 @@
 import { tokenStorage } from "./axiosInstance";
 
-export function buildWsUrl(path: string): string | null {
+/**
+ * Open an authenticated WebSocket using `Sec-WebSocket-Protocol: bearer.<jwt>`
+ * so bearer access tokens are NOT leaked in query strings, proxy logs, or DevTools console.
+ */
+export function openAuthenticatedWs(path: string): WebSocket | null {
   const token = tokenStorage.getAccess();
   if (!token) return null;
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  const sep = normalized.includes("?") ? "&" : "?";
-  return `${protocol}//${window.location.host}${normalized}${sep}token=${encodeURIComponent(token)}`;
+  return new WebSocket(`${protocol}//${window.location.host}${normalized}`, [
+    `bearer.${token}`,
+  ]);
 }

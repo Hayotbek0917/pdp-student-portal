@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import IsTeacher
+from apps.core.permissions import IsStudent, IsTeacher
 from apps.core.throttling import (
     LoginRateThrottle,
     OTPRequestRateThrottle,
@@ -118,6 +118,19 @@ class TokenRefreshView(APIView):
         serializer.is_valid(raise_exception=True)
         tokens = services.refresh_session_token(raw_refresh=serializer.validated_data["refresh"])
         return Response(tokens)
+
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Auth & Sessions"],
+        summary="Get Current Authenticated User & Role",
+        description="Returns the real authenticated user profile and role directly from the database.",
+        responses={200: UserSummarySerializer},
+    )
+    def get(self, request):
+        return Response(UserSummarySerializer(request.user, context={"request": request}).data)
 
 
 class LogoutView(APIView):
@@ -246,7 +259,7 @@ class SessionRevokeView(APIView):
 
 
 class StudentProfileView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Profile & Settings"],
@@ -326,7 +339,7 @@ class ChangePasswordView(APIView):
 
 
 class ReferralListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Referrals (Invite Friend)"],

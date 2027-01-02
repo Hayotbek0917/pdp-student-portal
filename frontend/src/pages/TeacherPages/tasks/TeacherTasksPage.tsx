@@ -16,18 +16,22 @@ import {
   Circle,
   CheckCircle2,
   ExternalLink,
-  Clock,
-  Flame,
   Users,
   ChevronDown,
   Check,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 
 import AddNewTask from "./ui/AddNewTask";
 import AddLogicTasks from "./ui/AddLogicTasks";
+import HomeworkSubmissionsModal from "./ui/HomeworkSubmissionsModal";
+import ProblemCompletionsModal from "./ui/ProblemCompletionsModal";
 import {
   useCreateHomeworkMutation,
   useCreateProblemMutation,
+  useDeleteHomeworkMutation,
+  useDeleteProblemMutation,
   useTeacherGroups,
   useTeacherHomeworksQuery,
   useTeacherProblemsQuery,
@@ -207,13 +211,17 @@ const GlassPanel = memo(function GlassPanel({
 const HomeworkCard = memo(function HomeworkCard({
   item,
   reduce,
+  onOpenSubmissions,
+  onDelete,
+  isDeleting,
 }: {
   item: HomeworkItem;
   reduce: boolean;
+  onOpenSubmissions: (id: number) => void;
+  onDelete: (id: number) => void;
+  isDeleting: boolean;
 }) {
   const isActive = item.status === "active";
-  const isOpen = item.status === "open";
-  const pct = Math.round((item.completed / Math.max(item.total, 1)) * 100);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -262,10 +270,19 @@ const HomeworkCard = memo(function HomeworkCard({
       variants={cardVariants}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
+      onClick={() => onOpenSubmissions(Number(item.id))}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpenSubmissions(Number(item.id));
+        }
+      }}
       whileHover={reduce ? undefined : { y: -4 }}
       transition={SPRING}
       style={{ rotateX, rotateY, transformPerspective: 900 }}
-      className="group relative overflow-hidden rounded-[24px] p-px
+      className="group relative cursor-pointer overflow-hidden rounded-[24px] p-px
                  [transform-style:preserve-3d]"
     >
       {!reduce && (
@@ -352,76 +369,37 @@ const HomeworkCard = memo(function HomeworkCard({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-base font-bold leading-snug tracking-[-0.02em] text-[var(--foreground)] sm:text-lg">
+              <p className="min-w-0 break-words text-base font-bold leading-snug tracking-[-0.02em] text-[var(--foreground)] sm:text-lg">
                 {item.title}
               </p>
-              <span className="shrink-0 rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-1 text-xs font-semibold text-[var(--pdp-stat-fg-muted)]">
-                {item.group}
-              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] px-3 py-1 text-xs font-semibold text-[var(--pdp-stat-fg-muted)]">
+                  {item.group}
+                </span>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  aria-label={`${item.title} vazifasini o'chirish`}
+                  title="Vazifani o'chirish"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(Number(item.id));
+                  }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  className="pdp-focus grid size-8 place-items-center rounded-xl border border-red-500/30 bg-red-500/10 text-red-500 transition-colors hover:border-red-500/60 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isDeleting ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <p className="mt-1.5 text-sm text-[var(--pdp-stat-fg-muted)]">
               {item.description}
             </p>
-
-            {/* Прогресс */}
-            <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="text-[var(--pdp-stat-fg-muted)]">
-                  Topshirganlar
-                </span>
-                <span className="font-semibold tabular-nums text-[var(--pdp-lib-accent-fg)]">
-                  {item.completed}/{item.total} • {pct}%
-                </span>
-              </div>
-              <div
-                className="relative h-2.5 w-full overflow-hidden rounded-full
-                           bg-[var(--pdp-hw-track)]
-                           shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct}
-                aria-label={`${item.title} progress`}
-              >
-                <motion.div
-                  className="relative h-full overflow-hidden rounded-full
-                             bg-[var(--pdp-lib-accent-fg)]
-                             shadow-[0_0_10px_var(--pdp-lib-accent-fg)]"
-                  style={{ transformOrigin: "left center" }}
-                  initial={reduce ? false : { scaleX: 0 }}
-                  animate={{ scaleX: pct / 100 }}
-                  transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-                >
-                  {!reduce && (
-                    <motion.span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
-                      initial={{ x: "-120%" }}
-                      animate={{ x: "380%" }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                        repeatDelay: 2,
-                        delay: 1.2,
-                      }}
-                    />
-                  )}
-                </motion.div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pdp-card-border)] pt-3 text-xs">
-              <span className="inline-flex items-center gap-2 text-[var(--pdp-stat-fg-muted)]">
-                <Clock className="size-4" aria-hidden="true" />
-                Muddat: {item.deadline} • Max: {item.maxScore} ball
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--pdp-lib-accent-fg)]">
-                {isOpen && <Flame className="size-4" aria-hidden="true" />}
-                {item.completed}/{item.total} topshirdi
-              </span>
-            </div>
           </div>
         </div>
       </div>
@@ -432,9 +410,15 @@ const HomeworkCard = memo(function HomeworkCard({
 const ProblemRow = memo(function ProblemRow({
   item,
   reduce,
+  onOpenCompletions,
+  onDelete,
+  isDeleting,
 }: {
   item: ProblemItem;
   reduce: boolean;
+  onOpenCompletions: (id: number) => void;
+  onDelete: (id: number) => void;
+  isDeleting: boolean;
 }) {
   const diff =
     item.difficulty === "O'rta"
@@ -577,9 +561,28 @@ const ProblemRow = memo(function ProblemRow({
             </div>
 
             <div className="flex shrink-0 items-center gap-2 text-sm font-semibold">
-              <span className="tabular-nums text-[var(--pdp-stat-fg-muted)]">
+              <button
+                type="button"
+                onClick={() => onOpenCompletions(Number(item.id))}
+                title="Yechgan va yechmagan o'quvchilarni ko'rish"
+                className="pdp-focus cursor-pointer rounded-xl border border-transparent px-2.5 py-1 tabular-nums text-[var(--pdp-stat-fg-muted)] transition-colors hover:border-[var(--pdp-lib-accent-fg)]/40 hover:bg-[var(--pdp-lib-accent-soft)] hover:text-[var(--pdp-lib-accent-fg)]"
+              >
                 {item.solved}/{item.total} yechdi
-              </span>
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                aria-label={`${item.title} masalasini o'chirish`}
+                title="Masalani o'chirish"
+                onClick={() => onDelete(Number(item.id))}
+                className="pdp-focus grid size-8 place-items-center rounded-xl border border-red-500/30 bg-red-500/10 text-red-500 transition-colors hover:border-red-500/60 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="size-4" aria-hidden="true" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -665,7 +668,47 @@ const TeacherTasksPage = () => {
   const { data: probData = [], isError: probError } = useTeacherProblemsQuery();
   const createHomeworkMutation = useCreateHomeworkMutation();
   const createProblemMutation = useCreateProblemMutation();
+  const deleteHomeworkMutation = useDeleteHomeworkMutation();
+  const deleteProblemMutation = useDeleteProblemMutation();
+  const [deletingHwId, setDeletingHwId] = useState<number | null>(null);
+  const [deletingProblemId, setDeletingProblemId] = useState<number | null>(
+    null,
+  );
   const [actionError, setActionError] = useState<string | null>(null);
+  const [gradingHomeworkId, setGradingHomeworkId] = useState<number | null>(
+    null,
+  );
+  const [viewingProblemId, setViewingProblemId] = useState<number | null>(null);
+
+  const handleDeleteHomework = async (homeworkId: number) => {
+    setActionError(null);
+    setDeletingHwId(homeworkId);
+    try {
+      await deleteHomeworkMutation.mutateAsync(homeworkId);
+      if (gradingHomeworkId === homeworkId) {
+        setGradingHomeworkId(null);
+      }
+    } catch {
+      setActionError("Uyga vazifani o'chirishda xatolik yuz berdi.");
+    } finally {
+      setDeletingHwId(null);
+    }
+  };
+
+  const handleDeleteProblem = async (taskId: number) => {
+    setActionError(null);
+    setDeletingProblemId(taskId);
+    try {
+      await deleteProblemMutation.mutateAsync(taskId);
+      if (viewingProblemId === taskId) {
+        setViewingProblemId(null);
+      }
+    } catch {
+      setActionError("Masalani o'chirishda xatolik yuz berdi.");
+    } finally {
+      setDeletingProblemId(null);
+    }
+  };
 
   useEffect(() => {
     if (!groupMenuOpen) return;
@@ -992,7 +1035,14 @@ const TeacherTasksPage = () => {
               className="space-y-4"
             >
               {homeworkList.map((item) => (
-                <HomeworkCard key={item.id} item={item} reduce={reduce} />
+                <HomeworkCard
+                  key={item.id}
+                  item={item}
+                  reduce={reduce}
+                  onOpenSubmissions={setGradingHomeworkId}
+                  onDelete={handleDeleteHomework}
+                  isDeleting={deletingHwId === Number(item.id)}
+                />
               ))}
             </motion.div>
           </GlassPanel>
@@ -1025,12 +1075,27 @@ const TeacherTasksPage = () => {
               className="space-y-4"
             >
               {problemList.map((item) => (
-                <ProblemRow key={item.id} item={item} reduce={reduce} />
+                <ProblemRow
+                  key={item.id}
+                  item={item}
+                  reduce={reduce}
+                  onOpenCompletions={setViewingProblemId}
+                  onDelete={handleDeleteProblem}
+                  isDeleting={deletingProblemId === Number(item.id)}
+                />
               ))}
             </motion.div>
           </GlassPanel>
         </motion.div>
       </div>
+      <HomeworkSubmissionsModal
+        homeworkId={gradingHomeworkId}
+        onClose={() => setGradingHomeworkId(null)}
+      />
+      <ProblemCompletionsModal
+        taskId={viewingProblemId}
+        onClose={() => setViewingProblemId(null)}
+      />
       <AddNewTask
         open={taskModalOpen}
         groups={groupsList.map((g) => g.name)}
@@ -1047,16 +1112,38 @@ const TeacherTasksPage = () => {
             return;
           }
           try {
-            await createHomeworkMutation.mutateAsync({
-              group_id: targetGroup.id,
-              title: data.title,
-              description: data.description,
-              deadline: new Date(
-                Date.now() + 3 * 24 * 60 * 60 * 1000,
-              ).toISOString(),
-            });
-          } catch {
-            setActionError("Uyga vazifani yaratishda xatolik yuz berdi.");
+            const deadlineIso = new Date(
+              Date.now() + 3 * 24 * 60 * 60 * 1000,
+            ).toISOString();
+            for (const taskItem of data.tasks) {
+              await createHomeworkMutation.mutateAsync({
+                group_id: targetGroup.id,
+                title: taskItem.title,
+                description: taskItem.description,
+                deadline: deadlineIso,
+              });
+            }
+          } catch (err: unknown) {
+            const resp = (
+              err as {
+                response?: {
+                  data?: {
+                    detail?: string;
+                    error?: { message?: string };
+                    description?: string[];
+                    title?: string[];
+                  };
+                };
+              }
+            )?.response?.data;
+            const detail =
+              resp?.error?.message ||
+              resp?.detail ||
+              resp?.title?.[0] ||
+              resp?.description?.[0];
+            setActionError(
+              detail || "Uyga vazifani yaratishda xatolik yuz berdi.",
+            );
           }
           setTaskModalOpen(false);
         }}
@@ -1072,7 +1159,7 @@ const TeacherTasksPage = () => {
               ? rawUrl
               : `https://${rawUrl}`;
             await createProblemMutation.mutateAsync({
-              group_id: groupsList[0]?.id,
+              group_id: selectedGroupId ?? groupsList[0]?.id,
               title: data.title,
               platform: (["leetcode", "kep", "custom"].includes(data.platform)
                 ? data.platform

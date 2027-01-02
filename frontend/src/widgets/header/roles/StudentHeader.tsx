@@ -7,7 +7,6 @@ import { ThemeToggle } from "../../../shared/ui/Theme/ThemeToggle";
 import { Link } from "react-router-dom";
 import { useStudentProfileQuery } from "../../../shared/api/queries/student.queries";
 import { NotificationBadge } from "../../../components/noitifactionBadge/NotificationBadge";
-import { useNotificationsWs } from "../../../shared/hooks/useNotificationsWs";
 
 export interface StudentHeaderProps {
   onOpenMobileMenu: () => void;
@@ -20,12 +19,9 @@ export function StudentHeader({
   onOpenMobileMenu,
   isMobileOpen,
 }: StudentHeaderProps) {
-  const { t, ready } = useLazyTranslation("header");
+  const { t } = useLazyTranslation("header");
   const reduce = useReducedMotion() ?? false;
   const { data: profile } = useStudentProfileQuery();
-
-  // Один WS на всё приложение (хедер всегда смонтирован)
-  useNotificationsWs();
 
   return (
     <motion.header

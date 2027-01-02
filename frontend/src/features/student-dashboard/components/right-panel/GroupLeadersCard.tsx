@@ -5,7 +5,13 @@ import { useLazyTranslation } from "../../../../shared/config/i18n/useLazyTransl
 import { Link } from "react-router-dom";
 import { safeArray } from "../../../../shared/utils/safe-array";
 import { GroupLeader } from "../../types/dashboard.types";
-import asdImage from "../../../../shared/assets/images/asd123.jpg";
+
+function getInitials(name: string) {
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -117,13 +123,24 @@ function LeaderRow({
               className={`absolute -inset-[2px] rounded-full bg-gradient-to-br ${medal} blur-[2px] opacity-80`}
             />
           )}
-          <img
-            src={asdImage}
-            alt={leader.name}
-            className="relative size-[clamp(2rem,1.2vw+1.25rem,2.45rem)] rounded-full object-cover
-                       ring-1 ring-white/20 dark:ring-white/10
-                       shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
-          />
+          {leader.avatarUrl ? (
+            <img
+              src={leader.avatarUrl}
+              alt={leader.name}
+              className="relative size-[clamp(2rem,1.2vw+1.25rem,2.45rem)] rounded-full object-cover
+                         ring-1 ring-white/20 dark:ring-white/10
+                         shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
+            />
+          ) : (
+            <span
+              className="relative flex size-[clamp(2rem,1.2vw+1.25rem,2.45rem)] items-center justify-center rounded-full
+                         bg-[#00b533]/15 text-xs font-bold text-[#00b533]
+                         ring-1 ring-white/20 dark:ring-white/10
+                         shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
+            >
+              {getInitials(leader.name)}
+            </span>
+          )}
         </div>
 
         <span className="min-w-0 flex-1 text-[clamp(0.84rem,0.45vw+0.68rem,0.96rem)] font-semibold text-[var(--pdp-lib-fg)] truncate tracking-[-0.01em]">
@@ -156,7 +173,7 @@ function LeaderRow({
 export const GroupLeadersCard = memo(function GroupLeadersCard({
   leaders,
 }: GroupLeadersCardProps) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const items = safeArray(leaders);
   const reduce = useReducedMotion();
   if (!items.length) return null;

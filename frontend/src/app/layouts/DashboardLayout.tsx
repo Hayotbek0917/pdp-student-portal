@@ -6,10 +6,12 @@ import { useSupportStore } from "../../shared/store/supportModal/useSupportModal
 import { SupportModal } from "../../components/support/SupportModal";
 import { useSidebarStore } from "../../shared/store/sidebar/useSidebarStore";
 import { useStudyActivityTracker } from "../../shared/hooks/useStudyActivityTracker";
+import { useNotificationsWs } from "../../shared/hooks/useNotificationsWs";
 import "../styles/themeTokens.css";
 
 export function DashboardLayout() {
   useStudyActivityTracker();
+  useNotificationsWs();
   const {
     mobileOpen,
     desktopCollapsed,

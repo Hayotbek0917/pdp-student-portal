@@ -19,7 +19,7 @@ from apps.academics.models import (
 from apps.core.exceptions import DomainError
 from apps.core.validators import extract_youtube_id
 from apps.gamification.models import CoinTransaction
-from apps.users.models import ParentContact, StudentProfile, User
+from apps.users.models import StudentProfile, User, UserRole
 
 TEACHER_GIFT_REASON_PREFIX = "O'qituvchi sovg'asi ("
 
@@ -113,7 +113,11 @@ def get_teacher_dashboard(teacher: User) -> dict:
     today = timezone.localdate()
     today_weekday = today.weekday()
 
-    total_students = StudentProfile.objects.filter(group_id__in=group_ids).count()
+    total_students = StudentProfile.objects.filter(
+        group_id__in=group_ids,
+        user__is_active=True,
+        user__role=UserRole.STUDENT,
+    ).count()
 
     att_agg = AttendanceRecord.objects.filter(group_id__in=group_ids).aggregate(
         total=Count("id"),
@@ -233,12 +237,22 @@ def list_teacher_groups(teacher: User, *, day_filter: str | None = None, search:
     return results
 
 
-def get_teacher_group_detail(teacher: User, group_id: int) -> dict:
+def _abs_avatar_url(request, user: User) -> str | None:
+    if not user.avatar:
+        return None
+    try:
+        url = user.avatar.url
+    except ValueError:
+        return None
+    return request.build_absolute_uri(url) if request else url
+
+
+def get_teacher_group_detail(teacher: User, group_id: int, *, request=None) -> dict:
     group = get_authorized_group(teacher, group_id)
     att_subq = AttendanceRecord.objects.filter(group=group, student_id=OuterRef("user_id"))
     profiles = list(
         StudentProfile.objects.select_related("user")
-        .filter(group=group)
+        .filter(group=group, user__is_active=True, user__role=UserRole.STUDENT)
         .prefetch_related("user__parent_contacts")
         .annotate(
             total_att=Count("user__attendance_records", filter=Q(user__attendance_records__group=group)),
@@ -261,6 +275,7 @@ def get_teacher_group_detail(teacher: User, group_id: int) -> dict:
             "full_name": sp.user.full_name,
             "phone": sp.user.phone,
             "initials": sp.user.initials,
+            "avatar_url": _abs_avatar_url(request, sp.user),
             "coins": sp.coins,
             "points": sp.points,
             "attendance_percent": round((sp.present_att / sp.total_att) * 100) if sp.total_att else 0,
@@ -480,7 +495,7 @@ def list_homework_submissions(teacher: User, homework_id: int, *, request=None) 
 
     students = list(
         StudentProfile.objects.select_related("user")
-        .filter(group_id=hw.group_id)
+        .filter(group_id=hw.group_id, user__is_active=True, user__role=UserRole.STUDENT)
         .order_by("user__full_name")
     )
     subs_map = {
@@ -533,13 +548,22 @@ def list_teacher_problems(teacher: User, *, course_id: int | None = None) -> lis
 
     tasks = list(qs.order_by("id"))
     total_by_course = dict(
-        StudentProfile.objects.filter(group__course_id__in=course_ids)
+        StudentProfile.objects.filter(
+            group__course_id__in=course_ids,
+            user__is_active=True,
+            user__role=UserRole.STUDENT,
+        )
         .values("group__course_id")
         .annotate(cnt=Count("id"))
         .values_list("group__course_id", "cnt")
     )
     solved_by_task = dict(
-        ExternalTaskCompletion.objects.filter(task__in=tasks)
+        ExternalTaskCompletion.objects.filter(
+            task__in=tasks,
+            student__is_active=True,
+            student__role=UserRole.STUDENT,
+            student__student_profile__group__course_id__in=course_ids,
+        )
         .values("task_id")
         .annotate(cnt=Count("id"))
         .values_list("task_id", "cnt")
@@ -563,11 +587,71 @@ def list_teacher_problems(teacher: User, *, course_id: int | None = None) -> lis
     ]
 
 
-def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -> dict:
+def get_teacher_problem_completions(teacher: User, task_id: int) -> dict:
+    task = ExternalTask.objects.select_related("course").filter(id=task_id).first()
+    if not task:
+        raise DomainError("Masala topilmadi.", code="problem_not_found", status_code=404)
+
+    has_access = teacher.is_superuser or get_teacher_groups_qs(teacher).filter(
+        course_id=task.course_id
+    ).exists()
+    if not has_access:
+        raise DomainError("Bu masalani ko'rish huquqingiz yo'q.", code="problem_forbidden", status_code=403)
+
+    allowed_groups = get_teacher_groups_qs(teacher)
+    profiles_qs = StudentProfile.objects.select_related("user", "group").filter(
+        group__course_id=task.course_id,
+        user__is_active=True,
+        user__role=UserRole.STUDENT,
+    )
+    if not teacher.is_superuser:
+        profiles_qs = profiles_qs.filter(group__in=allowed_groups)
+    profiles = list(profiles_qs.order_by("user__full_name"))
+    completions_by_student = {
+        c.student_id: c
+        for c in ExternalTaskCompletion.objects.filter(task=task)
+    }
+
+    rows = []
+    solved_count = 0
+    for sp in profiles:
+        comp = completions_by_student.get(sp.user_id)
+        is_solved = comp is not None
+        if is_solved:
+            solved_count += 1
+        rows.append(
+            {
+                "student_id": str(sp.user_id),
+                "student_name": sp.user.full_name,
+                "student_initials": sp.user.initials,
+                "group_name": sp.group.name if sp.group else "",
+                "is_solved": is_solved,
+                "solved_at": comp.created_at if comp else None,
+                "solution_url": comp.solution_url if comp else "",
+            }
+        )
+
+    rows.sort(key=lambda r: (not r["is_solved"], r["student_name"].lower()))
+    return {
+        "problem": {
+            "id": task.id,
+            "title": task.title,
+            "course_title": task.course.title,
+            "difficulty": task.difficulty,
+            "link": task.link,
+        },
+        "solved_count": solved_count,
+        "unsolved_count": len(rows) - solved_count,
+        "total_students": len(rows),
+        "students": rows,
+    }
+
+
+def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date, request=None) -> dict:
     group = get_authorized_group(teacher, group_id)
     profiles = list(
         StudentProfile.objects.select_related("user")
-        .filter(group=group)
+        .filter(group=group, user__is_active=True, user__role=UserRole.STUDENT)
         .prefetch_related("user__parent_contacts")
         .order_by("user__full_name")
     )
@@ -575,13 +659,9 @@ def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -
         r.student_id: r
         for r in AttendanceRecord.objects.filter(group=group, date=target_date)
     }
-    month_stats = {
+    att_stats = {
         row["student_id"]: row
-        for row in AttendanceRecord.objects.filter(
-            group=group,
-            date__year=target_date.year,
-            date__month=target_date.month,
-        )
+        for row in AttendanceRecord.objects.filter(group=group)
         .values("student_id")
         .annotate(
             total=Count("id"),
@@ -590,11 +670,7 @@ def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -
     }
     grade_stats = {
         row["student_id"]: round(row["avg_score"])
-        for row in GradeRecord.objects.filter(
-            group=group,
-            recorded_date__year=target_date.year,
-            recorded_date__month=target_date.month,
-        )
+        for row in GradeRecord.objects.filter(group=group)
         .values("student_id")
         .annotate(avg_score=Avg("score"))
     }
@@ -608,7 +684,7 @@ def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -
     rows = []
     for sp in profiles:
         rec = day_records.get(sp.user_id)
-        m_agg = month_stats.get(sp.user_id, {"total": 0, "present": 0})
+        m_agg = att_stats.get(sp.user_id, {"total": 0, "present": 0})
         att_pct = round((m_agg["present"] / m_agg["total"]) * 100) if m_agg["total"] else 0
         status_val = rec.status if rec else None
         if status_val == AttendanceRecord.Status.PRESENT:
@@ -625,6 +701,7 @@ def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -
                 "student_id": str(sp.user_id),
                 "name": sp.user.full_name,
                 "initial": sp.user.initials,
+                "avatar_url": _abs_avatar_url(request, sp.user),
                 "attendance_percent": att_pct,
                 "grade": grade_stats.get(sp.user_id, 0),
                 "status": status_val,
@@ -637,13 +714,14 @@ def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -
                         "full_name": pc.full_name,
                         "phone": pc.phone,
                     }
-                    for pc in ParentContact.objects.filter(student_id=sp.user_id)
+                    for pc in sp.user.parent_contacts.all()
                 ],
             }
         )
 
     grades_list = [r["grade"] for r in rows if r["grade"] > 0]
     avg_grade = round(sum(grades_list) / len(grades_list), 1) if grades_list else 0.0
+    avg_attendance = round(sum(r["attendance_percent"] for r in rows) / len(rows)) if rows else 0
     highest = max(rows, key=lambda r: r["attendance_percent"], default=None)
     lowest = min(rows, key=lambda r: r["attendance_percent"], default=None)
     marked_total = counts["present"] + counts["excused"] + counts["absent"]
@@ -655,6 +733,7 @@ def get_teacher_attendance_sheet(teacher: User, group_id: int, *, target_date) -
         "summary": {
             **counts,
             "present_percent": round((counts["present"] / marked_total) * 100) if marked_total else 0,
+            "avg_attendance": avg_attendance,
             "avg_grade": avg_grade,
             "highest_student": highest["name"] if highest else None,
             "highest_attendance": highest["attendance_percent"] if highest else 0,

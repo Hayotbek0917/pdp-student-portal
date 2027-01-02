@@ -137,7 +137,7 @@ class TeacherCreateHomeworkSerializer(serializers.Serializer):
     lesson_id = serializers.IntegerField(required=False, allow_null=True)
     subject = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     title = serializers.CharField(max_length=180)
-    description = serializers.CharField()
+    description = serializers.CharField(required=False, allow_blank=True, default="")
     deadline = serializers.DateTimeField()
     max_score = serializers.IntegerField(required=False, default=100, min_value=1, max_value=1000)
     status = serializers.ChoiceField(
@@ -151,7 +151,7 @@ class TeacherUpdateHomeworkSerializer(serializers.Serializer):
     lesson_id = serializers.IntegerField(required=False, allow_null=True)
     subject = serializers.CharField(max_length=100, required=False, allow_blank=True)
     title = serializers.CharField(max_length=180, required=False)
-    description = serializers.CharField(required=False)
+    description = serializers.CharField(required=False, allow_blank=True)
     deadline = serializers.DateTimeField(required=False)
     max_score = serializers.IntegerField(required=False, min_value=1, max_value=1000)
     status = serializers.ChoiceField(choices=Homework.Status.choices, required=False)
@@ -188,7 +188,7 @@ class TeacherAttendanceItemSerializer(serializers.Serializer):
 
 class TeacherBulkAttendanceSerializer(serializers.Serializer):
     date = serializers.DateField()
-    records = TeacherAttendanceItemSerializer(many=True, allow_empty=False)
+    records = TeacherAttendanceItemSerializer(many=True, allow_empty=False, max_length=100)
 
 
 class TeacherUpsertGradeSerializer(serializers.Serializer):
@@ -239,8 +239,8 @@ class ParentNotificationSerializer(serializers.ModelSerializer):
 class TeacherGiftCoinsSerializer(serializers.Serializer):
     group_id = serializers.IntegerField()
     student_id = serializers.UUIDField()
-    coins = serializers.IntegerField(min_value=0, max_value=1000, default=0)
-    points = serializers.IntegerField(min_value=0, max_value=1000, default=0)
+    coins = serializers.IntegerField(min_value=0, max_value=200, default=0)
+    points = serializers.IntegerField(min_value=0, max_value=200, default=0)
     reason = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
 
     def validate(self, attrs):

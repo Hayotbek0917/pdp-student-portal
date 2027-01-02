@@ -95,7 +95,13 @@ export const queryKeys = {
     ) => ["teacher", "schedule", userKey, params ?? null] as const,
     homeworks: (groupId?: number, userKey = "") =>
       ["teacher", "homeworks", userKey, groupId ?? null] as const,
+    homeworkSubmissions: (homeworkId: number | null, userKey = "") =>
+      ["teacher", "homework-submissions", userKey, homeworkId] as const,
+    bookings: (tab: "upcoming" | "history", userKey = "") =>
+      ["teacher", "bookings", userKey, tab] as const,
     problems: (userKey = "") => ["teacher", "problems", userKey] as const,
+    problemCompletions: (taskId: number | null, userKey = "") =>
+      ["teacher", "problem-completions", userKey, taskId] as const,
     attendance: (groupId: number | null, dateIso: string, userKey = "") =>
       ["teacher", "attendance", userKey, groupId, dateIso] as const,
     mockModules: (userKey = "") =>

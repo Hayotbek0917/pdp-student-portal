@@ -15,10 +15,11 @@ from apps.content.serializers import (
     LibraryResourceSerializer,
     VacancySerializer,
 )
+from apps.core.permissions import IsStudent
 
 
 class DashboardView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Dashboard"],
@@ -31,7 +32,7 @@ class DashboardView(APIView):
     )
     def get(self, request):
         lang = getattr(request, "portal_lang", "uz")
-        payload = selectors.get_dashboard_payload(request.user, lang=lang)
+        payload = selectors.get_dashboard_payload(request.user, lang=lang, request=request)
         return Response(payload)
 
 

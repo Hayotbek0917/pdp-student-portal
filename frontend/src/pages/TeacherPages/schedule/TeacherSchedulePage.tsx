@@ -17,15 +17,20 @@ import {
   BookOpen,
   Calendar,
   CalendarDays,
+  CheckCircle2,
   Clock,
   Layers,
+  Loader2,
   MapPin,
   Plus,
   Users,
+  XCircle,
 } from "lucide-react";
 import AddNewLesson from "./ui/AddNewLesson";
 import {
+  useActOnBookingMutation,
   useCreateScheduleSlotMutation,
+  useTeacherBookingsQuery,
   useTeacherGroups,
   useTeacherScheduleQuery,
 } from "../../../features/teacher-dashboard/models/teacherDashboard.queries";
@@ -190,7 +195,7 @@ const DayCard = memo(function DayCard({
           const progress = isToday ? progressOf(item.time, now) : null;
           return (
             <motion.li
-              key={item.time}
+              key={`${day.day}-${item.time}-${item.room}-${i}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ ...SMOOTH, delay: 0.15 + i * 0.12 }}
@@ -254,6 +259,8 @@ const TeacherSchedulePage = () => {
   const [ready, setReady] = useState(false);
   const { data: schedData, isError: schedError } = useTeacherScheduleQuery();
   const { data: groupsList = [], isError: groupsError } = useTeacherGroups();
+  const { data: bookings = [] } = useTeacherBookingsQuery("upcoming");
+  const actOnBookingMutation = useActOnBookingMutation();
   const createSlotMutation = useCreateScheduleSlotMutation();
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -482,6 +489,88 @@ const TeacherSchedulePage = () => {
               ))}
             </motion.div>
           </AnimatePresence>
+
+          {/* Extra-lesson student bookings */}
+          {bookings.length > 0 && (
+            <section className="rounded-3xl border border-[var(--pdp-card-border)] bg-[var(--pdp-card-bg)] p-5 shadow-lg">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="grid size-9 place-items-center rounded-xl border border-[#00b533]/30 bg-[#00b533]/10 text-[#00b533]">
+                    <Calendar className="size-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-bold text-[var(--foreground)]">
+                      Qo&apos;shimcha dars so&apos;rovlari
+                    </h2>
+                    <p className="text-xs text-[var(--pdp-stat-fg-muted)]">
+                      O&apos;quvchilar band qilgan uchrashuvlar
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-full border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] px-2.5 py-1 text-xs font-medium text-[var(--pdp-stat-fg-muted)]">
+                  {bookings.length} ta
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {bookings.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--pdp-card-border)] bg-[var(--pdp-stat-bg)] p-4"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="truncate text-sm font-bold text-[var(--foreground)]">
+                          {b.student_name}
+                        </p>
+                        <span className="rounded-lg border border-[#00b533]/30 bg-[#00b533]/10 px-2 py-0.5 text-[11px] font-semibold text-[#26ae4d]">
+                          {b.date_formatted} · {b.time_slot}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-[var(--pdp-stat-fg-muted)]">
+                        {b.topic}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={actOnBookingMutation.isPending}
+                        onClick={() =>
+                          actOnBookingMutation.mutate({
+                            bookingId: b.id,
+                            payload: { action: "complete" },
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#00b533] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#00a12d] disabled:opacity-50"
+                      >
+                        {actOnBookingMutation.isPending ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="size-3.5" />
+                        )}
+                        Yakunlash
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actOnBookingMutation.isPending}
+                        onClick={() =>
+                          actOnBookingMutation.mutate({
+                            bookingId: b.id,
+                            payload: { action: "cancel" },
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
+                      >
+                        <XCircle className="size-3.5" />
+                        Bekor qilish
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <AddNewLesson
@@ -503,9 +592,16 @@ const TeacherSchedulePage = () => {
             const [startRaw, endRaw] = data.time
               .split("-")
               .map((s) => s.trim());
-            if (!targetGroup || !startRaw || !endRaw) {
+            const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+            if (
+              !targetGroup ||
+              !startRaw ||
+              !endRaw ||
+              !timeRe.test(startRaw) ||
+              !timeRe.test(endRaw)
+            ) {
               setActionError(
-                "Jadvalga dars qo'shish uchun guruh va vaqt oralig'i (masalan, 10:00 - 12:00) kerak.",
+                "Jadvalga dars qo'shish uchun guruh va to'g'ri vaqt oralig'i (masalan, 10:00 - 12:00) kerak.",
               );
               setLessonModalOpen(false);
               return;

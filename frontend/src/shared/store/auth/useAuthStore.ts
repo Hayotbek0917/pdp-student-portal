@@ -24,8 +24,8 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      role: "parent",
-      user: { full_name: "Parent User", phone: "+998901224222" },
+      role: null,
+      user: null,
       setUserRole: (role, user = undefined) => set({ role, user }),
       clearAuth: () => set({ role: null, user: null }),
     }),

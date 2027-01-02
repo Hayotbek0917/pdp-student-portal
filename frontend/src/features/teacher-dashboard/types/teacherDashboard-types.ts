@@ -152,6 +152,30 @@ export interface TeacherProblemItem {
   total_students: number;
 }
 
+export interface TeacherProblemCompletionStudent {
+  student_id: string;
+  student_name: string;
+  student_initials: string;
+  group_name: string;
+  is_solved: boolean;
+  solved_at: string | null;
+  solution_url: string;
+}
+
+export interface TeacherProblemCompletionsPayload {
+  problem: {
+    id: number;
+    title: string;
+    course_title: string;
+    difficulty: string;
+    link: string;
+  };
+  solved_count: number;
+  unsolved_count: number;
+  total_students: number;
+  students: TeacherProblemCompletionStudent[];
+}
+
 export interface ParentContactItem {
   id: number;
   relation: "father" | "mother" | "guardian";
@@ -170,6 +194,7 @@ export interface TeacherAttendancePayload {
     absent: number;
     unmarked: number;
     present_percent: number;
+    avg_attendance?: number;
     avg_grade: number;
     highest_student: string | null;
     highest_attendance: number;
@@ -278,4 +303,47 @@ export interface TeacherGiftCoinsResponse {
   new_points: number;
   reason: string;
   created_at: string;
+}
+
+export interface TeacherHomeworkSubmissionItem {
+  submission_id: number | null;
+  student_id: string;
+  student_name: string;
+  student_initials: string;
+  status: "not_submitted" | "pending" | "checked" | "needs_revision";
+  progress: number;
+  file_url: string | null;
+  submission_url: string;
+  comment: string;
+  teacher_comment: string;
+  score: number | null;
+  coins_awarded: number;
+  submitted_at: string | null;
+  graded_at: string | null;
+  graded_by_name: string | null;
+}
+
+export interface TeacherHomeworkSubmissionsPayload {
+  homework: {
+    id: number;
+    title: string;
+    group_id: number;
+    group_name: string;
+    max_score: number;
+    deadline: string;
+  };
+  submissions: TeacherHomeworkSubmissionItem[];
+}
+
+export interface TeacherBookingItem {
+  id: string;
+  student_id: string;
+  student_name: string;
+  student_phone: string;
+  topic: string;
+  date: string;
+  date_formatted: string;
+  time_slot: string;
+  status: "pending" | "confirmed" | "completed" | "cancelled";
+  notes: string;
 }

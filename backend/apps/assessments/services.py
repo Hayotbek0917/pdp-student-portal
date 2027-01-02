@@ -1,11 +1,9 @@
 """Services for Student & Teacher Mock Exams and Trial Interview Q&A Bank."""
 
-from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 
-from apps.academics.services import add_study_activity_minutes
 from apps.academics.teacher_selectors import get_authorized_group, get_teacher_groups_qs
 from apps.assessments.models import (
     MockAttempt,
@@ -49,6 +47,8 @@ def start_mock_attempt(*, user: User, module_id: int) -> MockAttempt:
     if not module.is_unlocked:
         raise DomainError("Bu mock modul hali ochilmagan.", code="mock_module_locked", status_code=403)
 
+    # Serialize concurrent attempt starts per student
+    User.objects.select_for_update().get(pk=user.pk)
     existing = (
         MockAttempt.objects.select_for_update()
         .filter(student=user, module=module, status=MockAttempt.Status.IN_PROGRESS)
@@ -77,16 +77,22 @@ def finish_mock_attempt(*, user: User, attempt_id, answers: dict) -> MockAttempt
     attempt.finished_at = timezone.now()
     attempt.save(update_fields=["answers", "status", "finished_at", "updated_at"])
 
-    elapsed_minutes = int((attempt.finished_at - attempt.started_at).total_seconds() // 60)
-    credited_minutes = max(1, min(max(elapsed_minutes, 1), int(attempt.module.duration_minutes or 45)))
-    add_study_activity_minutes(user=user, minutes=credited_minutes)
-
+    tids: list[str] = []
     if attempt.module.group:
         tids = [
             str(uid)
             for uid in (attempt.module.group.main_teacher_id, attempt.module.group.support_teacher_id)
             if uid
         ]
+    else:
+        sp = StudentProfile.objects.select_related("group").filter(user=user).first()
+        if sp and sp.group:
+            tids = [
+                str(uid)
+                for uid in (sp.group.main_teacher_id, sp.group.support_teacher_id)
+                if uid
+            ]
+    if tids:
         transaction.on_commit(
             lambda: [
                 push_user_notification(
@@ -149,7 +155,7 @@ def toggle_trial_question_learned(*, user: User, question_id: int) -> dict:
     question = TrialQuestion.objects.filter(id=question_id).first()
     if not question:
         raise DomainError("Savol topilmadi.", code="question_not_found", status_code=404)
-    if course and question.course_id != course.id:
+    if not course or question.course_id != course.id:
         raise DomainError("Bu savol sizning kursingizga tegishli emas.", code="question_forbidden", status_code=403)
 
     prog, _ = TrialQuestionProgress.objects.select_for_update().get_or_create(
@@ -159,8 +165,6 @@ def toggle_trial_question_learned(*, user: User, question_id: int) -> dict:
     prog.is_learned = not prog.is_learned
     prog.learned_at = timezone.now() if prog.is_learned else None
     prog.save(update_fields=["is_learned", "learned_at", "updated_at"])
-    if prog.is_learned and cache.add(f"tq_act:{user.id}:{question.id}", 1, timeout=86400):
-        add_study_activity_minutes(user=user, minutes=2)
     return {"question_id": question.id, "is_learned": prog.is_learned}
 
 
@@ -245,10 +249,20 @@ def grade_mock_attempt(teacher: User, attempt_id, *, score: int, teacher_feedbac
     )
     if not attempt:
         raise DomainError("Urinish topilmadi.", code="attempt_not_found", status_code=404)
+    if attempt.status == MockAttempt.Status.IN_PROGRESS:
+        raise DomainError(
+            "Hali yakunlanmagan urinishni baholab bo'lmaydi.",
+            code="attempt_in_progress",
+            status_code=400,
+        )
     if not teacher.is_superuser:
-        allowed_course_ids = _teacher_course_ids(teacher)
-        if attempt.module.course_id not in allowed_course_ids:
+        teacher_group_ids = set(get_teacher_groups_qs(teacher).values_list("id", flat=True))
+        if attempt.module.group_id is not None and attempt.module.group_id not in teacher_group_ids:
             raise DomainError("Bu urinishni baholash huquqingiz yo'q.", code="attempt_forbidden", status_code=403)
+        if not StudentProfile.objects.filter(
+            user_id=attempt.student_id, group_id__in=teacher_group_ids
+        ).exists():
+            raise DomainError("Bu o'quvchi sizning guruhingizda emas.", code="attempt_forbidden", status_code=403)
 
     attempt.score = score
     attempt.teacher_feedback = teacher_feedback.strip()

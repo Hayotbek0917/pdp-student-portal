@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.permissions import IsStudent
 from apps.gamification import selectors, services
 from apps.gamification.serializers import (
     CertificateSerializer,
@@ -21,7 +22,7 @@ from apps.gamification.serializers import (
 
 
 class CoinsOverviewView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Coins & Mini-Games"],
@@ -35,7 +36,7 @@ class CoinsOverviewView(APIView):
 
 
 class PlayMiniGameView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Coins & Mini-Games"],
@@ -66,7 +67,7 @@ class PlayMiniGameView(APIView):
 
 
 class TypingRaceOpponentsView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Coins & Mini-Games"],
@@ -80,7 +81,7 @@ class TypingRaceOpponentsView(APIView):
 
 
 class LeaderboardView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Leaderboard"],
@@ -105,7 +106,7 @@ class LeaderboardView(APIView):
 
 
 class ShopCatalogView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Shop & Orders"],
@@ -127,7 +128,7 @@ class ShopCatalogView(APIView):
 
 
 class ShopOrderListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Shop & Orders"],
@@ -161,7 +162,7 @@ class ShopOrderListCreateView(APIView):
 
 
 class CertificateListView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["Profile & Settings"],

@@ -142,6 +142,16 @@ class ExternalTaskCompleteView(APIView):
         )
         return Response(result)
 
+    @extend_schema(
+        tags=["Homework & Tasks"],
+        summary="Unmark Coding Problem as Solved",
+        description="Removes the student's solved mark for a LeetCode/kep.uz/custom problem.",
+        responses={200: dict},
+    )
+    def delete(self, request, task_id: int):
+        result = services.uncomplete_external_task(user=request.user, task_id=task_id)
+        return Response(result)
+
 
 class GradesOverviewView(APIView):
     permission_classes = [IsAuthenticated, IsStudent]

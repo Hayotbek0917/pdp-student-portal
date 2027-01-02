@@ -27,6 +27,7 @@ import bugDetectiveImage from "../../../shared/assets/images/bug-detective-image
 import coins from "../../../shared/assets/images/pdp-coin.png";
 import stars from "../../../shared/assets/images/pdp-stars.png";
 import { Link } from "react-router-dom";
+import { useCoinsOverviewQuery } from "../../../shared/api/queries/student.queries";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -116,15 +117,6 @@ type Game = {
   image: string | null;
   link: string | null;
 };
-
-function useFakeLoading(duration = 900) {
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), duration);
-    return () => clearTimeout(t);
-  }, [duration]);
-  return loading;
-}
 
 function Counter({
   value,
@@ -454,28 +446,43 @@ function GameCard({
 export default function CoinPage() {
   const { t, ready } = useLazyTranslation("studentCoins");
   const reduce = useReducedMotion() ?? false;
-  const loading = useFakeLoading(900);
+  const { data: coinsOverview, isLoading: loading } = useCoinsOverviewQuery();
+
+  const totalCoins = coinsOverview?.coins ?? 0;
+  const totalPoints = coinsOverview?.points ?? 0;
 
   const games: Game[] = useMemo(
     () =>
-      GAME_META.map((m) => ({
-        id: m.id,
-        key: m.key,
-        icon: m.icon,
-        bgIcon: m.bgIcon,
-        colorIcon: m.colorIcon,
-        barColor: m.barColor,
-        progress: m.progress,
-        image: m.image,
-        link: m.link,
-        rewardLabel: t("games.rewardLabel", { amount: m.reward }),
-        title: t(`games.items.${m.key}.title`),
-        description: t(`games.items.${m.key}.description`),
-        difficulty: t(
-          `games.difficulty.${t(`games.items.${m.key}.difficulty`)}`,
-        ),
-      })),
-    [t],
+      GAME_META.map((m) => {
+        const apiGame = coinsOverview?.games?.find((g) => {
+          const ttl = (g.title || "").toLowerCase();
+          if (m.key === "typingRace") return ttl.includes("typing");
+          if (m.key === "bugDetective")
+            return ttl.includes("bug") || ttl.includes("detective");
+          return false;
+        });
+        const reward = apiGame?.reward ?? m.reward;
+        const progress =
+          apiGame?.progress !== undefined ? apiGame.progress : m.progress;
+        return {
+          id: apiGame?.id ?? m.id,
+          key: m.key,
+          icon: m.icon,
+          bgIcon: m.bgIcon,
+          colorIcon: m.colorIcon,
+          barColor: m.barColor,
+          progress,
+          image: m.image,
+          link: m.link,
+          rewardLabel: t("games.rewardLabel", { amount: reward }),
+          title: t(`games.items.${m.key}.title`),
+          description: t(`games.items.${m.key}.description`),
+          difficulty: t(
+            `games.difficulty.${t(`games.items.${m.key}.difficulty`)}`,
+          ),
+        };
+      }),
+    [t, coinsOverview?.games],
   );
 
   if (!ready) {
@@ -558,7 +565,7 @@ export default function CoinPage() {
                       </motion.div>
 
                       <Counter
-                        value={2450}
+                        value={totalCoins}
                         reduce={reduce}
                         className="font-extrabold tracking-tight text-[var(--settings-text)] text-4xl sm:text-5xl leading-none tabular-nums"
                       />
@@ -598,7 +605,7 @@ export default function CoinPage() {
                       </motion.div>
 
                       <Counter
-                        value={12840}
+                        value={totalPoints}
                         reduce={reduce}
                         className="font-extrabold tracking-tight text-[var(--settings-text)] text-4xl sm:text-5xl leading-none tabular-nums"
                       />

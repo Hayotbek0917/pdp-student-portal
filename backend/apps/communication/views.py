@@ -17,6 +17,7 @@ from apps.communication.serializers import (
     SupportTicketCreateSerializer,
     SupportTicketSerializer,
 )
+from apps.core.permissions import IsStudent
 
 
 class ChatRoomListView(APIView):
@@ -258,7 +259,7 @@ class SupportTicketListCreateView(APIView):
 
 
 class GlobalSearchView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudent]
 
     @extend_schema(
         tags=["System"],

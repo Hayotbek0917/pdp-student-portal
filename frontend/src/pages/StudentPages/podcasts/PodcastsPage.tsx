@@ -6,7 +6,6 @@ import {
   motion,
   AnimatePresence,
   MotionConfig,
-  useReducedMotion,
   type Variants,
 } from "framer-motion";
 import {
@@ -19,7 +18,6 @@ import {
   Headphones,
   ChevronLeft,
   ChevronRight,
-  Clock,
   User,
   Sparkles,
 } from "lucide-react";
@@ -32,8 +30,6 @@ import {
 } from "./podcastsCatalog";
 
 type LangTab = "all" | PodcastLang;
-
-const SPRING = { type: "spring", stiffness: 400, damping: 26 } as const;
 
 const stagger: Variants = {
   hidden: {},
@@ -265,7 +261,6 @@ export default function PodcastsPage() {
   );
   const [activeVideo, setActiveVideo] = useState<PodcastVideo | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  const reduce = useReducedMotion() ?? false;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const openPlayer = (video: PodcastVideo) => {

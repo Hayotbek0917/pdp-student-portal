@@ -4,14 +4,20 @@ import { ArrowRight, CheckCircle2, CalendarDays } from "lucide-react";
 import { useLazyTranslation } from "../../../../shared/config/i18n/useLazyTranslation";
 import { useNavigate } from "react-router-dom";
 import { UpcomingLesson } from "../../types/dashboard.types";
-import asd123 from "../../../../shared/assets/images/asd123.jpg";
+
+function getInitials(name: string) {
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 export const UpcomingLessonCard = memo(function UpcomingLessonCard({
   lesson,
 }: {
   lesson: UpcomingLesson;
 }) {
-  const { t, ready } = useLazyTranslation("dashboard");
+  const { t } = useLazyTranslation("dashboard");
   const reduce = useReducedMotion() ?? false;
   const navigate = useNavigate();
 
@@ -110,15 +116,25 @@ export const UpcomingLessonCard = memo(function UpcomingLessonCard({
         {/* Учитель */}
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative shrink-0">
-            <img
-              src={asd123}
-              alt={t("upcoming.teacherAlt", { name: lesson.teacherName })}
-              width={48}
-              height={48}
-              className="size-12 rounded-full object-cover
-                         ring-2 ring-[var(--pdp-lib-accent)] ring-offset-2
-                         ring-offset-[var(--pdp-card-bg)]"
-            />
+            {lesson.teacherAvatarUrl ? (
+              <img
+                src={lesson.teacherAvatarUrl}
+                alt={t("upcoming.teacherAlt", { name: lesson.teacherName })}
+                width={48}
+                height={48}
+                className="size-12 rounded-full object-cover
+                           ring-2 ring-[var(--pdp-lib-accent)] ring-offset-2
+                           ring-offset-[var(--pdp-card-bg)]"
+              />
+            ) : (
+              <span
+                className="flex size-12 items-center justify-center rounded-full bg-[#00b533]/15 text-sm font-bold text-[#00b533]
+                           ring-2 ring-[var(--pdp-lib-accent)] ring-offset-2
+                           ring-offset-[var(--pdp-card-bg)]"
+              >
+                {getInitials(lesson.teacherName)}
+              </span>
+            )}
             <span
               aria-hidden="true"
               className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full

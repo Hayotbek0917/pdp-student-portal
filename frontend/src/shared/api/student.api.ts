@@ -46,7 +46,7 @@ export interface StudentHomeworkItem {
   deadline: string;
   max_score: number;
   homework_status: string;
-  status: "pending" | "checked" | "needs_revision";
+  status: "not_submitted" | "pending" | "checked" | "needs_revision";
   progress: number;
   file: string | null;
   submission_url: string;
@@ -88,7 +88,7 @@ export interface StudentGradesOverview {
     id: string;
     name: string;
     attendance: number;
-    today: "Kelgan" | "Sababli" | "Sababsiz";
+    today: "Kelgan" | "Sababli" | "Sababsiz" | null;
     score: number;
     badge: string;
     medal: "gold" | "silver" | "bronze" | null;
@@ -583,6 +583,11 @@ export const studentApi = {
     return data;
   },
 
+  uncompleteProblem: async (taskId: number) => {
+    const { data } = await api.delete(`/tasks/problems/${taskId}/complete/`);
+    return data;
+  },
+
   getGrades: async (params?: {
     month?: number;
     year?: number;
@@ -653,6 +658,10 @@ export const studentApi = {
 
   deleteNotification: async (id: string) => {
     await api.delete(`/notifications/${id}/`);
+  },
+
+  clearAllNotifications: async () => {
+    await api.delete("/notifications/");
   },
 
   getCoinsOverview: async () => {

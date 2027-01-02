@@ -18,7 +18,7 @@ from apps.academics.models import (
     WeeklyStudyActivity,
 )
 from apps.core.validators import extract_youtube_id
-from apps.users.models import StudentProfile, User
+from apps.users.models import StudentProfile, User, UserRole
 from apps.users.selectors import get_student_profile
 
 SLOT_TIMES = [
@@ -138,7 +138,7 @@ def get_student_tasks_overview(user: User, *, request=None) -> dict:
                 "deadline": hw.deadline,
                 "max_score": hw.max_score,
                 "homework_status": hw.status,
-                "status": sub.status if sub else HomeworkSubmission.Status.PENDING,
+                "status": sub.status if sub else "not_submitted",
                 "progress": sub.progress if sub else 0,
                 "file": file_url,
                 "submission_url": sub.submission_url if sub else "",
@@ -203,13 +203,18 @@ def get_grades_and_attendance_overview(
         }
 
     latest_status_subq = Subquery(
-        AttendanceRecord.objects.filter(group=group, student_id=OuterRef("user_id"))
+        AttendanceRecord.objects.filter(
+            group=group,
+            student_id=OuterRef("user_id"),
+            date__year=target_year,
+            date__month=target_month,
+        )
         .order_by("-date")
         .values("status")[:1]
     )
     group_profiles = (
         StudentProfile.objects.select_related("user")
-        .filter(group=group)
+        .filter(group=group, user__is_active=True, user__role=UserRole.STUDENT)
         .annotate(latest_status=latest_status_subq)
         .order_by("-points")
     )
@@ -250,8 +255,9 @@ def get_grades_and_attendance_overview(
         att_pct = round((agg["present"] / agg["total"]) * 100) if agg["total"] else 0
         if agg["total"]:
             att_percentages.append(att_pct)
-        today_status = sp.latest_status or AttendanceRecord.Status.PRESENT
-        attendance_today_list.append(today_status)
+        today_status = sp.latest_status or None
+        if today_status is not None:
+            attendance_today_list.append(today_status)
 
         if attendance_filter and today_status != attendance_filter:
             continue
@@ -313,7 +319,12 @@ def get_booking_availability(user: User, *, target_date: date) -> dict:
     today = timezone.localdate()
     now_hhmm = timezone.localtime().strftime("%H:%M")
 
+    mentor_profile = getattr(mentor, "teacher_profile", None) if mentor else None
+    mentor_unavailable = bool(mentor_profile is not None and not mentor_profile.is_available_for_booking)
+
     def _is_slot_busy(slot_time: str) -> bool:
+        if mentor_unavailable:
+            return True
         if target_date < today:
             return True
         if target_date == today and slot_time <= now_hhmm:
@@ -333,6 +344,8 @@ def get_booking_availability(user: User, *, target_date: date) -> dict:
             "id": str(mentor.id),
             "name": mentor.full_name,
             "role": "Support Teacher",
+            "avatar_url": mentor.avatar.url if mentor.avatar else None,
+            "is_available_for_booking": not mentor_unavailable,
         }
         if mentor
         else None,
